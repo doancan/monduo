@@ -15,7 +15,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | ID | Gereksinim | Kabul kriteri (Given/When/Then) | Öncelik | Durum | Spec |
 |----|------------|-------------------------------|---------|-------|------|
 | FR-001 | E-posta ile tek kullanımlık kodla giriş | **Given** geçerli e-posta **When** kod istenir ve doğru kod girilir **Then** oturum açılır; yanlış/süresi dolmuş kodda genel hata gösterilir, hesabın varlığı sızdırılmaz | MVP | Geliştiriliyor | — |
-| FR-002 | Sign in with Apple ile giriş | **Given** Apple kimliği **When** kullanıcı onaylar **Then** oturum açılır; e-posta gizleme (relay) desteklenir | MVP | Geliştiriliyor | — |
+| FR-002 | Sign in with Apple ile giriş | **Given** Apple kimliği **When** kullanıcı onaylar **Then** oturum açılır; e-posta gizleme (relay) desteklenir | MVP | Tamamlandı | — |
 | FR-003 | Ev oluşturma | **Given** evi olmayan oturumlu kullanıcı **When** 1–60 karakter ad girer **Then** ev oluşur ve kullanıcı Sahip olur; boş ad reddedilir | MVP | Tamamlandı | — |
 | FR-004 | Üye davet etme | **Given** Sahip/Yönetici **When** davet oluşturur **Then** tek kullanımlık, 72 saat geçerli kod/link üretilir; Üye rolü davet oluşturamaz | MVP | Tamamlandı | — |
 | FR-005 | Daveti kabul etme | **Given** geçerli davet **When** oturumlu kullanıcı kabul eder **Then** eve Üye olarak eklenir; kullanılmış/süresi dolmuş/bilinmeyen kod aynı genel hatayı verir | MVP | Tamamlandı | — |

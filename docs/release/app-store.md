@@ -152,7 +152,7 @@ The app works the same in every region; amounts are in Turkish lira.
 
 ## Göndermeden önce
 
-- [ ] Apple ile giriş ve hesap silme gerçek bir iPhone'da denendi (FR-002). İnceleme notu buna dayanır.
+- [x] Apple ile giriş ve hesap silme gerçek bir iPhone'da, canlı sunucuyla denendi (FR-002, 2026-12-23). İnceleme notu buna dayanır.
 - [x] E-posta girişi mağaza derlemesinde gizli ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)).
 - [x] Güncel destek ve gizlilik sayfaları yayında.
 - [x] iOS 26 simülatöründe ekranlar görüldü (ADR-0007).

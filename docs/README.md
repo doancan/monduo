@@ -7,7 +7,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 - **Aşama:** ilk sürümün özellikleri sunucuya bağlı çalışıyor; TestFlight öncesi.
 - **Çalışan (canlı sunucuyla):**
-  - E-posta koduyla giriş (yalnızca Debug derlemesinde), çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
+  - Apple ile giriş (FR-002) ve e-posta koduyla giriş (yalnızca Debug derlemesinde), çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
   - Ev kurma, davet koduyla katılma, roller, üye çıkarma ve ayrılma (FR-003…FR-006).
   - Ortak alışveriş listesi, stok ve eşyalar (FR-020…FR-023, FR-030, FR-031, FR-033, FR-040…FR-043).
   - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
@@ -27,7 +27,6 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
   gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
-  - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmedi.
   - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda.
   - Gizli tutulan bölümler (TD-008).
 - **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-006…TD-008).
@@ -47,10 +46,9 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 ## Sonraki adımlar
 
-1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
-2. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
+1. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
-3. iCloud yedeği ve TD-007.
+2. iCloud yedeği ve TD-007.
 
 **iOS 26:** beş sekme 26.4 simülatöründe açık ve koyu görünümde görüldü, ana akış canlı sunucuyla
 dolaşıldı (ADR-0007).
