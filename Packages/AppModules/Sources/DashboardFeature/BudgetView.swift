@@ -34,20 +34,10 @@
                     .padding(.bottom, 8)
                 }
                 .navigationTitle("Finans")
-                .navigationSubtitle(periodTitle)
+                // Budgets and totals are per calendar month; the payday has its own card.
+                .navigationSubtitle(Date.now.formatted(.dateTime.month(.wide).year()))
                 .toolbar { QuickAddToolbarItem(store: store) }
             }
-        }
-
-        /// The current payday cycle, e.g. "15 Kas – 1 Ara".
-        private var periodTitle: String {
-            guard !store.incomes.isEmpty else {
-                return Date.now.formatted(.dateTime.month(.wide).year())
-            }
-            let end = store.safeToSpend.nextIncomeDate
-            let start = store.lastIncomeDate
-            let style = Date.FormatStyle.dateTime.day().month(.abbreviated)
-            return "\(start.formatted(style)) – \(end.formatted(style))"
         }
     }
 
@@ -199,7 +189,7 @@
                 ? String(localized: "Geçen ayın ilk \(day) gününe göre \(percent) az harcandı.")
                 : String(localized: "Geçen ayın ilk \(day) gününe göre \(percent) fazla harcandı.")
             guard !store.hidesAmounts else { return comparison }
-            let income = String(localized: "Bu dönem ortak gelir: \(store.monthlyIncome.lira).")
+            let income = String(localized: "Aylık ortak gelir: \(store.monthlyIncome.lira).")
             return "\(comparison) \(income)"
         }
 

@@ -303,7 +303,7 @@
                 parts.append(
                     String(
                         localized:
-                            "Bu dönem bütçeye yalnızca ilk taksit (\(first)) yazılır; kalanı her ay düşer."
+                            "Bu ay bütçeye yalnızca ilk taksit (\(first)) yazılır; kalanı her ay düşer."
                     ))
             }
             if isRefund {
