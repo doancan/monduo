@@ -3,6 +3,17 @@
     import DesignSystem
     import SwiftUI
 
+    /// A day from 1 to 31 in two taps; a stepper would need up to thirty.
+    struct DayOfMonthPicker: View {
+        @Binding var day: Int
+
+        var body: some View {
+            Picker("Ayın günü", selection: $day) {
+                ForEach(1...31, id: \.self) { Text("\($0)").tag($0) }
+            }
+        }
+    }
+
     /// The one prominent action of every tab: always the trailing-most item in the navigation bar,
     /// so it never covers content.
     struct QuickAddToolbarItem: ToolbarContent {

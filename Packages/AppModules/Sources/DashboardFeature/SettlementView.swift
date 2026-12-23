@@ -89,7 +89,9 @@
                             .monospacedDigit()
                         Text(
                             balance.net >= 0
-                                ? "+\(balance.net.lira)" : "−\((-balance.net).lira)"
+                                ? balance.net == 0
+                                    ? balance.net.lira : "+\(balance.net.lira)"
+                                : "−\((-balance.net).lira)"
                         )
                         .font(.subheadline)
                         .monospacedDigit()

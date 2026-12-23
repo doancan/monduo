@@ -117,6 +117,8 @@ extension HouseholdStore {
 
     /// Items are separated by line breaks and commas, except for the comma inside "1,5".
     private static func items(in line: String) -> [String] {
+        // "kıyma ve 2 kg domates" is two items, "tuz ve karabiber" can be one.
+        let line = line.replacing(/\s+ve\s+(?=\d)/, with: "\n")
         let characters = Array(line)
         var items = [""]
         for (index, character) in characters.enumerated() {

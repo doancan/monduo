@@ -153,6 +153,8 @@
                                                 store.delete(transfer, from: \.transfers)
                                             }
                                         }
+                                        // The app's tint would hide what it does.
+                                        .tint(.red)
                                     }
                                 }
                         }

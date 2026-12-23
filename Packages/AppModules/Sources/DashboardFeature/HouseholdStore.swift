@@ -292,6 +292,15 @@ final class HouseholdStore {
         reopenBill(paidBy: expense)
     }
 
+    private func payments(of bill: Subscription) -> [Expense] {
+        expenses.filter { $0.subscriptionID == bill.id }
+    }
+
+    /// What was recorded as paid, as far back as this phone knows.
+    func totalPaid(for bill: Subscription) -> Decimal {
+        payments(of: bill).reduce(0) { $0 + $1.amount }
+    }
+
     /// Only the latest payment of a bill says how far it is paid.
     private func reopenBill(paidBy expense: Expense) {
         guard let bill = expense.subscriptionID,
@@ -300,9 +309,13 @@ final class HouseholdStore {
             let lastPaid = subscriptions[index].lastPaid
         else { return }
         let calendar = Calendar.current
-        let previous = calendar.date(byAdding: .month, value: -1, to: lastPaid)
+        let previous = calendar.date(
+            byAdding: subscriptions[index].month == nil ? .month : .year, value: -1, to: lastPaid)
         let added = calendar.startOfDay(for: subscriptions[index].since)
         subscriptions[index].lastPaid = previous.flatMap { $0 < added ? nil : $0 }
+        // The estimate followed the deleted payment.
+        let before = payments(of: subscriptions[index]).max { $0.date < $1.date }
+        if let before { subscriptions[index].amount = before.amount }
     }
 
     /// The sample's category totals are made up, so they are adjusted instead of recalculated.
@@ -647,7 +660,13 @@ final class HouseholdStore {
     }
 
     func isOnList(_ item: StockItem) -> Bool {
-        shopping.contains { $0.linkedStockID == item.id && !$0.isInCart }
+        shopping.contains { $0.linkedStockID == item.id }
+    }
+
+    /// To buy or already in the cart: either way it needs no suggestion.
+    func isOnList(named name: String) -> Bool {
+        let key = name.searchKey
+        return shopping.contains { $0.name.searchKey == key }
     }
 
     // MARK: Actions

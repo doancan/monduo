@@ -313,7 +313,7 @@
                     }
                     TextField("Adı", text: $title).textInput(.sentence)
                     AmountField(String(localized: "Tutar"), amount: $amount)
-                    Stepper("Her ay \(day). gün", value: $day, in: 1...31)
+                    DayOfMonthPicker(day: $day)
                 } footer: {
                     Text(
                         "Evdeki herkes görür. Günde ne harcanabileceği bir sonraki gelire göre hesaplanır."
@@ -377,6 +377,7 @@
         @State private var name = ""
         @State private var target: Decimal?
         @State private var saved: Decimal?
+        @State private var added: Decimal?
         @State private var deadline =
             Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
         @State private var symbol = "star"
@@ -397,6 +398,9 @@
                     TextField("Hedef adı", text: $name).textInput(.sentence)
                     AmountField(String(localized: "Hedef tutar"), amount: $target)
                     AmountField(String(localized: "Biriken"), amount: $saved)
+                    if goal != nil {
+                        AmountField(String(localized: "Şimdi eklenen"), amount: $added)
+                    }
                     DatePicker("Tarih", selection: $deadline, displayedComponents: .date)
                 } footer: {
                     Text("Her ay ayrılması gereken tutar güvenle harcanabilir paradan düşülür.")
@@ -416,7 +420,8 @@
             store.save(
                 SavingsGoal(
                     id: goal?.id ?? UUID(), name: name.fitted(80), symbol: symbol,
-                    saved: max(0, saved ?? 0), target: target ?? 0, deadline: deadline), in: \.goals
+                    saved: max(0, (saved ?? 0) + (added ?? 0)), target: target ?? 0,
+                    deadline: deadline), in: \.goals
             )
         }
     }

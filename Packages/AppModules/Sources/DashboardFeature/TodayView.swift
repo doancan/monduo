@@ -97,10 +97,14 @@
                                 title: String(localized: "Yaklaşan ödemeler"),
                                 detail:
                                     store.payments.first.map {
-                                        String(
-                                            localized:
-                                                "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
-                                        )
+                                        $0.isOverdue(on: .now)
+                                            ? String(
+                                                localized:
+                                                    "\(store.payments.count) ödeme · gecikmiş var")
+                                            : String(
+                                                localized:
+                                                    "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
+                                            )
                                     } ?? String(localized: "Ödeme yok")
                             ) { isPaymentsPresented = true }
                             StatTile(
@@ -121,8 +125,17 @@
                             ) { isCategoriesPresented = true }
                         }
 
-                        if !store.lowStock.isEmpty { LowStockCard() }
-                        if !store.upcoming.isEmpty { UpcomingCard() }
+                        if !store.lowStock.isEmpty { LowStockCard { selection = .home } }
+                        if !store.upcoming.isEmpty {
+                            UpcomingCard { event in
+                                // What costs money is a payment; the rest are warranties.
+                                if event.amount == nil {
+                                    selection = .home
+                                } else {
+                                    isPaymentsPresented = true
+                                }
+                            }
+                        }
                         if !store.activity.isEmpty { ActivityCard() }
                     }
                     .padding(.horizontal)
@@ -657,6 +670,7 @@
 
     private struct LowStockCard: View {
         @Environment(HouseholdStore.self) private var store
+        let showAll: () -> Void
 
         var body: some View {
             DashboardCard {
@@ -701,9 +715,10 @@
                         .sensoryFeedback(.success, trigger: onList)
                     }
                     if store.lowStock.count > 3 {
-                        Text("+\(store.lowStock.count - 3) ürün daha")
+                        Button("+\(store.lowStock.count - 3) ürün daha", action: showAll)
                             .font(.footnote)
-                            .foregroundStyle(Color.monduoSecondaryText)
+                            .monduoAction()
+                            .frame(minHeight: 44)
                     }
                 }
             }
@@ -712,28 +727,35 @@
 
     private struct UpcomingCard: View {
         @Environment(HouseholdStore.self) private var store
+        let open: (HouseholdStore.UpcomingEvent) -> Void
 
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 12) {
                     CardHeader(title: String(localized: "Yaklaşanlar"))
                     ForEach(store.upcoming) { event in
-                        HStack(spacing: 12) {
-                            DateChip(date: event.date)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(event.title)
-                                Text(event.detail)
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.monduoSecondaryText)
+                        Button {
+                            open(event)
+                        } label: {
+                            RowStack {
+                                DateChip(date: event.date)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(event.title)
+                                    Text(event.detail)
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                }
+                                Spacer(minLength: 8)
+                                if let amount = event.amount {
+                                    Text(amount.lira)
+                                        .monospacedDigit()
+                                        .moneyPrivacy(store.hidesAmounts)
+                                }
                             }
-                            Spacer(minLength: 8)
-                            if let amount = event.amount {
-                                Text(amount.lira)
-                                    .monospacedDigit()
-                                    .moneyPrivacy(store.hidesAmounts)
-                            }
+                            .contentShape(.rect)
+                            .accessibilityElement(children: .combine)
                         }
-                        .accessibilityElement(children: .combine)
+                        .buttonStyle(.plain)
                     }
                 }
             }

@@ -27,16 +27,31 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
         struct Unreadable: Error {}
         var locale: Locale
 
+        /// Typing into "₺1.240" gives "₺1.2400", and deleting "₺1.24": the dot still only groups.
+        private func withoutGrouping(_ text: String) -> String {
+            let decimal = Character(locale.decimalSeparator ?? ",")
+            let grouping: Character = decimal == "," ? "." : ","
+            let whole = text.prefix { $0 != decimal }
+            let rest = text.dropFirst(whole.count)
+            // A group mark after the decimal mark: written in another country's style.
+            guard !rest.contains(grouping) else { return text }
+            return whole.filter { $0 != grouping } + rest
+        }
+
         /// A separator is the decimal mark when it is the last of two kinds, or stands alone and
         /// is the locale's mark or is not followed by a group of three digits.
         func parse(_ value: String) throws -> Decimal {
             var text = value.uppercased(with: Locale(identifier: "en_US_POSIX"))
+            // The field shows the sign, so this is an amount of its own being edited.
+            let isShown = text.contains("₺")
             for symbol in ["₺", "TRY", "TL"] {
                 text = text.replacingOccurrences(of: symbol, with: "")
             }
             text.removeAll(where: \.isWhitespace)
             let isNegative = text.first == "-" || text.first == "−"
             if isNegative || text.first == "+" { text.removeFirst() }
+
+            if isShown { text = withoutGrouping(text) }
 
             let separators = text.filter { $0 == "." || $0 == "," }
             var mark: Character?

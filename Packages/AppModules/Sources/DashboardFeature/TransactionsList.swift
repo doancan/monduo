@@ -57,8 +57,11 @@
                                 .buttonBorderShape(.capsule)
                                 .tint(payer == nil ? .secondary : Color.monduoAccentText)
 
-                                FilterChip(title: String(localized: "Tümü"), isOn: scope == nil) {
-                                    scope = nil
+                                FilterChip(
+                                    title: String(localized: "Tümü"),
+                                    isOn: scope == nil && payer == nil
+                                ) {
+                                    (scope, payer) = (nil, nil)
                                 }
                                 ForEach(store.visibilities, id: \.self) { visibility in
                                     FilterChip(
@@ -107,6 +110,8 @@
                                     Button("Sil", systemImage: "trash", role: .destructive) {
                                         withAnimation { store.deleteWithUndo(expense) }
                                     }
+                                    // The app's tint would hide what it does.
+                                    .tint(.red)
                                     if store.canMakePersonal(expense) {
                                         Button("Kişisel yap", systemImage: "lock") {
                                             withAnimation { store.makePersonal(expense) }

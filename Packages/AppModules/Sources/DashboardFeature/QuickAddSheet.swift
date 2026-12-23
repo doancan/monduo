@@ -18,6 +18,8 @@
         @State private var kind = Kind.expense
         @State private var name = ""
         @State private var amount: Decimal?
+        /// Filled in from an earlier expense, so another one may replace it.
+        @State private var suggestedAmount: Decimal?
         @State private var category = usualCategory
         /// Chosen by hand, so a known merchant must not change it.
         @State private var didPickCategory = false
@@ -254,7 +256,10 @@
                                     merchant = recent.title
                                     category = recent.category
                                     // What was typed is the real amount; the old one is a guess.
-                                    if amount == nil { amount = recent.amount }
+                                    if amount == nil || amount == suggestedAmount {
+                                        amount = recent.amount
+                                        suggestedAmount = recent.amount
+                                    }
                                 } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(recent.title).font(.subheadline.weight(.medium))

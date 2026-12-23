@@ -56,7 +56,15 @@
                 .listSectionSpacing(.compact)
                 .navigationTitle("Ev")
                 .toolbar {
-                    QuickAddToolbarItem(store: store, kind: .stock)
+                    if mode == .stock {
+                        QuickAddToolbarItem(store: store, kind: .stock)
+                    } else {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Eşya ekle", systemImage: "plus") { isAddPresented = true }
+                                .buttonStyle(.glassProminent)
+                                .tint(Color.monduoAccent)
+                        }
+                    }
                 }
                 .sheet(isPresented: $isAddPresented) {
                     switch mode {

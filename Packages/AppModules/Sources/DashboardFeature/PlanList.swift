@@ -32,10 +32,7 @@
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                Stepper(value: $income.day, in: 1...31) {
-                                    // "Her ay 15. gün": avoids generating the Turkish suffix after a number.
-                                    Text("Her ay \(income.day). gün")
-                                }
+                                DayOfMonthPicker(day: $income.day)
                             }
                             .padding(.vertical, 2)
                         }

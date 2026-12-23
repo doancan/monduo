@@ -144,7 +144,9 @@
                         PaymentSourcePicker(payer: store.me, selection: $account)
                     }
                 } footer: {
-                    Text("Bugünün tarihiyle harcamalara yazılır. Tutar, gelecek ayın tahmini olur.")
+                    Text(
+                        "Bugünün tarihiyle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur."
+                    )
                 }
             }
             .presentationDetents([.medium, .large])

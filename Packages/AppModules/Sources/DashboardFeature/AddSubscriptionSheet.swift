@@ -71,17 +71,15 @@
                                         Text("Her ay").tag(false)
                                         Text("Yılda bir").tag(true)
                                     }
-                                    if let month {
+                                    if month != nil {
                                         Picker("Ay", selection: $month) {
                                             ForEach(1...12, id: \.self) { number in
                                                 Text(Self.monthName(number)).tag(Int?.some(number))
                                             }
                                         }
-                                        Stepper(
-                                            "\(day) \(Self.monthName(month))", value: $day,
-                                            in: 1...31)
+                                        DayOfMonthPicker(day: $day)
                                     } else {
-                                        Stepper("Her ay \(day). gün", value: $day, in: 1...31)
+                                        DayOfMonthPicker(day: $day)
                                     }
                                 } footer: {
                                     Text(
@@ -122,14 +120,13 @@
                                     Button {
                                         choose(
                                             ServiceTemplate(
-                                                name: query.isEmpty
-                                                    ? String(localized: "Yeni abonelik") : query,
+                                                name: query,
                                                 group: String(localized: "Diğer"),
                                                 symbol: "plus.circle",
                                                 typicalAmount: 0))
                                     } label: {
                                         Label(
-                                            query.isEmpty ? "Özel abonelik" : "“\(query)” ekle",
+                                            query.isEmpty ? "Başka bir ödeme" : "“\(query)” ekle",
                                             systemImage: "plus.circle.fill")
                                     }
                                     .monduoAction()
@@ -175,7 +172,7 @@
                                 Text(editing == nil ? "Ekle" : "Kaydet").prominentButtonLabel()
                             }
                             .buttonStyle(.glassProminent)
-                            .disabled((amount ?? 0) <= 0)
+                            .disabled((amount ?? 0) <= 0 || name.fitted(80).isEmpty)
                         }
                     }
                 }

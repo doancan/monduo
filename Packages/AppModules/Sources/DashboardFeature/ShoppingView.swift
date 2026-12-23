@@ -159,7 +159,7 @@
         @Environment(HouseholdStore.self) private var store
 
         private var usuals: [String] {
-            store.usuals.filter { store.waitingEntry(named: $0) == nil }
+            store.usuals.filter { !store.isOnList(named: $0) }
         }
         private var lowStock: [StockItem] { store.lowStock.filter { !store.isOnList($0) } }
 
@@ -260,6 +260,8 @@
             Button("Sil", systemImage: "trash", role: .destructive) {
                 withAnimation { store.remove(entry) }
             }
+            // The app's tint would hide what it does.
+            .tint(.red)
             Button("Düzenle", systemImage: "pencil") { isEditing = true }
                 .tint(Color.monduoAccent)
         }

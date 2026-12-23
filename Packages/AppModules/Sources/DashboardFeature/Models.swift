@@ -296,9 +296,6 @@ struct Subscription: Identifiable, Hashable {
     var monthsActive: Int {
         max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
     }
-    var totalPaid: Decimal {
-        amount * Decimal(month == nil ? monthsActive : max(1, monthsActive / 12))
-    }
 }
 
 /// A well-known service offered when adding a subscription (no brand logos: SF Symbols only).

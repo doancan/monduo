@@ -11567,6 +11567,159 @@
           }
         }
       }
+    },
+    "Ayın günü": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day of the month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayın günü"
+          }
+        }
+      }
+    },
+    "Kayıtlı ödemeler": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded payments"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı ödemeler"
+          }
+        }
+      }
+    },
+    "Başka bir ödeme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another payment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir ödeme"
+          }
+        }
+      }
+    },
+    "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded as spending with today's date; the next period comes up after it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
+          }
+        }
+      }
+    },
+    "Bu ödemeyi sil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this payment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ödemeyi sil"
+          }
+        }
+      }
+    },
+    "Bugünün tarihiyle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded as spending with today's date. The amount becomes the estimate for the next payment."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün tarihiyle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur."
+          }
+        }
+      }
+    },
+    "Ödemeler ve birikim düşüldü: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments and savings taken off: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeler ve birikim düşüldü: %@"
+          }
+        }
+      }
+    },
+    "%lld ödeme · gecikmiş var": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld payments · some overdue"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ödeme · gecikmiş var"
+          }
+        }
+      }
+    },
+    "Şimdi eklenen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding now"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi eklenen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

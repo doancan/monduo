@@ -1,0 +1,76 @@
+import Core
+import Foundation
+import Testing
+
+@testable import DashboardFeature
+
+/// Found by using the app for a day's errands.
+@MainActor
+@Suite("Daily use")
+struct DailyUseTests {
+    let store = HouseholdStore(AccountTests.household())
+
+    private func bill(month: Int? = nil) -> Subscription {
+        let parts = Calendar.current.dateComponents([.month, .day], from: .now)
+        return Subscription(
+            name: "Kasko", amount: 400, day: parts.day ?? 1, symbol: "car",
+            month: month == nil ? nil : parts.month)
+    }
+
+    @Test(arguments: [nil, 1]) func deletingThePaymentOpensTheBillAgain(month: Int?) throws {
+        store.subscriptions = [bill(month: month)]
+        store.markPaid(store.subscriptions[0], amount: 525, from: AccountTests.bank)
+        #expect(!store.subscriptions[0].canBePaid(on: .now))
+
+        store.delete(try #require(store.expenses.first))
+
+        #expect(store.subscriptions[0].canBePaid(on: .now))
+        #expect(
+            Calendar.current.isDateInToday(store.subscriptions[0].due(on: .now)))
+    }
+
+    @Test func deletingAPaymentBringsBackTheAmountOfTheOneBefore() throws {
+        store.subscriptions = [bill()]
+        let id = store.subscriptions[0].id
+        let monthAgo = try #require(Calendar.current.date(byAdding: .month, value: -1, to: .now))
+        store.markPaid(store.subscriptions[0], amount: 525, from: AccountTests.bank)
+        var earlier = store.expenses[0]
+        (earlier.id, earlier.date, earlier.amount) = (UUID(), monthAgo, 410)
+        store.expenses.append(earlier)
+
+        store.delete(store.expenses[0])
+
+        #expect(store.subscriptions.first { $0.id == id }?.amount == 410)
+    }
+
+    @Test func onlyRecordedPaymentsCountAsPaid() {
+        store.subscriptions = [bill()]
+        #expect(store.totalPaid(for: store.subscriptions[0]) == 0)
+        store.markPaid(store.subscriptions[0], amount: 525, from: AccountTests.bank)
+        #expect(store.totalPaid(for: store.subscriptions[0]) == 525)
+    }
+
+    @Test func aSpaceAfterTheWordChangesNoSearch() {
+        #expect("Klima".matchesSearch("Klima "))
+        #expect("AA pil".matchesSearch(" p "))
+        #expect("Klima".matchesSearch(" "))
+    }
+
+    @Test func whatIsInTheCartIsNotSuggestedAgain() {
+        let milk = StockItem(
+            name: "Süt", quantity: 0, unit: "litre", minimum: 1, place: "", symbol: "drop")
+        store.stock = [milk]
+        store.addToList(milk)
+        store.toggleCart(store.shopping[0])
+        #expect(store.isOnList(milk))
+        #expect(store.isOnList(named: "süt"))
+    }
+
+    @Test func andSeparatesOnlyBeforeAnAmount() {
+        store.addToList(line: "yarım kilo kıyma ve 1,5 kg domates")
+        #expect(store.shopping.count == 2)
+        store.shopping = []
+        store.addToList(line: "Tuz ve karabiber")
+        #expect(store.shopping.map(\.name) == ["Tuz ve karabiber"])
+    }
+}

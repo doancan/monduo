@@ -146,12 +146,17 @@
                         LabeledContent(
                             subscription.isOverdue(on: .now) ? "Gecikmiş ödeme" : "Sonraki ödeme",
                             value: subscription.due(on: .now).formatted(
-                                .dateTime.day().month(.wide).weekday(.wide)))
+                                subscription.month == nil
+                                    ? .dateTime.day().month(.wide).weekday(.wide)
+                                    : .dateTime.day().month(.wide).year()))
                         LabeledContent(
                             "Ne zamandır",
                             value: String(localized: "\(subscription.monthsActive) ay"))
-                        LabeledContent("Bugüne kadar", value: subscription.totalPaid.lira)
-                            .moneyPrivacy(store.hidesAmounts)
+                        let paid = store.totalPaid(for: subscription)
+                        if paid > 0 {
+                            LabeledContent("Kayıtlı ödemeler", value: paid.lira)
+                                .moneyPrivacy(store.hidesAmounts)
+                        }
                         LabeledContent("Yılda", value: (subscription.monthlyAmount * 12).lira)
                             .moneyPrivacy(store.hidesAmounts)
                     }
@@ -168,11 +173,11 @@
                         }
                     } footer: {
                         Text(
-                            "Bugünün tarihiyle harcamalara yazılır; sıradaki ödeme bir sonraki aya geçer."
+                            "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
                         )
                     }
                     Section {
-                        Button("Aboneliği sil", systemImage: "trash", role: .destructive) {
+                        Button("Bu ödemeyi sil", systemImage: "trash", role: .destructive) {
                             isDeleteConfirming = true
                         }
                         .monduoAction(role: .destructive)
