@@ -16,6 +16,8 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
     case saveBelonging(BelongingRecord)
     case saveSubscription(SubscriptionRecord)
     case saveStatement(StatementRecord)
+    /// Kept apart from saving: somebody editing the statement must not open it again.
+    case payStatement(UUID, on: CalendarDay)
     case saveGoal(GoalRecord)
     case saveIncome(IncomeRecord)
     case saveInstallment(InstallmentRecord)
@@ -72,7 +74,11 @@ extension HouseholdSnapshot {
         changes += Self.saved(belongings, old.belongings).map(HouseholdChange.saveBelonging)
         changes += Self.saved(subscriptions, old.subscriptions)
             .map(HouseholdChange.saveSubscription)
-        changes += Self.saved(statements, old.statements).map(HouseholdChange.saveStatement)
+        changes += Self.saved(statements.map(\.unpaid), old.statements.map(\.unpaid))
+            .map(HouseholdChange.saveStatement)
+        changes += Self.saved(statements, old.statements).compactMap { statement in
+            statement.paidOn.map { .payStatement(statement.id, on: $0) }
+        }
         changes += Self.saved(goals, old.goals).map(HouseholdChange.saveGoal)
         changes += Self.saved(incomes, old.incomes).map(HouseholdChange.saveIncome)
         changes += Self.saved(installments, old.installments)
@@ -120,6 +126,15 @@ extension HouseholdSnapshot {
     ) -> [HouseholdChange] where Record.ID == UUID {
         let kept = Set(new.map(\.id))
         return old.filter { !kept.contains($0.id) }.map { .delete(table, $0.id) }
+    }
+}
+
+extension StatementRecord {
+    /// Without the payment, which is saved on its own.
+    fileprivate var unpaid: StatementRecord {
+        var copy = self
+        copy.paidOn = nil
+        return copy
     }
 }
 

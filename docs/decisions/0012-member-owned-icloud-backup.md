@@ -15,8 +15,8 @@ kişinin ortak verisi. Mağaza (`HouseholdStore`) yalnızca son harcamaları tut
 - Yedek ve geri yükleme sunucudaki bütün kayıtlarla çalışır, mağazayla değil.
 - Geri yükleme yalnızca ekler: var olan kayıt değişmez, silinmez. Başka bir eve yüklenen kayıtlar
   eski kimliklerinden türetilen yeni kimlikler alır; ikinci yükleme kopya oluşturmaz.
-- Aynı eve yüklerken alışveriş listesi ve kart ekstreleri atlanır: alınan ürün ve ödenen ekstre
-  silindiği için yeniden açık görünürdü. Yeni eve yüklerken el değmemiş limit ve ayarlar da gelir.
+- Aynı eve yüklerken alışveriş listesi ve kart ekstreleri atlanır: alınan ürün
+  silindiği, ödenen ekstre sunucudan dönmediği için yeniden açık görünürdü. Yeni eve yüklerken el değmemiş limit ve ayarlar da gelir.
 - Dosya adı ev ve gün taşır; ev başına son 10 yedek kalır. Günlük yedek isteğe bağlıdır.
 - Uygulama dili iOS'un uygulama başına dil ayarının yerinde (`AppleLanguages`) tutulur ve açılışta
   okunur. Temalar yalnızca zemin, metin ve vurgu renklerini değiştirir; gelir, gider ve uyarı

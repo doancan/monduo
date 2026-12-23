@@ -257,6 +257,10 @@ enum HouseholdWire {
         case .saveBelonging(let record): return try save(record, in: "belongings")
         case .saveSubscription(let record): return try save(record, in: "subscriptions")
         case .saveStatement(let record): return try save(record, in: "card_statements")
+        case .payStatement(let id, let day):
+            return Request(
+                table: "card_statements",
+                operation: .update(["paid_on": .string(day.text)], column: "id", ids: [id]))
         case .saveGoal(let record): return try save(record, in: "savings_goals")
         case .saveIncome(let record): return try save(record, in: "incomes")
         case .saveInstallment(let record): return try save(record, in: "installment_plans")

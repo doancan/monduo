@@ -24,6 +24,11 @@ final class HouseholdStore {
     var installments: [Installment] = [] { didSet { recalculate() } }
     var subscriptions: [Subscription] = [] { didSet { recalculate() } }
     var statements: [CardStatement] = [] { didSet { recalculate() } }
+    /// Paid on this phone and not yet dropped by the server, which keeps them as history.
+    var paidStatements: [StatementRecord] = []
+    /// The calendar whose midnights the dates of the records are. Turning them back into days with
+    /// another time zone would move them to the day before or after.
+    @ObservationIgnored var dayCalendar = CalendarDay.calendar
     var goals: [SavingsGoal] = []
     /// While a whole snapshot is being put in place; derived numbers follow once at the end.
     var isLoading = false
@@ -679,7 +684,11 @@ final class HouseholdStore {
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
     func markPaid(_ statement: CardStatement) {
-        guard statements.contains(where: { $0.id == statement.id }) else { return }
+        guard var record = snapshot.statements.first(where: { $0.id == statement.id }),
+            record.paidOn == nil
+        else { return }
+        record.paidOn = CalendarDay(.now)
+        paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
         // Without a balance there is nothing to take it from; a negative one would hide the budget.
         if tracksCash { cashOnHand -= statement.amount }

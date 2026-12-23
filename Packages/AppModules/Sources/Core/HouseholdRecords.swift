@@ -193,20 +193,22 @@ public struct SubscriptionRecord: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A card statement waiting to be paid.
+/// A card statement. The server only returns the ones waiting to be paid.
 public struct StatementRecord: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var bank: String
     public var amountKurus: Int
     public var dueOn: CalendarDay
+    public var paidOn: CalendarDay?
 
     public init(
-        id: UUID, bank: String, amountKurus: Int, dueOn: CalendarDay
+        id: UUID, bank: String, amountKurus: Int, dueOn: CalendarDay, paidOn: CalendarDay? = nil
     ) {
         self.id = id
         self.bank = bank
         self.amountKurus = amountKurus
         self.dueOn = dueOn
+        self.paidOn = paidOn
     }
 }
 

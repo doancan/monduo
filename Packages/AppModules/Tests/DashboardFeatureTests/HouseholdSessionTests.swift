@@ -126,6 +126,83 @@ struct HouseholdSessionTests {
         #expect(store.snapshot.members.map(\.displayName) == ["Can", "Elif"])
     }
 
+    /// Every record with a day, loaded where the day begins earliest: anywhere else, that midnight
+    /// still belongs to the day before.
+    @Test func travellingToAnotherTimeZoneMovesNoRecord() async throws {
+        func calendar(_ zone: String) throws -> Calendar {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require(TimeZone(identifier: zone))
+            return calendar
+        }
+        let day = try #require(CalendarDay(text: "2026-12-01"))
+        let session = makeSession()
+        session.store.load(
+            Self.household {
+                $0.belongings = [
+                    BelongingRecord(
+                        id: UUID(), name: "Ütü", symbol: "house", room: "Ev", place: "",
+                        purchasedOn: day, store: "", warrantyEndsOn: day, maintenance: "")
+                ]
+                $0.expenses = [
+                    ExpenseRecord(
+                        id: UUID(), title: "Kira", amountKurus: 100, spentOn: day,
+                        visibility: .household)
+                ]
+                $0.installments = [
+                    InstallmentRecord(
+                        id: UUID(), title: "Telefon", card: "", monthlyKurus: 100, totalCount: 3,
+                        startedOn: day, visibility: .household)
+                ]
+                $0.subscriptions = [
+                    SubscriptionRecord(
+                        id: UUID(), name: "Su", amountKurus: 100, day: 1, symbol: "drop",
+                        startedOn: day, lastPaidOn: day)
+                ]
+                $0.statements = [
+                    StatementRecord(id: UUID(), bank: "Banka", amountKurus: 100, dueOn: day)
+                ]
+                $0.goals = [
+                    GoalRecord(
+                        id: UUID(), name: "Tatil", symbol: "sun.max", savedKurus: 0,
+                        targetKurus: 100, deadline: day)
+                ]
+            }, calendar: try calendar("Pacific/Kiritimati"))
+
+        for zone in ["Pacific/Kiritimati", "Europe/Istanbul", "Europe/Berlin", "Pacific/Honolulu"] {
+            let calendar = try calendar(zone)
+            session.store.follow(calendar)
+            let now = session.store.snapshot
+            #expect(now.belongings.map(\.purchasedOn) == [day], "\(zone)")
+            #expect(now.belongings.map(\.warrantyEndsOn) == [day], "\(zone)")
+            #expect(now.expenses.map(\.spentOn) == [day], "\(zone)")
+            #expect(now.installments.map(\.startedOn) == [day], "\(zone)")
+            #expect(now.subscriptions.map(\.startedOn) == [day], "\(zone)")
+            #expect(now.subscriptions.map(\.lastPaidOn) == [day], "\(zone)")
+            #expect(now.statements.map(\.dueOn) == [day], "\(zone)")
+            #expect(now.goals.map(\.deadline) == [day], "\(zone)")
+            // The screens show the same day.
+            #expect(session.store.expenses.map(\.date) == [day.date(calendar: calendar)])
+        }
+    }
+
+    @Test func aPaidStatementIsKeptOnTheServer() async {
+        let statement = StatementRecord(
+            id: UUID(), bank: "Banka", amountKurus: 100, dueOn: CalendarDay(.now))
+        let session = makeSession(
+            CachedHousehold(
+                snapshot: Self.household { $0.statements = [statement] }, unsent: []))
+
+        session.store.markPaid(session.store.statements[0])
+        await session.sendPending()
+
+        #expect(session.store.statements.isEmpty)
+        #expect(await server.received == [.payStatement(statement.id, on: CalendarDay(.now))])
+
+        // The server does not return it any more; that is not a deletion.
+        await session.refresh()
+        #expect(await server.received.count == 1)
+    }
+
     @Test func openingAHouseholdSendsNothing() async {
         let full = Self.household {
             $0.shopping = [
