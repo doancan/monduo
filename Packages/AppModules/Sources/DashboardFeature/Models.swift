@@ -217,6 +217,8 @@ struct Subscription: Identifiable, Hashable {
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
     var lastPaid: Date?
+    /// 1…12 for a bill that comes once a year; every month otherwise.
+    var month: Int?
 
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
@@ -231,8 +233,9 @@ struct Subscription: Identifiable, Hashable {
     private func openRenewal(on today: Date) -> Date {
         let calendar = Calendar.current
         let next = nextRenewal(on: today)
-        let monthAgo = calendar.date(byAdding: .month, value: -1, to: today) ?? today
-        let last = nextDay(after: monthAgo)
+        let before =
+            calendar.date(byAdding: month == nil ? .month : .year, value: -1, to: today) ?? today
+        let last = nextDay(after: before)
         let start = calendar.startOfDay(for: today)
         guard last < start, !isPaid(last),
             start.timeIntervalSince(last) <= next.timeIntervalSince(start)
@@ -262,19 +265,40 @@ struct Subscription: Identifiable, Hashable {
     /// The day of a bill can change by a few days, so "paid" covers what is due shortly after it.
     private func isPaid(_ date: Date) -> Bool {
         guard let lastPaid else { return false }
-        return date.timeIntervalSince(lastPaid) < Self.nearlyAMonth
+        return date.timeIntervalSince(lastPaid)
+            < (month == nil ? Self.nearlyAMonth : Self.nearlyAYear)
     }
 
     private func nextDay(after date: Date) -> Date {
-        HouseholdStore.nextOccurrence(of: day, after: date, isPayday: false)
+        guard let month else {
+            return HouseholdStore.nextOccurrence(of: day, after: date, isPayday: false)
+        }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        let year = calendar.component(.year, from: start)
+        return (year...year + 1)
+            .compactMap { year -> Date? in
+                guard
+                    let first = calendar.date(from: DateComponents(year: year, month: month)),
+                    let days = calendar.range(of: .day, in: .month, for: first)
+                else { return nil }
+                return calendar.date(byAdding: .day, value: min(day, days.count) - 1, to: first)
+            }
+            .first { $0 > start } ?? start
     }
 
     private static let nearlyAMonth: TimeInterval = 60 * 60 * 24 * 20
+    private static let nearlyAYear: TimeInterval = 60 * 60 * 24 * 240
+
+    /// Its part of a month, to compare and add up with the others.
+    var monthlyAmount: Decimal { month == nil ? amount : amount / 12 }
 
     var monthsActive: Int {
         max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
     }
-    var totalPaid: Decimal { amount * Decimal(monthsActive) }
+    var totalPaid: Decimal {
+        amount * Decimal(month == nil ? monthsActive : max(1, monthsActive / 12))
+    }
 }
 
 /// A well-known service offered when adding a subscription (no brand logos: SF Symbols only).

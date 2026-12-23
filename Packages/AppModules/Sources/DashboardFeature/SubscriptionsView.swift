@@ -130,11 +130,15 @@
                                 .padding(.bottom, 6)
                             Text(subscription.name)
                                 .font(.title.weight(.bold))
-                            Text("\(subscription.amount.lira) / ay")
-                                .font(.title3)
-                                .monospacedDigit()
-                                .foregroundStyle(Color.monduoSecondaryText)
-                                .moneyPrivacy(store.hidesAmounts)
+                            Text(
+                                subscription.month == nil
+                                    ? "\(subscription.amount.lira) / ay"
+                                    : "\(subscription.amount.lira) / yıl"
+                            )
+                            .font(.title3)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.monduoSecondaryText)
+                            .moneyPrivacy(store.hidesAmounts)
                         }
                         .padding(.vertical, 6)
                     }
@@ -148,7 +152,7 @@
                             value: String(localized: "\(subscription.monthsActive) ay"))
                         LabeledContent("Bugüne kadar", value: subscription.totalPaid.lira)
                             .moneyPrivacy(store.hidesAmounts)
-                        LabeledContent("Yılda", value: (subscription.amount * 12).lira)
+                        LabeledContent("Yılda", value: (subscription.monthlyAmount * 12).lira)
                             .moneyPrivacy(store.hidesAmounts)
                     }
                     .monospacedDigit()

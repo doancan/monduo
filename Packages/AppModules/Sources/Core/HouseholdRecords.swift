@@ -189,10 +189,12 @@ public struct SubscriptionRecord: Codable, Equatable, Sendable, Identifiable {
     public var symbol: String
     public var startedOn: CalendarDay
     public var lastPaidOn: CalendarDay?
+    /// 1…12 for a bill that comes once a year.
+    public var month: Int?
 
     public init(
         id: UUID, name: String, amountKurus: Int, day: Int, symbol: String, startedOn: CalendarDay,
-        lastPaidOn: CalendarDay? = nil
+        lastPaidOn: CalendarDay? = nil, month: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -201,6 +203,7 @@ public struct SubscriptionRecord: Codable, Equatable, Sendable, Identifiable {
         self.symbol = symbol
         self.startedOn = startedOn
         self.lastPaidOn = lastPaidOn
+        self.month = month
     }
 }
 

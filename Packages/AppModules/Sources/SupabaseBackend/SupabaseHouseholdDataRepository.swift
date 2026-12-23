@@ -121,7 +121,7 @@ enum HouseholdWire {
             "installment_plan_id", "paid_by", "account_id", "subscription_id",
         ],
         "subscriptions": [
-            "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on",
+            "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on", "month",
         ],
         "card_statements": ["id", "bank", "amount_kurus", "due_on"],
         "savings_goals": ["id", "name", "symbol", "saved_kurus", "target_kurus", "deadline"],

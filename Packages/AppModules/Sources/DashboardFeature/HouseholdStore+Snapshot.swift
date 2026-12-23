@@ -95,7 +95,7 @@ extension HouseholdStore {
                 Subscription(
                     id: $0.id, name: $0.name, amount: Decimal(kurus: $0.amountKurus), day: $0.day,
                     symbol: $0.symbol, since: $0.startedOn.date(calendar: calendar),
-                    lastPaid: $0.lastPaidOn?.date(calendar: calendar))
+                    lastPaid: $0.lastPaidOn?.date(calendar: calendar), month: $0.month)
             }, \.subscriptions)
         put(
             snapshot.statements.filter { $0.paidOn == nil }.map {
@@ -229,7 +229,8 @@ extension HouseholdStore {
                 SubscriptionRecord(
                     id: $0.id, name: $0.name, amountKurus: $0.amount.kurus, day: $0.day,
                     symbol: $0.symbol, startedOn: CalendarDay($0.since, calendar: dayCalendar),
-                    lastPaidOn: $0.lastPaid.map { CalendarDay($0, calendar: dayCalendar) })
+                    lastPaidOn: $0.lastPaid.map { CalendarDay($0, calendar: dayCalendar) },
+                    month: $0.month)
             },
             statements: statements.map {
                 StatementRecord(

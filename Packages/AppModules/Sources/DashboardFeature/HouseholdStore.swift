@@ -339,7 +339,7 @@ final class HouseholdStore {
     var spentThisMonth: Decimal { categories.reduce(uncategorizedSpent) { $0 + $1.spent } }
     var activeInstallments: [Installment] { installments.filter(\.isActive) }
     var installmentsThisMonth: Decimal { activeInstallments.reduce(0) { $0 + $1.monthly } }
-    var subscriptionsMonthly: Decimal { subscriptions.reduce(0) { $0 + $1.amount } }
+    var subscriptionsMonthly: Decimal { subscriptions.reduce(0) { $0 + $1.monthlyAmount } }
     /// Change against last month as a ratio (−0.14 = 14% less).
     var changeFromLastMonth: Double? {
         guard lastMonthSpent > 0 else { return nil }
@@ -964,7 +964,8 @@ final class HouseholdStore {
 
     /// Changes a bill's name, amount, day and symbol. Its history (id, since, lastPaid) stays.
     func update(
-        _ subscription: Subscription, name: String, amount: Decimal, day: Int, symbol: String
+        _ subscription: Subscription, name: String, amount: Decimal, day: Int,
+        month: Int? = nil, symbol: String
     ) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
             return
@@ -973,6 +974,7 @@ final class HouseholdStore {
         if !name.isEmpty { subscriptions[index].name = name }
         subscriptions[index].amount = amount
         subscriptions[index].day = day
+        subscriptions[index].month = month
         subscriptions[index].symbol = symbol
     }
 
