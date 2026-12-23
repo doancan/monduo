@@ -139,5 +139,8 @@ struct HouseholdRestoreTests {
         #expect(home(id).restoring(backup) == home(id).restoring(home(id)))
         #expect(home().restoring(backup).statements.count == 1)
         #expect(home().restoring(backup).shopping.count == 1)
+
+        backup.statements[0].paidOn = CalendarDay(.now)
+        #expect(home().restoring(backup).statements.isEmpty)
     }
 }

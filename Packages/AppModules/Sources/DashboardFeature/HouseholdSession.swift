@@ -60,6 +60,7 @@ public final class HouseholdSession {
 
     /// Sends what is waiting, then takes over what the others changed.
     public func refresh() async {
+        store.follow()
         guard await sendPending(), !isClosed else { return }
         let asked = revision
         do {

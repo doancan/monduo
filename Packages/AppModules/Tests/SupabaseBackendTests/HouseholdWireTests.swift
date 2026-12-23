@@ -69,6 +69,17 @@ struct HouseholdWireTests {
         #expect(rows[0]["quantity"] == nil)
     }
 
+    @Test func payingAStatementOnlyWritesThePayment() throws {
+        let id = UUID()
+        let day = try #require(CalendarDay(text: "2026-12-23"))
+        let requests = try HouseholdWire.requests(
+            for: [.payStatement(id, on: day)], household: household, user: user)
+        #expect(requests.map(\.table) == ["card_statements"])
+        #expect(
+            requests.first?.operation
+                == .update(["paid_on": .string("2026-12-23")], column: "id", ids: [id]))
+    }
+
     @Test func neighbouringChangesShareARequest() throws {
         let first = GoalRecord(
             id: UUID(), name: "Tatil", symbol: "star", savedKurus: 0, targetKurus: 1,

@@ -10,8 +10,9 @@ extension HouseholdStore {
 
     /// Puts the server's version in place. Lists that did not change are left alone, so the screens
     /// showing them are not drawn again.
-    func load(_ snapshot: HouseholdSnapshot) {
+    func load(_ snapshot: HouseholdSnapshot, calendar: Calendar = CalendarDay.calendar) {
         isLoading = true
+        dayCalendar = calendar
         defer {
             isLoading = false
             recalculate()
@@ -53,8 +54,10 @@ extension HouseholdStore {
                     id: $0.id, name: $0.name, symbol: $0.symbol, room: $0.room,
                     path: [$0.room]
                         + $0.place.components(separatedBy: " › ").filter { !$0.isEmpty },
-                    purchased: $0.purchasedOn?.date(), price: Decimal(kurus: $0.priceKurus ?? 0),
-                    store: $0.store, warrantyEnds: $0.warrantyEndsOn?.date(), documents: [],
+                    purchased: $0.purchasedOn?.date(calendar: calendar),
+                    price: Decimal(kurus: $0.priceKurus ?? 0),
+                    store: $0.store, warrantyEnds: $0.warrantyEndsOn?.date(calendar: calendar),
+                    documents: [],
                     maintenance: $0.maintenance.isEmpty ? nil : $0.maintenance)
             }, \.belongings)
         put(
@@ -71,36 +74,41 @@ extension HouseholdStore {
                 Installment(
                     id: $0.id, title: $0.title, card: $0.card, category: category($0.categoryId),
                     monthly: Decimal(kurus: $0.monthlyKurus), totalCount: $0.totalCount,
-                    startedOn: $0.startedOn.date(), visibility: Visibility($0.visibility),
+                    startedOn: $0.startedOn.date(calendar: calendar),
+                    visibility: Visibility($0.visibility),
                     paidBy: member($0.paidBy), ownerID: $0.ownerId)
             }, \.installments)
         put(
             snapshot.expenses.map {
                 Expense(
                     id: $0.id, title: $0.title, category: category($0.categoryId),
-                    amount: Decimal(kurus: $0.amountKurus), date: $0.spentOn.date(),
+                    amount: Decimal(kurus: $0.amountKurus),
+                    date: $0.spentOn.date(calendar: calendar),
                     paidBy: member($0.paidBy), visibility: Visibility($0.visibility),
                     planID: $0.installmentPlanId, ownerID: $0.ownerId,
-                    createdAt: $0.createdAt ?? $0.spentOn.date())
+                    createdAt: $0.createdAt ?? $0.spentOn.date(calendar: calendar))
             }, \.expenses)
         put(
             snapshot.subscriptions.map {
                 Subscription(
                     id: $0.id, name: $0.name, amount: Decimal(kurus: $0.amountKurus), day: $0.day,
-                    symbol: $0.symbol, since: $0.startedOn.date(), lastPaid: $0.lastPaidOn?.date())
+                    symbol: $0.symbol, since: $0.startedOn.date(calendar: calendar),
+                    lastPaid: $0.lastPaidOn?.date(calendar: calendar))
             }, \.subscriptions)
         put(
-            snapshot.statements.map {
+            snapshot.statements.filter { $0.paidOn == nil }.map {
                 CardStatement(
                     id: $0.id, bank: $0.bank, amount: Decimal(kurus: $0.amountKurus),
-                    due: $0.dueOn.date())
+                    due: $0.dueOn.date(calendar: calendar))
             }, \.statements)
+        paidStatements = snapshot.statements.filter { $0.paidOn != nil }
         put(
             snapshot.goals.map {
                 SavingsGoal(
                     id: $0.id, name: $0.name, symbol: $0.symbol,
                     saved: Decimal(kurus: $0.savedKurus),
-                    target: Decimal(kurus: $0.targetKurus), deadline: $0.deadline.date())
+                    target: Decimal(kurus: $0.targetKurus),
+                    deadline: $0.deadline.date(calendar: calendar))
             }, \.goals)
         put(
             snapshot.incomes.map {
@@ -115,6 +123,12 @@ extension HouseholdStore {
             put(BudgetMethod(key: settings.method), \.budgetMethod)
             put(settings.splitRule == "byIncome" ? .byIncome : .equal, \.splitRule)
         }
+    }
+
+    /// Keeps every record on its day after the phone moved to another time zone.
+    func follow(_ calendar: Calendar = CalendarDay.calendar) {
+        guard !isSample, calendar.timeZone != dayCalendar.timeZone else { return }
+        load(snapshot, calendar: calendar)
     }
 
     /// The records as the server stores them. Two snapshots of an unchanged store are equal, which
@@ -147,9 +161,9 @@ extension HouseholdStore {
                 BelongingRecord(
                     id: $0.id, name: $0.name, symbol: $0.symbol, room: $0.room,
                     place: $0.path.dropFirst().joined(separator: " › "),
-                    purchasedOn: $0.purchased.map { CalendarDay($0) },
+                    purchasedOn: $0.purchased.map { CalendarDay($0, calendar: dayCalendar) },
                     priceKurus: $0.price > 0 ? $0.price.kurus : nil, store: $0.store,
-                    warrantyEndsOn: $0.warrantyEnds.map { CalendarDay($0) },
+                    warrantyEndsOn: $0.warrantyEnds.map { CalendarDay($0, calendar: dayCalendar) },
                     maintenance: $0.maintenance ?? "")
             },
             settings: BudgetSettings(
@@ -164,7 +178,8 @@ extension HouseholdStore {
             expenses: expenses.map {
                 ExpenseRecord(
                     id: $0.id, title: $0.title, categoryId: categoryIDs[$0.category],
-                    amountKurus: $0.amount.kurus, spentOn: CalendarDay($0.date),
+                    amountKurus: $0.amount.kurus,
+                    spentOn: CalendarDay($0.date, calendar: dayCalendar),
                     visibility: $0.visibility.record, installmentPlanId: $0.planID,
                     paidBy: id($0.paidBy), ownerId: $0.ownerID, createdAt: $0.createdAt)
             },
@@ -172,24 +187,26 @@ extension HouseholdStore {
                 InstallmentRecord(
                     id: $0.id, title: $0.title, card: $0.card,
                     categoryId: categoryIDs[$0.category], monthlyKurus: $0.monthly.kurus,
-                    totalCount: $0.totalCount, startedOn: CalendarDay($0.startedOn),
+                    totalCount: $0.totalCount,
+                    startedOn: CalendarDay($0.startedOn, calendar: dayCalendar),
                     visibility: $0.visibility.record, paidBy: id($0.paidBy), ownerId: $0.ownerID)
             },
             subscriptions: subscriptions.map {
                 SubscriptionRecord(
                     id: $0.id, name: $0.name, amountKurus: $0.amount.kurus, day: $0.day,
-                    symbol: $0.symbol, startedOn: CalendarDay($0.since),
-                    lastPaidOn: $0.lastPaid.map { CalendarDay($0) })
+                    symbol: $0.symbol, startedOn: CalendarDay($0.since, calendar: dayCalendar),
+                    lastPaidOn: $0.lastPaid.map { CalendarDay($0, calendar: dayCalendar) })
             },
             statements: statements.map {
                 StatementRecord(
                     id: $0.id, bank: $0.bank, amountKurus: $0.amount.kurus,
-                    dueOn: CalendarDay($0.due))
-            },
+                    dueOn: CalendarDay($0.due, calendar: dayCalendar))
+            } + paidStatements,
             goals: goals.map {
                 GoalRecord(
                     id: $0.id, name: $0.name, symbol: $0.symbol, savedKurus: $0.saved.kurus,
-                    targetKurus: $0.target.kurus, deadline: CalendarDay($0.deadline))
+                    targetKurus: $0.target.kurus,
+                    deadline: CalendarDay($0.deadline, calendar: dayCalendar))
             },
             incomes: incomes.map {
                 IncomeRecord(

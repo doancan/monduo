@@ -48,14 +48,15 @@ extension HouseholdSnapshot {
             result.stock.append(item)
         }
 
-        // Bought items and paid statements are removed when they are done. In the same household
-        // they would come back as open ones.
+        // Bought items are removed and paid statements are no longer returned. In the same
+        // household they would come back as open ones.
         if !isSameHousehold {
             result.shopping.addMissing(backup.shopping, newID: newID) {
                 $0.stockItemId = $0.stockItemId.flatMap { stockIDs[$0] }
                 $0.createdBy = member($0.createdBy)
             }
-            result.statements.addMissing(backup.statements, newID: newID)
+            result.statements.addMissing(
+                backup.statements.filter { $0.paidOn == nil }, newID: newID)
         }
         result.belongings.addMissing(backup.belongings, newID: newID)
         result.installments.addMissing(backup.installments, newID: newID) {
