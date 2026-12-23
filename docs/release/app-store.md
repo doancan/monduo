@@ -150,6 +150,6 @@ optional, local, and only announce payment days that the user entered.
 
 - [ ] Apple ile giriş ve hesap silme gerçek bir iPhone'da denendi (FR-002). İnceleme notu buna dayanır.
 - [ ] E-posta kodu, hesapta doğrulanmamış bir adrese de ulaşıyor; ulaşmıyorsa e-posta girişi gizli.
-- [ ] iOS 26 simülatöründe ekranlar görüldü (ADR-0007).
+- [x] iOS 26 simülatöründe ekranlar görüldü (ADR-0007).
 - [ ] TestFlight derlemesi canlı sunucuyla açıldı.
 - [ ] AB'de yayınlanacaksa DSA tacir beyanı verildi.

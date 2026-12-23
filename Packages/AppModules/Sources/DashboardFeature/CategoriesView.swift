@@ -85,6 +85,7 @@
         @State private var isDeleteConfirming = false
 
         private var isNew: Bool { category.name.isEmpty }
+        private var isNameTaken: Bool { store.isCategoryNameTaken(name, besides: category) }
 
         private let symbols = [
             "cart", "bolt", "car", "popcorn", "cross.case", "sofa", "graduationcap",
@@ -102,8 +103,18 @@
             NavigationStack {
                 Form {
                     Group {
-                        Section("Ad") {
+                        Section {
                             TextField("Kategori adı", text: $name).textInput(.sentence)
+                        } header: {
+                            Text("Ad")
+                        } footer: {
+                            if isNameTaken {
+                                Label(
+                                    "Bu adda bir kategori zaten var.",
+                                    systemImage: "exclamationmark.triangle.fill"
+                                )
+                                .foregroundStyle(Color.monduoWarning)
+                            }
                         }
                         Section("Aylık limit") {
                             TextField(
@@ -204,7 +215,7 @@
                             Text("Kaydet").prominentButtonLabel()
                         }
                         .buttonStyle(.glassProminent)
-                        .disabled(name.fitted(40).isEmpty)
+                        .disabled(name.fitted(40).isEmpty || isNameTaken)
                     }
                 }
                 .onAppear {

@@ -25,7 +25,7 @@
                     case .plan: PlanList()
                     }
                 }
-                .safeAreaBar(edge: .top, spacing: 0) {
+                .topBar {
                     Picker("Bölüm", selection: $section) {
                         ForEach(Section.allCases, id: \.self) { Text($0.localizedTitle) }
                     }
@@ -48,6 +48,22 @@
             let start = store.lastIncomeDate
             let style = Date.FormatStyle.dateTime.day().month(.abbreviated)
             return "\(start.formatted(style)) – \(end.formatted(style))"
+        }
+    }
+
+    extension View {
+        /// Keeps controls above a scrolling list. On iOS 26 `safeAreaBar` also blurs the large title
+        /// above it, so there the bar gets the screen's own background instead.
+        @ViewBuilder
+        fileprivate func topBar(@ViewBuilder content: () -> some View) -> some View {
+            if #available(iOS 27, *) {
+                safeAreaBar(edge: .top, spacing: 0, content: content)
+            } else {
+                let bar = content()
+                safeAreaInset(edge: .top, spacing: 0) {
+                    bar.background(Color.monduoBackground, ignoresSafeAreaEdges: [])
+                }
+            }
         }
     }
 
@@ -86,7 +102,8 @@
                         Text(changeText)
                     }
 
-                    if let settlement = store.settlement {
+                    let transfers = store.transfers
+                    if let first = transfers.first {
                         Section {
                             NavigationLink {
                                 SettlementView()
@@ -97,13 +114,15 @@
                                         Text("Hesaplaşma")
                                         // Phrased without suffixes after names: Turkish vowel harmony makes "X'e/X'a" unsafe to generate.
                                         Text(
-                                            "\(settlement.from.name) ödeyecek, \(settlement.to.name) alacak"
+                                            transfers.count == 1
+                                                ? "\(first.from.name) ödeyecek, \(first.to.name) alacak"
+                                                : "\(transfers.count) ödemeyle eşitlenir"
                                         )
                                         .font(.subheadline)
                                         .foregroundStyle(Color.monduoSecondaryText)
                                     }
                                     Spacer(minLength: 8)
-                                    Text(settlement.amount.lira)
+                                    Text(transfers.reduce(0) { $0 + $1.amount }.lira)
                                         .monospacedDigit()
                                         .moneyPrivacy(store.hidesAmounts)
                                 }

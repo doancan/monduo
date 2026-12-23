@@ -237,6 +237,8 @@
                     Text("Tek çekim").tag(1)
                     ForEach([2, 3, 6, 9, 12], id: \.self) { Text("\($0) taksit").tag($0) }
                 }
+                .disabled(isRefund)
+                Toggle("İade", isOn: $isRefund)
             } footer: {
                 Text(expenseFooter)
             }
@@ -271,7 +273,7 @@
 
         private var expenseFooter: String {
             var parts = [visibility.explanation]
-            if installmentCount > 1, let amount, amount > 0 {
+            if installmentCount > 1, !isRefund, let amount, amount > 0 {
                 let first = Installment.shares(of: amount, count: installmentCount)[0].lira
                 parts.append(
                     String(

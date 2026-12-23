@@ -208,12 +208,39 @@ struct Subscription: Identifiable, Hashable {
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) ?? today
-        let next = HouseholdStore.nextOccurrence(of: day, after: yesterday)
-        guard let lastPaid, next.timeIntervalSince(lastPaid) < 60 * 60 * 24 * 20 else {
-            return next
-        }
-        return HouseholdStore.nextOccurrence(of: day, after: next)
+        var next = HouseholdStore.nextOccurrence(of: day, after: yesterday)
+        while isPaid(next) { next = HouseholdStore.nextOccurrence(of: day, after: next) }
+        return next
     }
+
+    /// The payment that "paid" refers to today: the last one if it is still open and closer than the
+    /// next one, because bills are often paid a few days late.
+    func openRenewal(on today: Date) -> Date {
+        let calendar = Calendar.current
+        let next = nextRenewal(on: today)
+        let monthAgo = calendar.date(byAdding: .month, value: -1, to: today) ?? today
+        let last = HouseholdStore.nextOccurrence(of: day, after: monthAgo)
+        let start = calendar.startOfDay(for: today)
+        guard last < start, !isPaid(last),
+            start.timeIntervalSince(last) <= next.timeIntervalSince(start)
+        else { return next }
+        return last
+    }
+
+    /// Whether there is a payment to mark. Bills can be paid up to two weeks early; a late payment
+    /// is at most half a month late, so a second tap never pays the next one.
+    func canBePaid(on today: Date) -> Bool {
+        lastPaid == nil || openRenewal(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
+    }
+
+    /// The day of a bill can change by a few days, so "paid" covers what is due shortly after it.
+    private func isPaid(_ date: Date) -> Bool {
+        guard let lastPaid else { return false }
+        return date.timeIntervalSince(lastPaid) < Self.nearlyAMonth
+    }
+
+    private static let nearlyAMonth: TimeInterval = 60 * 60 * 24 * 20
+
     var monthsActive: Int {
         max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
     }

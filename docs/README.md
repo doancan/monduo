@@ -15,7 +15,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
 - **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
-- **Testler:** 155 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
+- **Testler:** 164 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
 - **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
@@ -50,13 +50,16 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 ## Sonraki adımlar
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
-2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı.
+2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı. Seçenekler: Resend'in ücretsiz planı
+   (günde 100 e-posta; gizlilik politikasında sağlayıcı da değişir) ya da 1.0'ı yalnızca Apple ile
+   giriş açık yayınlamak.
 3. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
 4. iCloud yedeği ve TD-007.
 
-**Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
-görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.3`.
+**iOS 26:** beş sekme 26.4 simülatöründe açık ve koyu görünümde görüldü, ana akış canlı sunucuyla
+dolaşıldı (ADR-0007).
+Simülatör: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 
 ## Doküman haritası
 

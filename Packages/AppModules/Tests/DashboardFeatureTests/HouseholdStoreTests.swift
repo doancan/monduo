@@ -46,19 +46,61 @@ struct HouseholdStoreTests {
         #expect(store.spentThisMonth == 0)
     }
 
+    @Test func deletingAPlanDeletesItsShareOfTheSpending() {
+        let store = makeStore()
+        store.addInstallmentPurchase(
+            title: "Mikser", total: 1_000, count: 3, card: "Kart", category: "Market",
+            visibility: .household, paidBy: nil, date: .now)
+        store.delete(store.installments[0])
+        #expect(store.installments.isEmpty)
+        #expect(store.expenses.isEmpty)
+    }
+
+    // MARK: Categories
+
+    @Test func automaticSpendingFindsACategoryAfterMarketWasRenamed() {
+        let store = makeStore()
+        store.update(
+            store.categories[0], name: "Süpermarket", symbol: "cart", color: .green, limit: 0)
+        store.finishShopping(addToStock: [], total: 800)
+        #expect(store.expenses[0].category == "Diğer")
+        #expect(store.categories.map(\.name) == ["Süpermarket", "Diğer"])
+    }
+
+    @Test func aCategoryNameIsTakenWhateverItsCase() {
+        let store = makeStore()
+        let new = BudgetCategory(name: "", symbol: "cart", spent: 0, limit: 0)
+        #expect(store.isCategoryNameTaken(" market ", besides: new))
+        #expect(!store.isCategoryNameTaken("market", besides: store.categories[0]))
+        #expect(!store.isCategoryNameTaken("Okul", besides: new))
+    }
+
+    @Test func threeMembersAreEvenAfterEveryTransfer() {
+        let deniz = Member(name: "Deniz", role: "Üye", color: .teal)
+        let store = HouseholdStore(householdName: "Ev", members: [elif, can, deniz])
+        store.addExpense(title: "Market", amount: 300, category: "Market", paidBy: elif)
+        #expect(store.transfers.count == 2)
+        #expect(store.transfers.allSatisfy { $0.to == elif })
+        // Thirds are not exact, so compare in whole lira.
+        #expect(
+            store.transfers.map { ($0.amount as NSDecimalNumber).doubleValue.rounded() } == [
+                100, 100,
+            ])
+    }
+
     // MARK: Visibility and settlement
 
     @Test func personalSpendingStaysOutOfTheBudgetAndTheSettlement() {
         let store = makeStore()
         store.addExpense(title: "Kitap", amount: 300, category: "Market", visibility: .personal)
         #expect(store.spentThisMonth == 0)
-        #expect(store.settlement == nil)
+        #expect(store.transfers.isEmpty)
     }
 
     @Test func anEvenSplitOwesHalfToThePayer() throws {
         let store = makeStore()
         store.addExpense(title: "Migros", amount: 600, category: "Market", paidBy: can)
-        let settlement = try #require(store.settlement)
+        let settlement = try #require(store.transfers.first)
         #expect(settlement.from == elif)
         #expect(settlement.to == can)
         #expect(settlement.amount == 300)

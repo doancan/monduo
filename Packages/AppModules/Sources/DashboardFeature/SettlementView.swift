@@ -3,7 +3,7 @@
     import DesignSystem
     import SwiftUI
 
-    /// Who paid what for shared spending this period, and the one transfer that evens it out.
+    /// Who paid what for shared spending this period, and the transfers that even it out.
     struct SettlementView: View {
         @Environment(HouseholdStore.self) private var store
         @State private var isSettled = false
@@ -11,20 +11,20 @@
         var body: some View {
             List {
                 Group {
-                    if let settlement = store.settlement, !isSettled {
+                    if !store.transfers.isEmpty, !isSettled {
                         Section {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("\(settlement.from.name) → \(settlement.to.name)")
-                                    .font(.headline)
-                                Text(settlement.amount.lira)
-                                    .font(.largeTitle.weight(.bold))
-                                    .monospacedDigit()
-                                    .moneyPrivacy(store.hidesAmounts)
-                                Text("ödeyince bu dönemin ortak harcamaları eşitlenir.")
-                                    .foregroundStyle(Color.monduoSecondaryText)
+                            ForEach(store.transfers) { transfer in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("\(transfer.from.name) → \(transfer.to.name)")
+                                        .font(.headline)
+                                    Text(transfer.amount.lira)
+                                        .font(.largeTitle.weight(.bold))
+                                        .monospacedDigit()
+                                        .moneyPrivacy(store.hidesAmounts)
+                                }
+                                .padding(.vertical, 6)
+                                .accessibilityElement(children: .combine)
                             }
-                            .padding(.vertical, 6)
-                            .accessibilityElement(children: .combine)
                             // Real households cannot record the transfer yet.
                             if store.isSample {
                                 Button {
@@ -36,6 +36,8 @@
                                 }
                                 .buttonStyle(.glassProminent)
                             }
+                        } footer: {
+                            Text("Ödenince bu dönemin ortak harcamaları eşitlenir.")
                         }
                     } else {
                         ContentUnavailableView(

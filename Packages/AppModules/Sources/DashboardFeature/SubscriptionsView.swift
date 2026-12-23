@@ -101,7 +101,11 @@
                     to: subscription.nextRenewal
                 ).day ?? 0
             let when =
-                days <= 1 ? String(localized: "Yarın") : String(localized: "\(days) gün sonra")
+                switch days {
+                case ...0: String(localized: "Bugün")
+                case 1: String(localized: "Yarın")
+                default: String(localized: "\(days) gün sonra")
+                }
             return "\(when) · \(subscription.nextRenewal.formatted(.dateTime.day().month(.wide)))"
         }
     }
@@ -153,10 +157,15 @@
                     }
                     .monospacedDigit()
                     Section {
-                        Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
-                            withAnimation { store.markPaid(subscription) }
+                        if subscription.canBePaid(on: .now) {
+                            Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
+                                withAnimation { store.markPaid(subscription) }
+                            }
+                            .monduoAction()
+                        } else {
+                            Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(Color.monduoSecondaryText)
                         }
-                        .monduoAction()
                     } footer: {
                         Text(
                             "Bugünün tarihiyle harcamalara yazılır; sıradaki ödeme bir sonraki aya geçer."
