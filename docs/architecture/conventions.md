@@ -112,6 +112,10 @@ tekrarlanmaz.
 
 ## Loglama ve gizlilik
 
+- `DashboardFeature` istisnadır: metnin Türkçesi anahtardır, çevirisi `App/Localizable.xcstrings`
+  içindedir. `Text`/`Button`/`Label` metinleri kendiliğinden çevrilir; `String` bekleyen bir yere
+  geçen metin `String(localized:)` ile yazılır. Saklanan hazır adlar (kategori, birim) ekranda
+  `localizedIfBuiltIn` ile gösterilir, kullanıcının yazdığı metne dokunulmaz.
 - `os.Logger(subsystem: "com.monduoapp.monduo", category: <modül>)` kullanılır, `print` kullanılmaz.
   Sunucu mesajları ve kullanıcı verisi `privacy: .private` ile loglanır.
 - Token yalnızca Keychain'de saklanır. `UserDefaults`'a secret yazılmaz.

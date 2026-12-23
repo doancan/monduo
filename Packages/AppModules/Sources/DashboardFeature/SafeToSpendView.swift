@@ -89,8 +89,10 @@
         }
 
         private func incomeLine(_ safe: SafeToSpend) -> String {
-            guard let income = safe.nextIncome else { return "Ay sonuna \(safe.days) gün" }
-            return "Sonraki maaş · \(income.member.name) · \(safe.days) gün"
+            guard let income = safe.nextIncome else {
+                return String(localized: "Ay sonuna \(safe.days) gün")
+            }
+            return String(localized: "Sonraki maaş · \(income.member.name) · \(safe.days) gün")
         }
 
         private func amount(_ safe: SafeToSpend) -> some View {
@@ -122,11 +124,11 @@
                 List {
                     Group {
                         Section {
-                            AmountRow("Hesaplardaki para", value: safe.cash.lira)
+                            AmountRow(String(localized: "Hesaplardaki para"), value: safe.cash.lira)
                             ForEach(safe.deductions) { line in
                                 AmountRow(line.title, value: "−\(line.amount.lira)")
                             }
-                            AmountRow("Tampon", value: "−\(safe.buffer.lira)")
+                            AmountRow(String(localized: "Tampon"), value: "−\(safe.buffer.lira)")
                         } footer: {
                             Text(
                                 "Kart harcamaları harcandığı anda sayıldığı için ekstre burada yalnızca nakit çıkışı olarak düşülür; bütçeye ikinci kez yazılmaz."
@@ -134,15 +136,17 @@
                         }
                         .monospacedDigit()
                         Section {
-                            AmountRow("Kullanılabilir", value: safe.available.lira)
-                                .fontWeight(.semibold)
+                            AmountRow(
+                                String(localized: "Kullanılabilir"), value: safe.available.lira
+                            )
+                            .fontWeight(.semibold)
                             LabeledContent(
                                 "Sonraki gelir",
                                 value: safe.nextIncomeDate.formatted(
                                     .dateTime.day().month(.wide).weekday(.wide)))
                             LabeledContent("Kalan gün", value: "\(safe.days)")
                             AmountRow(
-                                "Günde",
+                                String(localized: "Günde"),
                                 value: safe.perDay.formatted(
                                     .currency(code: "TRY").precision(.fractionLength(0)))
                             )

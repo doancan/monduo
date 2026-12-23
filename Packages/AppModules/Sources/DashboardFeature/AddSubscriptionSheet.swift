@@ -60,7 +60,9 @@
                                 Section {
                                     ScrollView(.horizontal) {
                                         HStack(spacing: 8) {
-                                            FilterChip(title: "Tümü", isOn: group == nil) {
+                                            FilterChip(
+                                                title: String(localized: "Tümü"), isOn: group == nil
+                                            ) {
                                                 group = nil
                                             }
                                             ForEach(groups, id: \.self) { name in
@@ -79,8 +81,10 @@
                                     Button {
                                         choose(
                                             ServiceTemplate(
-                                                name: query.isEmpty ? "Yeni abonelik" : query,
-                                                group: "Diğer", symbol: "plus.circle",
+                                                name: query.isEmpty
+                                                    ? String(localized: "Yeni abonelik") : query,
+                                                group: String(localized: "Diğer"),
+                                                symbol: "plus.circle",
                                                 typicalAmount: 0))
                                     } label: {
                                         Label(

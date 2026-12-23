@@ -119,7 +119,7 @@
         @State private var quantity = 1
         @State private var unit = "adet"
         @State private var minimum = 0
-        @State private var place = "Mutfak"
+        @State private var place = String(localized: "Mutfak")
         @State private var symbol = "shippingbox"
 
         private static let units = ["adet", "paket", "kutu", "şişe", "litre", "kg", "rulo"]
@@ -140,7 +140,8 @@
 
         var body: some View {
             EditorSheet(
-                title: item == nil ? "Stok ürünü ekle" : "Ürünü düzenle",
+                title: item == nil
+                    ? String(localized: "Stok ürünü ekle") : String(localized: "Ürünü düzenle"),
                 canSave: !name.fitted(80).isEmpty && !isDuplicate, save: save,
                 delete: item.map { item in { store.delete(item, from: \.stock) } }
             ) {
@@ -151,7 +152,7 @@
                         LabeledContent("Evde olan", value: "\(quantity)").monospacedDigit()
                     }
                     Picker("Birim", selection: $unit) {
-                        ForEach(units, id: \.self) { Text($0) }
+                        ForEach(units, id: \.self) { Text($0.localizedIfBuiltIn) }
                     }
                     Stepper(value: $minimum, in: 0...999) {
                         LabeledContent("En az", value: "\(minimum)").monospacedDigit()
@@ -195,7 +196,7 @@
         @Environment(HouseholdStore.self) private var store
         let item: Belonging?
         @State private var name = ""
-        @State private var room = "Salon"
+        @State private var room = String(localized: "Salon")
         @State private var place = ""
         @State private var symbol = "shippingbox"
         @State private var hasPurchase = false
@@ -215,7 +216,8 @@
 
         var body: some View {
             EditorSheet(
-                title: item == nil ? "Eşya ekle" : "Eşyayı düzenle",
+                title: item == nil
+                    ? String(localized: "Eşya ekle") : String(localized: "Eşyayı düzenle"),
                 canSave: !name.fitted(120).isEmpty && !room.fitted(60).isEmpty, save: save,
                 delete: item.map { item in { store.delete(item, from: \.belongings) } }
             ) {
@@ -235,7 +237,7 @@
                         DatePicker(
                             "Tarih", selection: $purchased, in: ...Date.now,
                             displayedComponents: .date)
-                        AmountField("Fiyat", amount: $price)
+                        AmountField(String(localized: "Fiyat"), amount: $price)
                         TextField("Mağaza", text: $shop).textInput(.sentence)
                     }
                     Toggle("Garanti", isOn: $hasWarranty.animation())
@@ -289,13 +291,14 @@
         @Environment(HouseholdStore.self) private var store
         let income: IncomeSource?
         @State private var member: Member?
-        @State private var title = "Maaş"
+        @State private var title = String(localized: "Maaş")
         @State private var amount: Decimal?
         @State private var day = 1
 
         var body: some View {
             EditorSheet(
-                title: income == nil ? "Gelir ekle" : "Geliri düzenle",
+                title: income == nil
+                    ? String(localized: "Gelir ekle") : String(localized: "Geliri düzenle"),
                 canSave: (amount ?? 0) > 0 && !title.fitted(80).isEmpty && member != nil,
                 save: save,
                 delete: income.map { income in { store.delete(income, from: \.incomes) } }
@@ -305,7 +308,7 @@
                         ForEach(store.adults) { Text($0.name).tag(Optional($0)) }
                     }
                     TextField("Adı", text: $title).textInput(.sentence)
-                    AmountField("Tutar", amount: $amount)
+                    AmountField(String(localized: "Tutar"), amount: $amount)
                     Stepper("Her ay \(day). gün", value: $day, in: 1...31)
                 } footer: {
                     Text(
@@ -337,13 +340,14 @@
 
         var body: some View {
             EditorSheet(
-                title: statement == nil ? "Ekstre ekle" : "Ekstreyi düzenle",
+                title: statement == nil
+                    ? String(localized: "Ekstre ekle") : String(localized: "Ekstreyi düzenle"),
                 canSave: (amount ?? 0) > 0 && !bank.fitted(60).isEmpty, save: save,
                 delete: statement.map { item in { store.delete(item, from: \.statements) } }
             ) {
                 Section {
                     TextField("Banka ya da kart adı", text: $bank).textInput(.sentence)
-                    AmountField("Ekstre tutarı", amount: $amount)
+                    AmountField(String(localized: "Ekstre tutarı"), amount: $amount)
                     DatePicker("Son ödeme", selection: $due, displayedComponents: .date)
                 } footer: {
                     Text("Kart numarası istenmez ve saklanmaz.")
@@ -380,14 +384,15 @@
 
         var body: some View {
             EditorSheet(
-                title: goal == nil ? "Hedef ekle" : "Hedefi düzenle",
+                title: goal == nil
+                    ? String(localized: "Hedef ekle") : String(localized: "Hedefi düzenle"),
                 canSave: (target ?? 0) > 0 && !name.fitted(80).isEmpty, save: save,
                 delete: goal.map { goal in { store.delete(goal, from: \.goals) } }
             ) {
                 Section {
                     TextField("Hedef adı", text: $name).textInput(.sentence)
-                    AmountField("Hedef tutar", amount: $target)
-                    AmountField("Biriken", amount: $saved)
+                    AmountField(String(localized: "Hedef tutar"), amount: $target)
+                    AmountField(String(localized: "Biriken"), amount: $saved)
                     DatePicker("Tarih", selection: $deadline, displayedComponents: .date)
                 } footer: {
                     Text("Her ay ayrılması gereken tutar güvenle harcanabilir paradan düşülür.")
@@ -420,14 +425,14 @@
         @State private var cash: Decimal?
 
         var body: some View {
-            EditorSheet(title: "Bütçeyi ayarla", canSave: true, save: save) {
+            EditorSheet(title: String(localized: "Bütçeyi ayarla"), canSave: true, save: save) {
                 Section {
-                    AmountField("Aylık bütçe", amount: $budget)
+                    AmountField(String(localized: "Aylık bütçe"), amount: $budget)
                 } footer: {
                     Text("Bu ay ortak harcamalara ayırdığınız toplam tutar.")
                 }
                 Section {
-                    AmountField("Hesaplardaki para", amount: $cash)
+                    AmountField(String(localized: "Hesaplardaki para"), amount: $cash)
                 } footer: {
                     Text(
                         "Bugün harcanabilecek para. Bankanıza bağlanılmaz; bakiye değiştikçe buradan güncelleyin."

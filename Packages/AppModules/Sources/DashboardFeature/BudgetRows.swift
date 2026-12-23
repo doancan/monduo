@@ -11,7 +11,7 @@
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label {
-                        Text(category.name)
+                        Text(category.name.localizedIfBuiltIn)
                     } icon: {
                         Image(systemName: category.symbol)
                             .foregroundStyle(category.color)
@@ -93,13 +93,14 @@
             HStack(spacing: 12) {
                 MemberAvatar(member: expense.paidBy)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(expense.title)
+                    Text(expense.title.localizedIfBuiltIn)
                     HStack(spacing: 4) {
                         if expense.visibility != .household {
                             Image(systemName: expense.visibility.symbol)
-                                .accessibilityLabel(expense.visibility.rawValue)
+                                .accessibilityLabel(expense.visibility.localizedTitle)
                         }
-                        Text("\(expense.category) · \(expense.paidBy.name) ödedi")
+                        Text(
+                            "\(expense.category.localizedIfBuiltIn) · \(expense.paidBy.name) ödedi")
                     }
                     .font(.subheadline)
                     .foregroundStyle(Color.monduoSecondaryText)

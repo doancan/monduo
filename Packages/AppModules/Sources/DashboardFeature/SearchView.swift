@@ -83,7 +83,10 @@
             }
             let stock = store.stock.filter { matches($0.name) }
             let list = store.shopping.filter { matches($0.name) }
-            let expenses = store.expenses.filter { matches($0.title) || matches($0.category) }
+            let expenses = store.expenses.filter {
+                matches($0.title) || matches($0.category)
+                    || matches($0.category.localizedIfBuiltIn)
+            }
 
             if belongings.isEmpty && stock.isEmpty && list.isEmpty && expenses.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -109,21 +112,26 @@
                 Section("Stok") {
                     ForEach(stock) { item in
                         LabeledContent(
-                            item.name, value: "\(item.quantity) \(item.unit) · \(item.place)")
+                            item.name,
+                            value:
+                                "\(item.quantity) \(item.unit.localizedIfBuiltIn) · \(item.place)")
                     }
                 }
             }
             if !list.isEmpty {
                 Section("Alışveriş listesi") {
                     ForEach(list) { entry in
-                        LabeledContent(entry.name, value: entry.isInCart ? "Sepette" : "Alınacak")
+                        LabeledContent(
+                            entry.name,
+                            value: entry.isInCart
+                                ? String(localized: "Sepette") : String(localized: "Alınacak"))
                     }
                 }
             }
             if !expenses.isEmpty {
                 Section("Harcamalar") {
                     ForEach(expenses) { expense in
-                        AmountRow(expense.title, value: expense.amount.lira)
+                        AmountRow(expense.title.localizedIfBuiltIn, value: expense.amount.lira)
                     }
                 }
             }

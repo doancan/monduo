@@ -91,7 +91,7 @@
                                 "Tarih",
                                 value: purchased.formatted(date: .abbreviated, time: .omitted))
                             if item.price > 0 {
-                                AmountRow("Fiyat", value: item.price.lira)
+                                AmountRow(String(localized: "Fiyat"), value: item.price.lira)
                             }
                             if !item.store.isEmpty {
                                 LabeledContent("Mağaza", value: item.store)

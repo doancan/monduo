@@ -41,10 +41,12 @@ public struct PaymentReminders {
                 date: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date))
         }
         let upcoming = payments.compactMap {
-            plan($0.id, $0.title, "Ödeme günü yarın.", $0.due, daysBefore: 1)
+            plan($0.id, $0.title, String(localized: "Ödeme günü yarın."), $0.due, daysBefore: 1)
         }
         let warranties = reminders.compactMap {
-            plan($0.id, $0.title, "Garantisi bir hafta sonra bitiyor.", $0.due, daysBefore: 7)
+            plan(
+                $0.id, $0.title, String(localized: "Garantisi bir hafta sonra bitiyor."), $0.due,
+                daysBefore: 7)
         }
         return Array((upcoming + warranties).prefix(limit))
     }

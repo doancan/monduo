@@ -13,6 +13,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
   - Çevrimdışı kullanım (FR-044, [ADR-0010](decisions/0010-household-snapshot-and-change-queue.md)).
   - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
+- **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
 - **Testler:** 155 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
 - **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
@@ -28,10 +29,10 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - **Eksik:**
   - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmedi.
   - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda.
-  - Sekmelerin İngilizcesi (TD-005) ve gizli tutulan bölümler (TD-008).
+  - Gizli tutulan bölümler (TD-008).
   - Giriş kodları Cloudflare'in ücretsiz planında yalnızca doğrulanmış adreslere ulaşıyor; mağazadan
     gelen kullanıcılar için bu sınırın kalkması gerekir.
-- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-005…TD-008).
+- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-006…TD-008).
 
 ## Geçerli kısıtlar
 
@@ -50,10 +51,9 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
 2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı.
-3. Sekmelerin İngilizcesi (TD-005).
-4. App Store Connect: uygulama kaydı, ekran görüntüleri, açıklama, yaş derecelendirmesi, gizlilik
+3. App Store Connect: uygulama kaydı, ekran görüntüleri, açıklama, yaş derecelendirmesi, gizlilik
    etiketleri, inceleme için demo hesap; ardından ilk TestFlight build'i.
-5. iCloud yedeği ve TD-007.
+4. iCloud yedeği ve TD-007.
 
 **Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
 görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.3`.

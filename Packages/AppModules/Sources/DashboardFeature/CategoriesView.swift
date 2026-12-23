@@ -39,7 +39,7 @@
                             ForEach(store.availableSuggestions, id: \.name) { suggestion in
                                 HStack(spacing: 12) {
                                     IconBadge(symbol: suggestion.symbol, tint: suggestion.color)
-                                    Text(suggestion.name)
+                                    Text(suggestion.name.localizedIfBuiltIn)
                                     Spacer()
                                     Button {
                                         withAnimation {
@@ -49,7 +49,7 @@
                                         }
                                     } label: {
                                         Label(
-                                            "\(suggestion.name) ekle",
+                                            "\(suggestion.name.localizedIfBuiltIn) ekle",
                                             systemImage: "plus.circle.fill"
                                         )
                                         .labelStyle(.iconOnly)
@@ -163,7 +163,7 @@
                                 }
                                 .monduoAction(role: .destructive)
                                 .confirmationDialog(
-                                    "\(category.name) silinsin mi?",
+                                    "\(category.name.localizedIfBuiltIn) silinsin mi?",
                                     isPresented: $isDeleteConfirming,
                                     titleVisibility: .visible
                                 ) {
@@ -182,7 +182,10 @@
                     .monduoRow()
                 }
                 .monduoScreen()
-                .navigationTitle(isNew ? "Yeni kategori" : category.name)
+                .navigationTitle(
+                    isNew
+                        ? String(localized: "Yeni kategori") : category.name.localizedIfBuiltIn
+                )
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -191,7 +194,10 @@
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
                             store.update(
-                                category, name: name, symbol: symbol, color: color,
+                                category,
+                                name: name == category.name.localizedIfBuiltIn
+                                    ? category.name : name,
+                                symbol: symbol, color: color,
                                 limit: max(0, limit))
                             dismiss()
                         } label: {
@@ -202,7 +208,7 @@
                     }
                 }
                 .onAppear {
-                    name = category.name
+                    name = category.name.localizedIfBuiltIn
                     limit = category.limit
                     symbol = category.symbol
                     color = category.color

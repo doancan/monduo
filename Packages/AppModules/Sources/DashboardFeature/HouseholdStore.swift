@@ -61,7 +61,12 @@ final class HouseholdStore {
     }
     /// A few words that are sure to find something.
     var searchSuggestions: [String] {
-        guard !isSample else { return ["HDMI kablo", "Garanti", "Pil", "Fatura"] }
+        guard !isSample else {
+            return [
+                "HDMI kablo", "Garanti", "Pil",
+                "Fatura",
+            ]
+        }
         return Array(
             (belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
                 + expenses.prefix(2).map(\.title)).uniqued().prefix(5))
@@ -87,7 +92,9 @@ final class HouseholdStore {
     var recentMerchants: [(title: String, category: String, amount: Decimal)] {
         var seen = Set<String>()
         return expenses.compactMap { expense in
-            guard !seen.contains(expense.title), !expense.isPersonal, expense.amount > 0 else {
+            guard !seen.contains(expense.title), expense.title != expense.category,
+                !expense.isPersonal, expense.amount > 0
+            else {
                 return nil
             }
             seen.insert(expense.title)
@@ -113,7 +120,7 @@ final class HouseholdStore {
         }
     }
 
-    func addCategory(name: String, symbol: String, color: Color, limit: Decimal = 1_000) {
+    func addCategory(name: String, symbol: String, color: Color, limit: Decimal = 0) {
         guard !categories.contains(where: { $0.name == name }) else { return }
         categories.append(
             BudgetCategory(name: name, symbol: symbol, color: color, spent: 0, limit: limit))
@@ -310,7 +317,8 @@ final class HouseholdStore {
     var upcoming: [UpcomingEvent] {
         let fromPayments = payments.map {
             UpcomingEvent(
-                date: $0.due, title: $0.title, detail: "Ödeme", amount: $0.amount, symbol: $0.symbol
+                date: $0.due, title: $0.title, detail: String(localized: "Ödeme"),
+                amount: $0.amount, symbol: $0.symbol
             )
         }
         let fromReminders = reminders.map {
@@ -403,7 +411,10 @@ final class HouseholdStore {
 
         var lines: [SafeToSpend.Line] = []
         for statement in statements where statement.due < nextDate {
-            lines.append(.init(title: "\(statement.bank) ekstresi", amount: statement.amount))
+            lines.append(
+                .init(
+                    title: String(localized: "\(statement.bank) ekstresi"), amount: statement.amount
+                ))
         }
         let billsDue = subscriptions.filter { subscription in
             subscription.nextRenewal < nextDate
@@ -411,12 +422,13 @@ final class HouseholdStore {
         if !billsDue.isEmpty {
             lines.append(
                 .init(
-                    title: "\(billsDue.count) fatura ve abonelik",
+                    title: String(localized: "\(billsDue.count) fatura ve abonelik"),
                     amount: billsDue.reduce(0) { $0 + $1.amount }))
         }
         let goalShare = goals.reduce(Decimal(0)) { $0 + $1.monthlyNeeded }
         if goalShare > 0 {
-            lines.append(.init(title: "Birikim hedefleri (bu ay)", amount: goalShare))
+            lines.append(
+                .init(title: String(localized: "Birikim hedefleri (bu ay)"), amount: goalShare))
         }
         return SafeToSpend(
             cash: isFresh ? 0 : cashOnHand, deductions: isFresh ? [] : lines,
@@ -492,12 +504,13 @@ final class HouseholdStore {
         guard !isOnList(item) else { return }
         shopping.append(
             ShoppingEntry(
-                name: item.name, quantity: "1 \(item.unit)", category: Aisle.guess(item.name).title,
+                name: item.name, quantity: "1 \(item.unit.localizedIfBuiltIn)",
+                category: Aisle.guess(item.name).title,
                 addedBy: me,
                 linkedStockID: item.id))
     }
 
-    func addToList(name: String, quantity: String = "", category: String = "Diğer") {
+    func addToList(name: String, quantity: String = "", category: String = Aisle.other.title) {
         let name = name.fitted(80)
         guard !name.isEmpty else { return }
         shopping.append(
@@ -549,7 +562,8 @@ final class HouseholdStore {
         shopping.removeAll(where: \.isInCart)
         if total > 0 {
             let market = categories.contains { $0.name == "Market" } ? "Market" : "Diğer"
-            addExpense(title: "Market alışverişi", amount: total, category: market)
+            addExpense(
+                title: String(localized: "Market alışverişi"), amount: total, category: market)
         }
     }
 

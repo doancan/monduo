@@ -95,9 +95,11 @@
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(installment.title)
-                                            Text("\(installment.card) · \(installment.category)")
-                                                .font(.subheadline)
-                                                .foregroundStyle(Color.monduoSecondaryText)
+                                            Text(
+                                                "\(installment.card) · \(installment.category.localizedIfBuiltIn)"
+                                            )
+                                            .font(.subheadline)
+                                            .foregroundStyle(Color.monduoSecondaryText)
                                         }
                                         Spacer(minLength: 8)
                                         VStack(alignment: .trailing, spacing: 2) {

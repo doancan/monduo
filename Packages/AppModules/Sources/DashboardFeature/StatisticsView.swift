@@ -68,7 +68,8 @@
                             let share = NSDecimalNumber(decimal: category.spent / max(1, total))
                                 .doubleValue
                             HStack {
-                                Label(category.name, systemImage: category.symbol)
+                                Label(
+                                    category.name.localizedIfBuiltIn, systemImage: category.symbol)
                                 Spacer()
                                 Text(share, format: .percent.precision(.fractionLength(0)))
                                     .monospacedDigit()

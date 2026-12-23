@@ -15,7 +15,8 @@
                 (scope == nil || expense.visibility == scope)
                     && (payer == nil || expense.paidBy == payer)
                     && (query.isEmpty || expense.title.matchesSearch(query)
-                        || expense.category.matchesSearch(query))
+                        || expense.category.matchesSearch(query)
+                        || expense.category.localizedIfBuiltIn.matchesSearch(query))
                     // Someone else's personal records are never shown (ADR-0009).
                     && (expense.visibility != .personal || expense.paidBy == store.me)
             }
@@ -33,10 +34,12 @@
                     Section {
                         ScrollView(.horizontal) {
                             HStack(spacing: 8) {
-                                FilterChip(title: "Tümü", isOn: scope == nil) { scope = nil }
+                                FilterChip(title: String(localized: "Tümü"), isOn: scope == nil) {
+                                    scope = nil
+                                }
                                 ForEach(store.visibilities, id: \.self) { visibility in
                                     FilterChip(
-                                        title: visibility.rawValue, symbol: visibility.symbol,
+                                        title: visibility.localizedTitle, symbol: visibility.symbol,
                                         isOn: scope == visibility
                                     ) {
                                         scope = scope == visibility ? nil : visibility
@@ -49,7 +52,8 @@
                                     }
                                 } label: {
                                     Label(
-                                        payer?.name ?? "Ödeyen", systemImage: "person.crop.circle"
+                                        payer?.name ?? String(localized: "Ödeyen"),
+                                        systemImage: "person.crop.circle"
                                     )
                                     .font(.subheadline)
                                 }

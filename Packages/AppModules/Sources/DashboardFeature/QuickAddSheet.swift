@@ -13,13 +13,16 @@
             case stock = "Stok"
         }
 
+        /// What most household spending is; selected until another category is chosen.
+        private static let usualCategory = "Market"
+
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dismiss) private var dismiss
         @AppStorage("quickAdd.lastKind") private var lastKind = Kind.expense.rawValue
         @State private var kind = Kind.expense
         @State private var name = ""
         @State private var amount: Decimal?
-        @State private var category = "Market"
+        @State private var category = usualCategory
         @State private var merchant = ""
         @State private var payer: Member?
         @State private var visibility = Visibility.household
@@ -46,7 +49,7 @@
                     Group {
                         Section {
                             Picker("Tür", selection: $kind) {
-                                ForEach(Kind.allCases, id: \.self) { Text($0.rawValue) }
+                                ForEach(Kind.allCases, id: \.self) { Text($0.localizedTitle) }
                             }
                             .contentSwitcherStyle()
                             .listRowBackground(Color.clear)
@@ -74,7 +77,7 @@
                                     HStack {
                                         Text(item.name)
                                         Spacer()
-                                        Text("\(item.quantity) \(item.unit)")
+                                        Text("\(item.quantity) \(item.unit.localizedIfBuiltIn)")
                                             .monospacedDigit()
                                             .foregroundStyle(Color.monduoSecondaryText)
                                         Button("−1") {
@@ -125,9 +128,17 @@
             }
         }
 
+        /// The preselected category comes first, so it is visible without scrolling.
+        private var sortedCategories: [BudgetCategory] {
+            store.categories.filter { $0.name == Self.usualCategory }
+                + store.categories.filter { $0.name != Self.usualCategory }
+        }
+
         private var saveTitle: String {
-            guard kind == .expense, let amount, amount > 0 else { return "Ekle" }
-            return "\(amount.lira) \(isRefund ? "iade " : "")ekle"
+            guard kind == .expense, let amount, amount > 0 else { return String(localized: "Ekle") }
+            return isRefund
+                ? String(localized: "\(amount.lira) iade ekle")
+                : String(localized: "\(amount.lira) ekle")
         }
 
         // MARK: Expense
@@ -160,12 +171,12 @@
             Section("Kategori") {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
-                        ForEach(store.categories) { item in
+                        ForEach(sortedCategories) { item in
                             let isOn = category == item.name
                             Button {
                                 category = item.name
                             } label: {
-                                Label(item.name, systemImage: item.symbol)
+                                Label(item.name.localizedIfBuiltIn, systemImage: item.symbol)
                                     .font(.subheadline.weight(isOn ? .semibold : .regular))
                             }
                             .buttonStyle(.bordered)
@@ -209,13 +220,16 @@
                 TextField("İşyeri (isteğe bağlı)", text: $merchant)
                 Picker("Ödeyen", selection: $payer) {
                     ForEach(store.adults) { member in
-                        Text(member == store.me ? "\(member.name) (ben)" : member.name).tag(
+                        Text(
+                            member == store.me
+                                ? String(localized: "\(member.name) (ben)") : member.name
+                        ).tag(
                             Optional(member))
                     }
                 }
                 Picker("Görünürlük", selection: $visibility) {
                     ForEach(store.visibilities, id: \.self) { item in
-                        Label(item.rawValue, systemImage: item.symbol).tag(item)
+                        Label(item.localizedTitle, systemImage: item.symbol).tag(item)
                     }
                 }
                 DatePicker("Tarih", selection: $date, in: ...Date.now, displayedComponents: .date)
@@ -248,7 +262,7 @@
                 } else {
                     Text(
                         parsedFromMessage
-                            ? "Mesaj telefonunuzda okundu, hiçbir yere gönderilmedi\(cardLast4.map { ". Kart •••• \($0)" } ?? ""). Bilgileri kontrol edip ekleyin."
+                            ? "Mesaj telefonunuzda okundu, hiçbir yere gönderilmedi\(cardLast4.map { ". " + String(localized: "Kart •••• \($0)") } ?? ""). Bilgileri kontrol edip ekleyin."
                             : "Bankanın harcama mesajını kopyalayıp yapıştırın: tutar, işyeri, tarih, kategori ve taksit kendiliğinden dolar."
                     )
                 }
@@ -260,9 +274,14 @@
             if installmentCount > 1, let amount, amount > 0 {
                 let first = Installment.shares(of: amount, count: installmentCount)[0].lira
                 parts.append(
-                    "Bu dönem bütçeye yalnızca ilk taksit (\(first)) yazılır; kalanı her ay düşer.")
+                    String(
+                        localized:
+                            "Bu dönem bütçeye yalnızca ilk taksit (\(first)) yazılır; kalanı her ay düşer."
+                    ))
             }
-            if isRefund { parts.append("Bu bir iade: ilgili kategoriden düşülür.") }
+            if isRefund {
+                parts.append(String(localized: "Bu bir iade: ilgili kategoriden düşülür."))
+            }
             return parts.joined(separator: " ")
         }
 
@@ -304,7 +323,8 @@
                 if installmentCount > 1, !isRefund {
                     store.addInstallmentPurchase(
                         title: title, total: total, count: installmentCount,
-                        card: cardLast4.map { "Kart •••• \($0)" } ?? "Kart", category: category,
+                        card: cardLast4.map { String(localized: "Kart •••• \($0)") }
+                            ?? String(localized: "Kart"), category: category,
                         visibility: visibility, paidBy: payer, date: date)
                 } else {
                     store.addExpense(
