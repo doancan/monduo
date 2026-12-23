@@ -83,6 +83,8 @@ extension HouseholdSnapshot {
             result.accounts.map { ($0.id, $0.openedOn) }, uniquingKeysWith: { first, _ in first })
         let shared = Set(backup.accounts.filter { $0.visibility != .personal }.map(\.id))
         result.expenses.addMissing(backup.expenses, newID: newID) {
+            // Nobody had joined this household back then, but they share what comes back.
+            if !isSameHousehold { $0.createdAt = day.date() }
             // Read before the link goes: earlier versions kept no mark.
             if $0.fromSharedMoney == nil, let account = $0.accountId, shared.contains(account) {
                 $0.fromSharedMoney = true

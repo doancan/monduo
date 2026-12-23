@@ -20,7 +20,8 @@ görmediği bugünkü hareketler yüzünden bir sonraki eşitlemede yanlış son
   katılma günü dahildir, ödeyen her zaman katılır. Katılma tarihi bilinmeyen üye hep evdeymiş sayılır.
 - **Ortak hesaptan ödenen gider kimsenin borcu değildir.** Bu, ödeme anında hesabın görünürlüğüne göre
   belirlenir ve `from_shared_money` ile saklanır. Hesap sonradan silinse, kişisel ya da ortak yapılsa
-  da eski borçlar değişmez. Yedekten dönen kayıt işaretini yanında getirir; işareti olmayan eski
+  da eski borçlar değişmez. Yedekten dönen ya da silinip geri alınan kayıt
+  işaretini ve ilk kayıt zamanını korur (başka bir eve dönen kayıt, dönüş günü kaydedilmiş sayılır); işareti olmayan eski
   kayıtlarda hesabın görünürlüğü esas alınır.
 - **Birikim iki kez ayrılmaz.** Transferi hedefe bağlayan bir kayıt yoktur; bu ay birikime aktarılan
   para, tarihi en yakın hedeflerin birikenine işlenmiş kabul edilir. Hedefe işlenmeyen bir transfer

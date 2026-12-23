@@ -314,7 +314,8 @@ final class HouseholdStore {
             byAdding: subscriptions[index].month == nil ? .month : .year, value: -1, to: lastPaid)
         let added = calendar.startOfDay(for: subscriptions[index].since)
         subscriptions[index].lastPaid = previous.flatMap { $0 < added ? nil : $0 }
-        // The estimate followed the deleted payment.
+        // The estimate followed the deleted payment, unless it was corrected since.
+        guard subscriptions[index].amount == expense.amount else { return }
         let before = payments(of: subscriptions[index]).max { $0.date < $1.date }
         if let before { subscriptions[index].amount = before.amount }
     }

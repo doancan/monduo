@@ -44,7 +44,8 @@ struct HouseholdWireTests {
     @Test func onlyWritableColumnsAreSentAndEmptyOnesAreCleared() throws {
         let expense = ExpenseRecord(
             id: UUID(), title: "Migros", amountKurus: 100, spentOn: CalendarDay(.now),
-            visibility: .household, ownerId: user, createdAt: .now)
+            visibility: .household, ownerId: user,
+            createdAt: Date(timeIntervalSince1970: 1_798_070_400.25))
         let requests = try HouseholdWire.requests(
             for: [.saveExpense(expense)], household: household, user: user)
         guard case .upsert(let rows, _, _) = requests.first?.operation else {
@@ -52,14 +53,16 @@ struct HouseholdWireTests {
             return
         }
         #expect(rows[0]["owner_id"] == nil)
-        #expect(rows[0]["created_at"] == nil)
+        #expect(
+            rows[0]["created_at"] == .string("2026-12-24T00:00:00.250Z"),
+            "an undone deletion keeps when it was recorded")
         #expect(rows[0]["category_id"] == .null)
         #expect(rows[0]["household_id"] == .string(household.uuidString.lowercased()))
     }
 
-    /// The column takes no null; earlier versions queued records without it.
-    @Test(arguments: [(nil, false), (false, false), (true, true)] as [(Bool?, Bool)])
-    func whoseMoneyItWasIsAlwaysSent(_ mark: Bool?, _ expected: Bool) throws {
+    /// Without a mark, as earlier versions queued it, the server decides.
+    @Test(arguments: [nil, false, true] as [Bool?])
+    func whoseMoneyItWasIsSentAsKnown(_ mark: Bool?) throws {
         let expense = ExpenseRecord(
             id: UUID(), title: "Kira", amountKurus: 100, spentOn: CalendarDay(.now),
             visibility: .household, fromSharedMoney: mark)
@@ -69,7 +72,7 @@ struct HouseholdWireTests {
             Issue.record("Expected an upsert")
             return
         }
-        #expect(rows[0]["from_shared_money"] == .bool(expected))
+        #expect(rows[0]["from_shared_money"] == mark.map(AnyJSON.bool) ?? .null)
     }
 
     @Test func theQuantityOfStockIsNeverWritten() throws {

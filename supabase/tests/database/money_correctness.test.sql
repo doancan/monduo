@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(33);
 
 insert into auth.users (id, email, aud, role) values
     ('11111111-1111-4111-8111-111111111111', 'alice@example.test', 'authenticated', 'authenticated'),
@@ -150,12 +150,30 @@ select is((select from_shared_money from public.expenses where title = 'Elektrik
 insert into public.expenses
     (id, household_id, title, amount_kurus, spent_on, visibility, account_id, from_shared_money)
 values ('dddddddd-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', 'Su',
-    100, current_date, 'household', 'acacacac-0000-4000-8000-000000000001', true);
+    100, current_date, 'household', 'acacacac-0000-4000-8000-000000000001', null);
 select is((select from_shared_money from public.expenses where title = 'Su'), false,
-    'a new payment follows the account as it is now');
+    'without a mark a new payment follows the account as it is now');
+-- Deleted and taken back: the row is inserted again.
+delete from public.expenses where title = 'Su';
+insert into public.expenses (id, household_id, title, amount_kurus, spent_on, visibility,
+    account_id, from_shared_money, created_at)
+values ('dddddddd-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', 'Su',
+    100, current_date, 'household', 'acacacac-0000-4000-8000-000000000001', true, '2026-12-02');
+select is((select from_shared_money from public.expenses where title = 'Su'), true,
+    'a payment taken back keeps its mark');
+select is((select created_at from public.expenses where title = 'Su'), '2026-12-02'::timestamptz,
+    'and when it was recorded');
+update public.expenses set created_at = '2020-01-01' where title = 'Su';
+select is((select created_at from public.expenses where title = 'Su'), '2026-12-02'::timestamptz,
+    'which an edit does not change');
+insert into public.expenses (id, household_id, title, amount_kurus, spent_on, visibility, created_at)
+values ('dddddddd-0000-4000-8000-000000000007', 'aaaaaaaa-0000-4000-8000-000000000001', 'Yarin',
+    100, current_date, 'household', now() + interval '1 year');
+select ok((select created_at <= now() from public.expenses where title = 'Yarin'),
+    'nothing is recorded in the future');
 update public.accounts set visibility = 'household' where name = 'Banka';
-select is((select from_shared_money from public.expenses where title = 'Su'), false,
-    'an account made shared pays no debt of before');
+select is((select from_shared_money from public.expenses where title = 'Su'), true,
+    'changing the account again changes nothing');
 insert into public.expenses
     (id, household_id, title, amount_kurus, spent_on, visibility, from_shared_money)
 values ('dddddddd-0000-4000-8000-000000000006', 'aaaaaaaa-0000-4000-8000-000000000001', 'Eski kira',

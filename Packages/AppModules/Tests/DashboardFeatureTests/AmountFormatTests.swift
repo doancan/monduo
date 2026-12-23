@@ -26,7 +26,7 @@ struct AmountFormatTests {
     @Test(arguments: [
         ("₺1.2400", "12400"), ("₺1.24", "124"), ("₺21.00", "2100"), ("₺1.00", "100"),
         ("₺1.2400,50", "12400.5"), ("₺1.240,5", "1240.5"), ("-₺1.24", "-124"),
-        ("₺1.240.0000", "12400000"),
+        ("₺1.240.0000", "12400000"), ("₺1250.50", "1250.5"), ("₺1255.000", "1255000"),
     ])
     func editingAShownAmountMovesNoDecimal(_ text: String, _ expected: String) throws {
         #expect(try turkish.parseStrategy.parse(text) == Decimal(string: expected))

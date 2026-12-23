@@ -286,16 +286,13 @@ struct Subscription: Identifiable, Hashable {
                 .flatMap { calendar.date(byAdding: .second, value: -1, to: $0) }
                 .map(copy.nextDay)
         }
-        if self.month == nil {
-            // A monthly payment covers the yearly one only when both fall in the same month.
-            let end = calendar.dateInterval(of: .month, for: lastPaid)?.end ?? lastPaid
-            copy.lastPaid = candidates.last { $0 < end } ?? lastPaid
-        } else {
-            copy.lastPaid =
-                candidates.min {
-                    abs($0.timeIntervalSince(lastPaid)) < abs($1.timeIntervalSince(lastPaid))
-                } ?? lastPaid
-        }
+        // A monthly payment covers the yearly one only when both fall in the same month. A yearly
+        // one can move by a few months; further ahead it is the next payment.
+        let end =
+            self.month == nil
+            ? calendar.dateInterval(of: .month, for: lastPaid)?.end
+            : calendar.date(byAdding: .month, value: 4, to: lastPaid)
+        copy.lastPaid = candidates.last { $0 < end ?? lastPaid } ?? lastPaid
         return copy
     }
 

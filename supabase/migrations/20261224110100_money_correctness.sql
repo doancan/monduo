@@ -11,47 +11,59 @@ alter table public.expenses
 grant insert (subscription_id), update (subscription_id) on table public.expenses to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
--- Household money is nobody's debt, also after its account is deleted or changes hands. Decided by
--- the account when it is paid; without an account, a restored record brings its own mark.
+-- What decides later who owes whom is fixed when an expense is recorded: whether it was household
+-- money, which is nobody's debt, and when it was recorded. Both survive an account that is deleted or
+-- changes hands, a deletion that is taken back, and a restored backup.
 -- ---------------------------------------------------------------------------------------------
 alter table public.expenses add column from_shared_money boolean not null default false;
-grant insert (from_shared_money), update (from_shared_money)
-    on table public.expenses to authenticated;
 
 update public.expenses e set from_shared_money = true
 from public.accounts a
 where a.id = e.account_id and a.visibility = 'household';
 
-create function private.mark_shared_money()
+-- Without a default a missing mark arrives as null, and the trigger below fills it in.
+alter table public.expenses alter column from_shared_money drop default;
+grant insert (from_shared_money, created_at), update (from_shared_money, created_at)
+    on table public.expenses to authenticated;
+
+create function private.keep_expense_origin()
 returns trigger
 language plpgsql
 security invoker
 set search_path = ''
 as $$
+declare
+    -- Null for an account the writer cannot see: somebody else's personal one.
+    is_shared constant boolean := (
+        select a.visibility = 'household' from public.accounts a where a.id = new.account_id);
 begin
-    if tg_op = 'UPDATE' and new.account_id is not distinct from old.account_id then
-        -- Assigned, not left alone: an upsert has already passed through the insert below.
+    if tg_op = 'INSERT' then
+        new.created_at := least(coalesce(new.created_at, now()), now());
+        -- The app knows the account as it was when the money was spent.
+        new.from_shared_money := coalesce(new.from_shared_money, is_shared, false);
+        return new;
+    end if;
+
+    -- Assigned, not left alone: an upsert has already passed through the insert above.
+    new.created_at := old.created_at;
+    if new.account_id is not distinct from old.account_id then
         new.from_shared_money := old.from_shared_money;
     elsif new.account_id is not null then
-        -- An account the writer cannot see is somebody else's personal one: keep what is stored.
-        new.from_shared_money := coalesce(
-            (select a.visibility = 'household' from public.accounts a where a.id = new.account_id),
-            new.from_shared_money);
-    elsif tg_op = 'UPDATE' then
+        new.from_shared_money := coalesce(is_shared, new.from_shared_money, false);
+    else
         -- Taken off by a member; when the account itself is gone, it is no longer found.
-        if exists (select 1 from public.accounts a where a.id = old.account_id) then
-            new.from_shared_money := false;
-        end if;
+        new.from_shared_money := old.from_shared_money
+            and not exists (select 1 from public.accounts a where a.id = old.account_id);
     end if;
     return new;
 end;
 $$;
 
-revoke all on function private.mark_shared_money() from public;
+revoke all on function private.keep_expense_origin() from public;
 
-create trigger expenses_mark_shared_money
+create trigger expenses_keep_origin
     before insert or update on public.expenses
-    for each row execute function private.mark_shared_money();
+    for each row execute function private.keep_expense_origin();
 
 -- ---------------------------------------------------------------------------------------------
 -- Money one member paid another to even out shared spending. Not spending.

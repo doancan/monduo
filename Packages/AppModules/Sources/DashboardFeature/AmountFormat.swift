@@ -46,6 +46,11 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
             let rest = text.dropFirst(whole.count)
             // A group mark after the decimal mark: written in another country's style.
             guard !rest.contains(grouping) else { return text }
+            // "1250.50" was never grouped, so its dot is a decimal mark.
+            let parts = whole.split(separator: grouping, omittingEmptySubsequences: false)
+            if parts.count == 2, parts[0].count > 3, parts[1].count < 3, rest.isEmpty {
+                return text
+            }
             return whole.filter { $0 != grouping } + rest
         }
 

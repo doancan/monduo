@@ -93,4 +93,19 @@ struct DailyUseTests {
         store.undoLast()
         #expect(store.stock.isEmpty)
     }
+
+    @Test func anAmountCorrectedSinceThePaymentStays() throws {
+        store.subscriptions = [bill()]
+        let id = store.subscriptions[0].id
+        let monthAgo = try #require(Calendar.current.date(byAdding: .month, value: -1, to: .now))
+        store.markPaid(store.subscriptions[0], amount: 525, from: AccountTests.bank)
+        var earlier = store.expenses[0]
+        (earlier.id, earlier.date, earlier.amount) = (UUID(), monthAgo, 410)
+        store.expenses.append(earlier)
+        store.subscriptions[0].amount = 600
+
+        store.delete(store.expenses[0])
+
+        #expect(store.subscriptions.first { $0.id == id }?.amount == 600)
+    }
 }

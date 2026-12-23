@@ -87,6 +87,7 @@ struct BankMessageParserTests {
     }
 
     @Test(arguments: [
+        "Kampanya: 1.000,00 TL harcama yapildiginda 100,00 TL puan kazanin",
         "500,00 TL ve uzeri harcama yapana 50,00 TL puan. Kampanya icin tiklayin",
         "Hesabiniza 500,00 TL havale islemi gerceklesti, gelen havale tutari hesabinizda.",
     ]) func anOfferOrIncomingMoneyIsNotAPurchase(_ message: String) {
@@ -95,7 +96,8 @@ struct BankMessageParserTests {
 
     @Test(arguments: [
         ("2026-12-05 tarihinde", [2026, 12, 5]), ("05-12-2026 tarihinde", [2026, 12, 5]),
-        ("05/12/26 tarihinde", [2026, 12, 5]), ("0850-222-07-24", []), ("0212-22-07-24", []),
+        ("05/12/26 tarihinde", [2026, 12, 5]), ("05.12.2026-14:30", [2026, 12, 5]),
+        ("0850-222-07-24", []), ("0212-22-07-24", []),
         ("45.13.2026", []),
     ]) func onlyARealDateIsRead(_ text: String, _ expected: [Int]) throws {
         let result = try #require(

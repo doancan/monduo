@@ -73,7 +73,7 @@ enum BankMessageParser {
         if has(["gelmistir", "gelen havale", "gelen eft", "gelen fast"]) { return true }
         // "250,00 TL harcama yapilmistir": done, unlike "500 TL harcama yapana 50 TL puan".
         let isDone = key.contains(
-            /(?:tl|try)\s+(?:tutarinda\w*\s+)?(?:harcama|alisveris|islem)\w*\s+(?:yapilmis|yapildi|gerceklesti|gerceklesmis|onaylan)/
+            /(?:tl|try)\s+(?:tutarinda\w*\s+)?(?:harcama|alisveris|islem)\w*\s+(?:yapilmistir|yapildi|gerceklesti|gerceklesmistir|gerceklestirildi|gerceklestirilmistir|onaylandi|onaylanmistir)\b/
         )
         if isDone { return false }
         if has(["kampanya", "ve uzeri"]) { return true }
@@ -84,9 +84,12 @@ enum BankMessageParser {
     /// and separators, such as a phone number, is none.
     private static func date(in message: String) -> Date? {
         for match in message.matches(of: /\d+(?:[.\/-]\d+)+/) {
-            let marks = Set(match.0.filter { !$0.isNumber })
+            let marks = match.0.filter { !$0.isNumber }.map(\.self)
             let parts = match.0.split { !$0.isNumber }
-            guard marks.count == 1, parts.count == 3, parts[1].count == 2 else { continue }
+            // "05.12.2026-14:30": another mark leads on to the time.
+            guard marks.count >= 2, marks[0] == marks[1],
+                marks.count == 2 || marks[2] != marks[0], parts[1].count == 2
+            else { continue }
             let isYearFirst = parts[0].count == 4
             let (year, day) = isYearFirst ? (parts[0], parts[2]) : (parts[2], parts[0])
             guard day.count == 2, year.count == 4 || (year.count == 2 && !isYearFirst),

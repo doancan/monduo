@@ -83,6 +83,19 @@ struct SettlementDetailTests {
         #expect(store.settlements.isEmpty)
     }
 
+    /// Setting up the app: the share of this month is everybody's, whatever day they joined.
+    @Test func theShareOfTheMonthSomebodyJoinedInIsShared() throws {
+        let store = store(partnerJoined: 0)
+        let start = try #require(Calendar.current.date(byAdding: .month, value: -1, to: .now))
+        store.installments = [
+            Installment(
+                title: "Telefon", card: "Kart", category: "Market", monthly: 100, totalCount: 6,
+                startedOn: start, visibility: .household, paidBy: store.me)
+        ]
+        store.recalculate()
+        #expect(store.settlements.map(\.amount) == [50])
+    }
+
     @Test func theIncomesOfThoseTakingPartDecideTheShares() throws {
         let store = store(partnerJoined: 0)
         store.splitRule = .byIncome
@@ -187,6 +200,7 @@ struct SettlementDetailTests {
             (nil, [2027, 3, 15], 3, [2027, 3, 20], [2028, 3, 15]),
             (3, [2026, 3, 15], 2, [2026, 12, 24], [2027, 2, 15]),
             (3, [2026, 3, 15], 4, [2026, 3, 20], [2027, 4, 15]),
+            (12, [2026, 12, 15], 6, [2026, 12, 24], [2027, 6, 15]),
             (3, [2026, 3, 15], nil, [2026, 4, 1], [2026, 4, 15]),
         ] as [(Int?, [Int], Int?, [Int], [Int])])
     func aNewScheduleSkipsNoPayment(
