@@ -673,6 +673,29 @@ final class HouseholdStore {
         if visibility != .personal { addSampleSpending(amount, to: category) }
     }
 
+    /// Puts a corrected record in place of the old one.
+    func update(_ expense: Expense) {
+        guard let index = expenses.firstIndex(where: { $0.id == expense.id }) else { return }
+        let old = expenses[index]
+        var new = expense
+        // Nobody else can have paid for what only I may see.
+        if new.isPersonal { new.paidBy = me }
+        if let plan = installments.firstIndex(where: { $0.id == old.planID }) {
+            // The first share and its date follow from the purchase.
+            new.amount = old.amount
+            new.date = old.date
+            var purchase = installments[plan]
+            purchase.title = new.title
+            purchase.category = new.category
+            purchase.visibility = new.visibility
+            purchase.paidBy = new.paidBy
+            installments[plan] = purchase
+        }
+        expenses[index] = new
+        if !old.isPersonal { addSampleSpending(-old.amount, to: old.category) }
+        if !new.isPersonal { addSampleSpending(new.amount, to: new.category) }
+    }
+
     /// Records a purchase in instalments: only the first share counts in this period (FR-074).
     func addInstallmentPurchase(
         title: String, total: Decimal, count: Int, card: String, category: String,
@@ -703,14 +726,10 @@ final class HouseholdStore {
 
     /// Takes one of the member's own shared records out of the shared budget.
     func makePersonal(_ expense: Expense) {
-        guard canMakePersonal(expense),
-            let index = expenses.firstIndex(where: { $0.id == expense.id })
-        else { return }
-        if let plan = installments.firstIndex(where: { $0.id == expense.planID }) {
-            installments[plan].visibility = .personal
-        }
-        expenses[index].visibility = .personal
-        addSampleSpending(-expense.amount, to: expense.category)
+        guard canMakePersonal(expense) else { return }
+        var personal = expense
+        personal.visibility = .personal
+        update(personal)
     }
 
     func canMakePersonal(_ expense: Expense) -> Bool {
