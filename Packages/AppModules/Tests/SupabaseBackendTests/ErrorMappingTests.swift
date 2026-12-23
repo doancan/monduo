@@ -15,9 +15,14 @@ struct ErrorMappingTests {
         ("23514", .rejected),
         ("23505", .rejected),
         ("22001", .rejected),
+        ("P0001", .rejected),
+        ("PGRST102", .rejected),
         ("PGRST301", .notAuthenticated),
         ("PGRST303", .notAuthenticated),
         ("XX000", .unexpected),
+        // The server is behind the app: worth waiting for, not worth losing the change.
+        ("PGRST204", .unexpected),
+        ("57014", .unexpected),
     ])
     func postgresCodesMapToRepositoryErrors(code: String, expected: RepositoryError) {
         let error = PostgrestError(code: code, message: "detail that must not reach the user")

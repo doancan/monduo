@@ -47,6 +47,10 @@ final class RootModel {
 
     private let services: AppServices
     private var currentUser: UserID?
+    /// Grows with every load and sign-out, to recognise answers that arrive too late.
+    private var loads = 0
+    /// The device holds a household that cannot be read now, perhaps with unsent changes.
+    private var isCacheUnreadable = false
 
     var backups: any BackupStorage { services.backups }
 
@@ -77,6 +81,8 @@ final class RootModel {
     }
 
     func didSignIn(_ user: UserID) async {
+        // The session announces the same sign-in; whichever comes first loads the household.
+        guard user != currentUser else { return }
         currentUser = user
         await loadHousehold()
     }
@@ -86,6 +92,10 @@ final class RootModel {
     }
 
     func signOut(discardingChanges: Bool = false) async {
+        if isCacheUnreadable, !discardingChanges {
+            asksToDiscardChanges = true
+            return
+        }
         let session = screen.session
         if let session {
             // What is still waiting belongs to this account and goes out before it is left.
@@ -127,18 +137,24 @@ final class RootModel {
     /// Opens the household from the device when it is known there, and asks the server otherwise.
     private func loadHousehold() async {
         guard let user = currentUser else { return showSignIn() }
+        loads += 1
+        let load = loads
         do {
-            if let cached = try await services.cache.load(for: user) {
-                show(cached, for: user)
-                return
-            }
+            let cached = try await services.cache.load(for: user)
+            guard load == loads else { return }
+            isCacheUnreadable = false
+            if let cached { return show(cached, for: user) }
         } catch {
+            guard load == loads else { return }
+            isCacheUnreadable = true
             screen = .householdFailed(.unexpected)
             return
         }
         screen = .loadingHousehold
         do {
-            if let snapshot = try await services.householdData.snapshot() {
+            let snapshot = try await services.householdData.snapshot()
+            guard load == loads else { return }
+            if let snapshot {
                 show(CachedHousehold(snapshot: snapshot, unsent: []), for: user)
             } else {
                 screen = .createHousehold(
@@ -146,15 +162,19 @@ final class RootModel {
                         Task { await self?.loadHousehold() }
                     })
             }
-        } catch .notAuthenticated {
-            currentUser = nil
-            showSignIn()
         } catch {
-            screen = .householdFailed(error)
+            guard load == loads else { return }
+            if error == .notAuthenticated {
+                currentUser = nil
+                showSignIn()
+            } else {
+                screen = .householdFailed(error)
+            }
         }
     }
 
     private func show(_ household: CachedHousehold, for user: UserID) {
+        if let session = screen.session { Task { await session.close() } }
         screen = .household(
             HouseholdSession(
                 user: user, household: household, data: services.householdData,
@@ -165,6 +185,8 @@ final class RootModel {
     }
 
     private func showSignIn() {
+        loads += 1
+        isCacheUnreadable = false
         // The next user must not send or receive anything through the old session.
         if let session = screen.session { Task { await session.close() } }
         screen = .signIn(

@@ -10671,6 +10671,23 @@
           }
         }
       }
+    },
+    "Değişiklikler bu telefona kaydedilemiyor. Depolama alanı açın ve gönderilene kadar uygulamayı kapatmayın.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes cannot be saved on this phone. Free up storage and keep the app open until they are sent."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler bu telefona kaydedilemiyor. Depolama alanı açın ve gönderilene kadar uygulamayı kapatmayın."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

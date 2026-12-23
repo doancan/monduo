@@ -73,9 +73,22 @@ actor FakeHouseholdData: HouseholdDataRepository {
 
     func set(_ result: Result<HouseholdSnapshot?, RepositoryError>) { self.result = result }
 
+    /// Holds answers back until `open()`, like a slow connection.
+    private var isSlow = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func slowDown() { isSlow = true }
+    func open() {
+        isSlow = false
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+
     func snapshot() async throws(RepositoryError) -> HouseholdSnapshot? {
         loads += 1
-        return try result.get()
+        let answer = result
+        if isSlow { await withCheckedContinuation { waiting.append($0) } }
+        return try answer.get()
     }
 
     func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] { [] }
