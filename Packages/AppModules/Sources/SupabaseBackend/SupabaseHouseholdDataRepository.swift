@@ -280,6 +280,14 @@ enum HouseholdWire {
                 operation: .upsert(
                     [try row(record, table: "shopping_items", household: household)],
                     conflict: "id", keepsExisting: true))
+        case .editListItem(let id, let name, let quantity, let category):
+            return Request(
+                table: "shopping_items",
+                operation: .update(
+                    [
+                        "name": .string(name), "quantity": quantity.map { .string($0) } ?? .null,
+                        "category": .string(category),
+                    ], column: "id", ids: [id]))
         case .setInCart(let id, let date):
             let value: AnyJSON =
                 date.map { .string($0.formatted(.iso8601)) } ?? .null

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(36);
 
 insert into auth.users (id, email, aud, role) values
     ('11111111-1111-4111-8111-111111111111', 'alice@example.test', 'authenticated', 'authenticated'),
@@ -102,6 +102,22 @@ select lives_ok(
     $$ update public.shopping_items set category = 'bakery', note = 'taze'
        where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' $$,
     'a member edits category and note'
+);
+select lives_ok(
+    $$ update public.shopping_items set name = 'Yarım yağlı süt', quantity = '2 litre'
+       where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' $$,
+    'a member corrects name and quantity'
+);
+select is(
+    (select quantity from public.shopping_items where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+    '2 litre',
+    'the corrected quantity is stored'
+);
+select throws_ok(
+    $$ update public.shopping_items set created_by = created_by
+       where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' $$,
+    '42501', null,
+    'who added an item cannot be changed'
 );
 
 -- Attribution: editing other columns keeps who put the item in the cart; re-carting reassigns it.

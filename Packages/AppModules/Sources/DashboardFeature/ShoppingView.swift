@@ -160,6 +160,7 @@
     private struct ShoppingRow: View {
         @Environment(HouseholdStore.self) private var store
         let entry: ShoppingEntry
+        @State private var isEditing = false
 
         var body: some View {
             Button {
@@ -196,11 +197,56 @@
             )
             .accessibilityValue(entry.isInCart ? "Sepette" : "Alınacak")
             .sensoryFeedback(.selection, trigger: entry.isInCart)
-            .swipeActions {
-                Button("Sil", systemImage: "trash", role: .destructive) {
-                    withAnimation { store.remove(entry) }
+            .swipeActions { actions }
+            .contextMenu { actions }
+            .sheet(isPresented: $isEditing) { ListItemEditor(entry: entry) }
+        }
+
+        @ViewBuilder
+        private var actions: some View {
+            Button("Sil", systemImage: "trash", role: .destructive) {
+                withAnimation { store.remove(entry) }
+            }
+            Button("Düzenle", systemImage: "pencil") { isEditing = true }
+                .tint(Color.monduoAccentText)
+        }
+    }
+
+    private struct ListItemEditor: View {
+        @Environment(HouseholdStore.self) private var store
+        let entry: ShoppingEntry
+        @State private var name: String
+        @State private var quantity: String
+        @State private var category: String
+
+        init(entry: ShoppingEntry) {
+            self.entry = entry
+            _name = State(initialValue: entry.name)
+            _quantity = State(initialValue: entry.quantity)
+            _category = State(initialValue: entry.category)
+        }
+
+        var body: some View {
+            EditorSheet(
+                title: String(localized: "Ürünü düzenle"),
+                canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty,
+                save: {
+                    store.update(entry, name: name, quantity: quantity, category: category)
+                }
+            ) {
+                Section {
+                    TextField("Ürün", text: $name).textInput(.sentence)
+                    TextField("Miktar (ör. 2 litre)", text: $quantity)
+                    Picker("Reyon", selection: $category) {
+                        ForEach(
+                            ([entry.category] + Aisle.allCases.map(\.title)).uniqued(), id: \.self
+                        ) {
+                            Text($0)
+                        }
+                    }
                 }
             }
+            .presentationDetents([.medium, .large])
         }
     }
 #endif
