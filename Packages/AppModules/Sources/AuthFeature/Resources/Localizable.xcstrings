@@ -1,6 +1,210 @@
 {
   "sourceLanguage": "tr",
   "strings": {
+    "deleteAccount.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete My Account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabımı kalıcı olarak sil"
+          }
+        }
+      }
+    },
+    "deleteAccount.apple.explanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account uses Apple. Confirm with Apple once more to finish deleting it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız Apple ile açılmış. Silmeyi tamamlamak için Apple ile bir kez daha onaylayın."
+          }
+        }
+      }
+    },
+    "deleteAccount.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "deleteAccount.confirm.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your account?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız silinsin mi?"
+          }
+        }
+      }
+    },
+    "deleteAccount.deleting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siliniyor…"
+          }
+        }
+      }
+    },
+    "deleteAccount.error.apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple could not confirm it was you. Your account was not deleted; try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple onayı alınamadı. Hesabınız silinmedi; tekrar deneyin."
+          }
+        }
+      }
+    },
+    "deleteAccount.error.owner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are the only owner of the household. Make somebody else an owner first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evin tek sahibi sizsiniz. Önce evdeki birini sahip yapın."
+          }
+        }
+      }
+    },
+    "deleteAccount.fact.account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account and personal records are deleted for good."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız ve kişisel kayıtlarınız kalıcı olarak silinir."
+          }
+        }
+      }
+    },
+    "deleteAccount.fact.alone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If nobody else is in your household, it is deleted with everything in it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evde yalnızsanız ev ve içindeki her şey de silinir."
+          }
+        }
+      }
+    },
+    "deleteAccount.fact.final": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cannot be undone."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem geri alınamaz."
+          }
+        }
+      }
+    },
+    "deleteAccount.fact.shared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If others are in your household, shared records stay with them and are no longer linked to you."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evde başkaları varsa ortak kayıtlar onlarda kalır, sizinle bağlantısı kaldırılır."
+          }
+        }
+      }
+    },
+    "deleteAccount.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı sil"
+          }
+        }
+      }
+    },
     "signIn.code.invalid": {
       "extractionState": "manual",
       "localizations": {

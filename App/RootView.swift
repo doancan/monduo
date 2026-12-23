@@ -49,33 +49,45 @@ struct RootView: View {
             }
             .monduoScreen()
         case .createHousehold(let model):
-            NavigationStack { CreateHouseholdView(model: model) }
+            NavigationStack {
+                CreateHouseholdView(model: model)
+                    .toolbar { AccountMenu(root: root) }
+            }
         case .shoppingList(let model):
             NavigationStack {
                 ShoppingListView(model: model)
-                    .toolbar { accountMenu }
+                    .toolbar { AccountMenu(root: root) }
             }
         }
     }
+}
 
-    private var accountMenu: some ToolbarContent {
+/// Privacy, sign-out and account deletion, reachable from every signed-in screen.
+private struct AccountMenu: ToolbarContent {
+    let root: RootModel
+    @State private var deletion: DeleteAccountModel?
+
+    var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Button(role: .destructive) {
+                Link(destination: MonduoLinks.privacyPolicy) {
+                    Label("root.privacy", systemImage: "hand.raised")
+                }
+                Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {
                     Task { await root.signOut() }
-                } label: {
-                    Label {
-                        Text("root.signOut")
-                    } icon: {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                    }
+                }
+                Divider()
+                Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
+                    deletion = root.makeDeleteAccountModel()
                 }
             } label: {
-                Label {
-                    Text("root.account")
-                } icon: {
-                    Image(systemName: "person.crop.circle")
-                }
+                Label("root.account", systemImage: "person.crop.circle")
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { deletion != nil }, set: { if !$0 { deletion = nil } })
+            ) {
+                if let deletion { DeleteAccountView(model: deletion) }
             }
             .alert(
                 Text("root.signOutFailed.title"),
@@ -83,11 +95,7 @@ struct RootView: View {
                     get: { root.signOutError != nil },
                     set: { if !$0 { root.dismissSignOutError() } })
             ) {
-                Button(role: .cancel) {
-                    root.dismissSignOutError()
-                } label: {
-                    Text("root.ok")
-                }
+                Button("root.ok", role: .cancel) { root.dismissSignOutError() }
             } message: {
                 Text(root.signOutError?.userMessage ?? "")
             }

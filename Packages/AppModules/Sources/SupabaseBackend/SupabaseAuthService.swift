@@ -61,4 +61,23 @@ struct SupabaseAuthService: Core.AuthService {
             throw ErrorMapping.authError(from: error)
         }
     }
+
+    func deleteAccount(
+        appleAuthorizationCode: String?
+    ) async throws(Core.AccountDeletionError) {
+        do {
+            try await client.functions.invoke(
+                "delete-account",
+                options: FunctionInvokeOptions(
+                    body: DeleteAccountBody(appleAuthorizationCode: appleAuthorizationCode)))
+        } catch {
+            throw ErrorMapping.accountDeletionError(from: error)
+        }
+        // The server session went with the user, so only the local copy is left to clear.
+        try? await client.auth.signOut(scope: .local)
+    }
+}
+
+private struct DeleteAccountBody: Encodable {
+    let appleAuthorizationCode: String?
 }

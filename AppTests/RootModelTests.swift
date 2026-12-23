@@ -120,4 +120,15 @@ struct RootModelTests {
         #expect(await auth.signOutCount == 1)
         #expect(root.screen.isSignIn)
     }
+
+    @Test func deletingTheAccountReturnsToSignIn() async throws {
+        let auth = FakeAuth(user: user)
+        let root = makeRoot(auth: auth, households: FakeHouseholds(.success(try household())))
+        await root.start()
+
+        await root.makeDeleteAccountModel().delete()
+
+        #expect(await auth.deletionCodes.count == 1)
+        #expect(root.screen.isSignIn)
+    }
 }

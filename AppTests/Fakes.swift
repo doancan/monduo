@@ -4,6 +4,8 @@ import Foundation
 actor FakeAuth: AuthService {
     var user: UserID?
     private(set) var signOutCount = 0
+    var deletion: Result<Void, AccountDeletionError> = .success(())
+    private(set) var deletionCodes: [String?] = []
     // Buffered from the start, so events emitted before anyone listens are not lost.
     private let updates: AsyncStream<UserID?>
     private let continuation: AsyncStream<UserID?>.Continuation
@@ -32,6 +34,11 @@ actor FakeAuth: AuthService {
     }
     func signOut() async throws(AuthError) {
         signOutCount += 1
+        emit(nil)
+    }
+    func deleteAccount(appleAuthorizationCode: String?) async throws(AccountDeletionError) {
+        deletionCodes.append(appleAuthorizationCode)
+        try deletion.get()
         emit(nil)
     }
 }

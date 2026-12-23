@@ -71,4 +71,23 @@ struct ErrorMappingTests {
             message: "server text", errorCode: ErrorCode(code), underlyingData: Data(),
             underlyingResponse: response)
     }
+
+    // MARK: Account deletion
+
+    @Test(arguments: [
+        ("apple_confirmation_required", AccountDeletionError.appleConfirmationRequired),
+        ("apple_confirmation_failed", .appleConfirmationFailed),
+        ("owner_must_transfer", .ownerMustTransfer),
+        ("something_new", .unexpected),
+    ])
+    func refusedDeletionsKeepTheirReason(reason: String, expected: AccountDeletionError) {
+        let error = FunctionsError.httpError(code: 409, data: Data(#"{"error":"\#(reason)"}"#.utf8))
+        #expect(ErrorMapping.accountDeletionError(from: error) == expected)
+    }
+
+    @Test func otherDeletionFailuresAreMapped() {
+        let failed = FunctionsError.httpError(code: 500, data: Data())
+        #expect(ErrorMapping.accountDeletionError(from: failed) == .unexpected)
+        #expect(ErrorMapping.accountDeletionError(from: URLError(.timedOut)) == .offline)
+    }
 }

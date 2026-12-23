@@ -7,6 +7,17 @@ public enum AuthError: Error, Equatable, Sendable {
     case unexpected
 }
 
+public enum AccountDeletionError: Error, Equatable, Sendable {
+    /// The account uses Sign in with Apple: a fresh authorization code is needed.
+    case appleConfirmationRequired
+    /// Apple did not accept the code, or it belongs to another Apple Account.
+    case appleConfirmationFailed
+    /// The user is the only owner of a household other people still use.
+    case ownerMustTransfer
+    case offline
+    case unexpected
+}
+
 /// Failures of data access, independent of the backend behind the repository.
 public enum RepositoryError: Error, Equatable, Sendable {
     case offline

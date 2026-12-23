@@ -97,6 +97,13 @@ final class RootModel {
         }
     }
 
+    func makeDeleteAccountModel() -> DeleteAccountModel {
+        DeleteAccountModel(auth: services.auth) { [weak self] in
+            self?.currentUser = nil
+            self?.showSignIn()
+        }
+    }
+
     func dismissSignOutError() {
         signOutError = nil
     }
