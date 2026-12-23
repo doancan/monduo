@@ -2233,74 +2233,6 @@
         }
       }
     },
-    "Bu dönem bütçeye yalnızca ilk taksit (%@) yazılır; kalanı her ay düşer.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the first instalment (%@) counts towards this period's budget; the rest follows month by month."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu dönem bütçeye yalnızca ilk taksit (%@) yazılır; kalanı her ay düşer."
-          }
-        }
-      }
-    },
-    "Bu dönem kimse kimseye borçlu değil.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nobody owes anybody this period."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu dönem kimse kimseye borçlu değil."
-          }
-        }
-      }
-    },
-    "Bu dönem ortak gelir: %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared income this period: %@."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu dönem ortak gelir: %@."
-          }
-        }
-      }
-    },
-    "Bu dönem ortak harcamalar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shared spending this period"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu dönem ortak harcamalar"
-          }
-        }
-      }
-    },
     "Bu dönem ödendi": {
       "extractionState": "manual",
       "localizations": {
@@ -8309,23 +8241,6 @@
         }
       }
     },
-    "Ödenince bu dönemin ortak harcamaları eşitlenir.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This evens out this period's shared spending."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ödenince bu dönemin ortak harcamaları eşitlenir."
-          }
-        }
-      }
-    },
     "Ödeyen": {
       "extractionState": "manual",
       "localizations": {
@@ -9665,6 +9580,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alışveriş bitti"
+          }
+        }
+      }
+    },
+    "Bu ay bütçeye yalnızca ilk taksit (%@) yazılır; kalanı her ay düşer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the first instalment (%@) counts towards this month's budget; the rest follows month by month."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ay bütçeye yalnızca ilk taksit (%@) yazılır; kalanı her ay düşer."
+          }
+        }
+      }
+    },
+    "Bu ay kimse kimseye borçlu değil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody owes anybody this month."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ay kimse kimseye borçlu değil."
+          }
+        }
+      }
+    },
+    "Aylık ortak gelir: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared monthly income: %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aylık ortak gelir: %@."
+          }
+        }
+      }
+    },
+    "Bu ay ortak harcamalar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared spending this month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ay ortak harcamalar"
+          }
+        }
+      }
+    },
+    "Ödenince bu ayın ortak harcamaları eşitlenir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This evens out this month's shared spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödenince bu ayın ortak harcamaları eşitlenir."
           }
         }
       }

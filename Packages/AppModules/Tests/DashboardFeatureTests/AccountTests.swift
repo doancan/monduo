@@ -168,4 +168,12 @@ struct AccountTests {
         await session.sendPending()
         #expect(await server.received.count == 2)
     }
+
+    /// 1 August 2026 is a Saturday: without a payday the month still ends on its last day.
+    @Test func withoutAPaydayTheMonthEndsOnItsLastDay() throws {
+        let calendar = Calendar.current
+        let friday = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 12)))
+        #expect(store.safeToSpend(on: friday).days == 1)
+    }
 }

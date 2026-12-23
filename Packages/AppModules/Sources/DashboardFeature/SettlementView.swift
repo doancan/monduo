@@ -37,12 +37,12 @@
                                 .buttonStyle(.glassProminent)
                             }
                         } footer: {
-                            Text("Ödenince bu dönemin ortak harcamaları eşitlenir.")
+                            Text("Ödenince bu ayın ortak harcamaları eşitlenir.")
                         }
                     } else {
                         ContentUnavailableView(
                             "Hesaplar denk", systemImage: "checkmark.seal",
-                            description: Text("Bu dönem kimse kimseye borçlu değil."))
+                            description: Text("Bu ay kimse kimseye borçlu değil."))
                     }
 
                     Section {
@@ -79,7 +79,7 @@
                             .accessibilityElement(children: .combine)
                         }
                     } header: {
-                        Text("Bu dönem ortak harcamalar")
+                        Text("Bu ay ortak harcamalar")
                     } footer: {
                         Text(
                             "Bölüşüm: \(store.splitRule.localizedTitle). Kişisel kayıtlar hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."

@@ -397,16 +397,6 @@ final class HouseholdStore {
 
     var activity: [Activity] = []
     var cartCount: Int { shopping.filter(\.isInCart).count }
-    /// The most recent income day on or before today: the current payday cycle starts here.
-    var lastIncomeDate: Date {
-        let today = Calendar.current.startOfDay(for: .now)
-        return incomes.compactMap { Self.lastOccurrence(of: $0.day, onOrBefore: today) }.max()
-            ?? today
-    }
-
-    /// Days until the next income of any adult; the payday cycle ends there.
-    var remainingDays: Int { safeToSpend.days }
-
     /// The next date `day` falls on. Paydays move off weekends; bills keep their day.
     static func nextOccurrence(
         of day: Int, after date: Date = .now, isPayday: Bool = true
@@ -416,14 +406,6 @@ final class HouseholdStore {
         return (0...2)
             .compactMap { occurrence(of: day, monthOffset: $0, from: today, isPayday: isPayday) }
             .first { $0 > today } ?? today
-    }
-
-    /// The latest payday up to `date`.
-    static func lastOccurrence(of day: Int, onOrBefore date: Date) -> Date? {
-        let today = Calendar.current.startOfDay(for: date)
-        return (-2...1)
-            .compactMap { occurrence(of: day, monthOffset: $0, from: today, isPayday: true) }
-            .last { $0 <= today }
     }
 
     /// `day` in one month, clamped to short months. A payday on a weekend moves back to Friday
@@ -461,16 +443,18 @@ final class HouseholdStore {
         return max(1, length - calendar.component(.day, from: .now) + 1)
     }
 
-    var safeToSpend: SafeToSpend {
+    var safeToSpend: SafeToSpend { safeToSpend(on: .now) }
+
+    func safeToSpend(on now: Date) -> SafeToSpend {
         let calendar = Calendar.current
         let next =
             incomes
-            .map { ($0, Self.nextOccurrence(of: $0.day)) }
+            .map { ($0, Self.nextOccurrence(of: $0.day, after: now)) }
             .min { $0.1 < $1.1 }
-        let nextDate = next?.1 ?? Self.nextOccurrence(of: 1)
+        let nextDate = next?.1 ?? Self.nextOccurrence(of: 1, after: now, isPayday: false)
         let days = max(
             1,
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: nextDate).day
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: nextDate).day
                 ?? 1)
 
         var lines: [SafeToSpend.Line] = []
@@ -481,7 +465,7 @@ final class HouseholdStore {
                 ))
         }
         let billsDue = subscriptions.filter { subscription in
-            subscription.due(on: .now) < nextDate
+            subscription.due(on: now) < nextDate
         }
         if !billsDue.isEmpty {
             lines.append(
