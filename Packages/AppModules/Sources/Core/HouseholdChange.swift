@@ -1,0 +1,133 @@
+import Foundation
+
+/// One write to the household's data. Every case can be sent twice without harm, so an unanswered
+/// request is simply repeated.
+public enum HouseholdChange: Codable, Equatable, Sendable {
+    public enum Table: String, Codable, Sendable {
+        case shopping, stock, belongings, categories, expenses, installments, subscriptions,
+            statements, goals, incomes
+    }
+
+    /// The signed-in member's own name.
+    case rename(String)
+    case saveSettings(BudgetSettingsChange)
+    case saveCategory(CategoryRecord)
+    case saveStock(StockRecord)
+    case saveBelonging(BelongingRecord)
+    case saveSubscription(SubscriptionRecord)
+    case saveStatement(StatementRecord)
+    case saveGoal(GoalRecord)
+    case saveIncome(IncomeRecord)
+    case saveInstallment(InstallmentRecord)
+    case saveExpense(ExpenseRecord)
+    case addToList(ShoppingRecord)
+    case setInCart(UUID, at: Date?)
+    /// A change of quantity, never a new total: two people using something at once both count.
+    case moveStock(id: UUID, item: UUID, delta: Int)
+    case delete(Table, UUID)
+}
+
+extension HouseholdChange {
+    /// The same record with fewer links, for when the server refuses it because something it refers
+    /// to is gone: losing the category is better than losing the expense.
+    public var withFewerLinks: [HouseholdChange] {
+        switch self {
+        case .saveExpense(var record):
+            record.categoryId = nil
+            let uncategorized = record
+            record.paidBy = nil
+            record.installmentPlanId = nil
+            return [.saveExpense(uncategorized), .saveExpense(record)]
+        case .saveInstallment(var record):
+            record.categoryId = nil
+            let uncategorized = record
+            record.paidBy = nil
+            return [.saveInstallment(uncategorized), .saveInstallment(record)]
+        case .addToList(var record):
+            record.stockItemId = nil
+            return [.addToList(record)]
+        default:
+            return []
+        }
+    }
+}
+
+extension HouseholdSnapshot {
+    /// The writes that turn `old` into this snapshot, ordered so that a record exists before
+    /// another one refers to it.
+    public func changes(from old: HouseholdSnapshot) -> [HouseholdChange] {
+        var changes: [HouseholdChange] = []
+
+        func name(in snapshot: HouseholdSnapshot) -> String? {
+            snapshot.members.first { $0.userId == snapshot.me }?.displayName
+        }
+        if let mine = name(in: self), mine != name(in: old) { changes.append(.rename(mine)) }
+        if let settings, settings != old.settings {
+            changes.append(.saveSettings(BudgetSettingsChange(from: old.settings, to: settings)))
+        }
+
+        changes += Self.saved(categories, old.categories).map(HouseholdChange.saveCategory)
+        changes += Self.saved(stock.map(\.uncounted), old.stock.map(\.uncounted))
+            .map(HouseholdChange.saveStock)
+        changes += Self.saved(belongings, old.belongings).map(HouseholdChange.saveBelonging)
+        changes += Self.saved(subscriptions, old.subscriptions)
+            .map(HouseholdChange.saveSubscription)
+        changes += Self.saved(statements, old.statements).map(HouseholdChange.saveStatement)
+        changes += Self.saved(goals, old.goals).map(HouseholdChange.saveGoal)
+        changes += Self.saved(incomes, old.incomes).map(HouseholdChange.saveIncome)
+        changes += Self.saved(installments, old.installments)
+            .map(HouseholdChange.saveInstallment)
+        changes += Self.saved(expenses, old.expenses).map(HouseholdChange.saveExpense)
+
+        let quantities = Dictionary(
+            old.stock.map { ($0.id, $0.quantity) }, uniquingKeysWith: { first, _ in first })
+        for item in stock where item.quantity != quantities[item.id] ?? 0 {
+            changes.append(
+                .moveStock(
+                    id: UUID(), item: item.id, delta: item.quantity - (quantities[item.id] ?? 0)))
+        }
+
+        let listed = Dictionary(
+            old.shopping.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for entry in shopping where listed[entry.id] == nil { changes.append(.addToList(entry)) }
+        for entry in shopping where entry.inCartAt != listed[entry.id]?.inCartAt {
+            changes.append(.setInCart(entry.id, at: entry.inCartAt))
+        }
+
+        // Categories last: records are moved out of a category before it goes.
+        changes += Self.removed(.expenses, expenses, old.expenses)
+        changes += Self.removed(.installments, installments, old.installments)
+        changes += Self.removed(.shopping, shopping, old.shopping)
+        changes += Self.removed(.stock, stock, old.stock)
+        changes += Self.removed(.belongings, belongings, old.belongings)
+        changes += Self.removed(.subscriptions, subscriptions, old.subscriptions)
+        changes += Self.removed(.statements, statements, old.statements)
+        changes += Self.removed(.goals, goals, old.goals)
+        changes += Self.removed(.incomes, incomes, old.incomes)
+        changes += Self.removed(.categories, categories, old.categories)
+        return changes
+    }
+
+    private static func saved<Record: Identifiable & Equatable>(
+        _ new: [Record], _ old: [Record]
+    ) -> [Record] {
+        let known = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return new.filter { known[$0.id] != $0 }
+    }
+
+    private static func removed<Record: Identifiable>(
+        _ table: HouseholdChange.Table, _ new: [Record], _ old: [Record]
+    ) -> [HouseholdChange] where Record.ID == UUID {
+        let kept = Set(new.map(\.id))
+        return old.filter { !kept.contains($0.id) }.map { .delete(table, $0.id) }
+    }
+}
+
+extension StockRecord {
+    /// Without the quantity, which is saved as movements.
+    fileprivate var uncounted: StockRecord {
+        var copy = self
+        copy.quantity = 0
+        return copy
+    }
+}

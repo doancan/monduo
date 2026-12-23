@@ -98,9 +98,17 @@
 
     struct SubscriptionDetail: View {
         @Environment(HouseholdStore.self) private var store
-        let subscription: Subscription
+        private let initial: Subscription
         @State private var isDeleteConfirming = false
         @Environment(\.dismiss) private var dismiss
+
+        init(subscription: Subscription) {
+            initial = subscription
+        }
+
+        private var subscription: Subscription {
+            store.subscriptions.first { $0.id == initial.id } ?? initial
+        }
 
         var body: some View {
             List {
@@ -133,6 +141,16 @@
                     }
                     .monospacedDigit()
                     Section {
+                        Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
+                            withAnimation { store.markPaid(subscription) }
+                        }
+                        .monduoAction()
+                    } footer: {
+                        Text(
+                            "Bugünün tarihiyle harcamalara yazılır; sıradaki ödeme bir sonraki aya geçer."
+                        )
+                    }
+                    Section {
                         Button("Aboneliği sil", systemImage: "trash", role: .destructive) {
                             isDeleteConfirming = true
                         }
@@ -142,7 +160,7 @@
                             titleVisibility: .visible
                         ) {
                             Button("Sil", role: .destructive) {
-                                store.subscriptions.removeAll { $0.id == subscription.id }
+                                store.delete(initial, from: \.subscriptions)
                                 dismiss()
                             }
                         } message: {

@@ -25,7 +25,7 @@
                     case .plan: PlanList()
                     }
                 }
-                .safeAreaInset(edge: .top, spacing: 0) {
+                .safeAreaBar(edge: .top, spacing: 0) {
                     Picker("Bölüm", selection: $section) {
                         ForEach(Section.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -41,6 +41,9 @@
 
         /// The current payday cycle, e.g. "15 Kas – 1 Ara".
         private var periodTitle: String {
+            guard !store.incomes.isEmpty else {
+                return Date.now.formatted(.dateTime.month(.wide).year())
+            }
             let end = store.safeToSpend.nextIncomeDate
             let start = store.lastIncomeDate
             let style = Date.FormatStyle.dateTime.day().month(.abbreviated)
@@ -52,13 +55,29 @@
 
     private struct BudgetSummaryList: View {
         @Environment(HouseholdStore.self) private var store
+        @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @Environment(\.dynamicTypeSize) private var typeSize
+        @State private var isBudgetPresented = false
+        @State private var isGoalPresented = false
+        @State private var editingGoal: SavingsGoal?
 
         var body: some View {
             List {
                 Group {
-                    Section {
-                        SafeToSpendHero()
+                    if store.tracksCash {
+                        Section { SafeToSpendHero() }
+                    } else if store.monthlyBudget > 0 {
+                        Section { RemainingBudgetHero() }
+                    }
+                    if store.monthlyBudget == 0 {
+                        Section {
+                            Button("Bütçeyi ayarla", systemImage: "slider.horizontal.3") {
+                                isBudgetPresented = true
+                            }
+                            .monduoAction()
+                        } footer: {
+                            Text("Aylık tutarı girince kalan para ve ayın gidişatı görünür.")
+                        }
                     }
 
                     Section {
@@ -97,27 +116,29 @@
                         ForEach(riskiest) { CategoryRow(category: $0) }
                         NavigationLink("Tüm kategoriler") { CategoriesView() }
                     } header: {
-                        Text("Dikkat isteyen kategoriler")
+                        Text(
+                            store.watchedCategories.isEmpty
+                                ? "Kategoriler" : "Dikkat isteyen kategoriler")
                     }
 
                     Section("Ödemeler") {
-                        if let next = store.statements.min(by: { $0.due < $1.due }) {
-                            NavigationLink {
-                                StatementsView()
-                            } label: {
-                                FinanceRow(
-                                    symbol: "creditcard", title: "Kart ekstreleri",
-                                    detail:
-                                        "\(next.bank) son ödeme \(next.due.formatted(.relative(presentation: .named)))",
-                                    amount: next.amount)
-                            }
+                        let next = store.statements.min { $0.due < $1.due }
+                        NavigationLink {
+                            StatementsView()
+                        } label: {
+                            FinanceRow(
+                                symbol: "creditcard", title: "Kart ekstreleri",
+                                detail: next.map {
+                                    "\($0.bank) son ödeme \($0.due.formatted(.relative(presentation: .named)))"
+                                } ?? "Bekleyen ekstre yok",
+                                amount: next?.amount ?? 0)
                         }
                         NavigationLink {
                             InstallmentsView()
                         } label: {
                             FinanceRow(
                                 symbol: "square.stack.3d.up", title: "Taksitler",
-                                detail: "\(store.installments.count) aktif · bu ay ödenecek",
+                                detail: "\(store.activeInstallments.count) aktif · bu ay ödenecek",
                                 amount: store.installmentsThisMonth)
                         }
                         NavigationLink {
@@ -132,7 +153,16 @@
                     }
 
                     Section("Birikim hedefleri") {
-                        ForEach(store.goals) { GoalRow(goal: $0) }
+                        ForEach(store.goals) { goal in
+                            Button {
+                                editingGoal = goal
+                            } label: {
+                                GoalRow(goal: goal).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button("Hedef ekle", systemImage: "plus") { isGoalPresented = true }
+                            .monduoAction()
                     }
 
                     Section {
@@ -146,11 +176,15 @@
                 .monduoRow()
             }
             .monduoScreen()
+            .refreshable { await session?.refresh() }
             .listSectionSpacing(.compact)
+            .sheet(isPresented: $isBudgetPresented) { BudgetEditor() }
+            .sheet(isPresented: $isGoalPresented) { GoalEditor(goal: nil) }
+            .sheet(item: $editingGoal) { GoalEditor(goal: $0) }
         }
 
         private var riskiest: [BudgetCategory] {
-            Array(store.categories.sorted { $0.ratio > $1.ratio }.prefix(3))
+            Array(store.categories.sorted { ($0.ratio, $0.spent) > ($1.ratio, $1.spent) }.prefix(3))
         }
 
         private var changeText: String {
@@ -171,14 +205,14 @@
             let remaining = store.monthlyBudget - store.spentThisMonth
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 12) {
-                    AmountRow("Esnek bütçe", value: store.monthlyBudget.lira)
+                    AmountRow("Bütçe", value: store.monthlyBudget.lira)
                     AmountRow("Harcanan", value: store.spentThisMonth.lira)
                     AmountRow("Kalan", value: remaining.lira)
                 }
                 .monospacedDigit()
             } else {
                 HStack(spacing: 0) {
-                    figure("Esnek bütçe", store.monthlyBudget, tint: .primary)
+                    figure("Bütçe", store.monthlyBudget, tint: .primary)
                     Divider()
                     figure("Harcanan", store.spentThisMonth, tint: .primary)
                     Divider()

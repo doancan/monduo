@@ -10,7 +10,9 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @Binding var selection: MainTabs.Tab
+        @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFamilyPresented = false
+        @State private var isBudgetPresented = false
 
         private var columns: [GridItem] {
             let count = typeSize.isAccessibilitySize ? 1 : 2
@@ -19,6 +21,7 @@
 
         private var stockDetail: String {
             let empty = store.lowStock.filter { $0.quantity == 0 }.count
+            if store.stock.isEmpty { return "Henüz ürün yok" }
             return empty > 0 ? "\(empty) ürün bitti" : "Minimumda olanlar"
         }
 
@@ -27,10 +30,25 @@
                 ScrollView {
                     VStack(spacing: 16) {
                         if store.isSample {
-                            SampleNotice()
+                            Notice(
+                                text: "Örnek veri. Girdikleriniz kaydedilmez.",
+                                symbol: "info.circle")
                         }
-                        if store.isFresh {
-                            SetupCard()
+                        if session?.isOffline ?? false {
+                            Notice(
+                                text: "Sunucuya ulaşılamıyor. Değişiklikler bağlanınca gönderilir.",
+                                symbol: "wifi.slash")
+                        }
+                        if !store.isSample,
+                            !HouseholdStore.SetupStep.allCases.allSatisfy(store.isDone)
+                        {
+                            SetupCard { step in
+                                switch step {
+                                case .invite: isFamilyPresented = true
+                                case .list: selection = .shopping
+                                case .budget: isBudgetPresented = true
+                                }
+                            }
                         }
                         BudgetCard()
                             .onTapGesture { selection = .budget }
@@ -40,7 +58,9 @@
                                 symbol: "cart", tint: .accentColor,
                                 value: "\(store.shopping.filter { !$0.isInCart }.count) ürün",
                                 title: "Alışveriş listesi",
-                                detail: "\(Set(store.shopping.map(\.addedBy)).count) kişi ekledi"
+                                detail: store.shopping.isEmpty
+                                    ? "Liste boş"
+                                    : "\(Set(store.shopping.map(\.addedBy)).count) kişi ekledi"
                             ) { selection = .shopping }
                             StatTile(
                                 symbol: "shippingbox", tint: Color.monduoWarning,
@@ -55,7 +75,9 @@
                                     .currency(code: "TRY").precision(.fractionLength(0))),
                                 title: "Yaklaşan ödemeler",
                                 detail:
-                                    "\(store.payments.count) ödeme · ilki \(store.payments.first.map { $0.due.formatted(.relative(presentation: .named)) } ?? "—")"
+                                    store.payments.first.map {
+                                        "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
+                                    } ?? "Ödeme yok"
                             ) { selection = .budget }
                             StatTile(
                                 symbol: "chart.bar.xaxis", tint: Color.monduoWarning,
@@ -70,14 +92,15 @@
                             ) { selection = .budget }
                         }
 
-                        LowStockCard()
-                        UpcomingCard()
-                        ActivityCard()
+                        if !store.lowStock.isEmpty { LowStockCard() }
+                        if !store.upcoming.isEmpty { UpcomingCard() }
+                        if !store.activity.isEmpty { ActivityCard() }
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 24)
                 }
                 .monduoScreen()
+                .refreshable { await session?.refresh() }
                 .navigationTitle("Bugün")
                 .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .toolbar {
@@ -95,14 +118,20 @@
                 .sheet(isPresented: $isFamilyPresented) {
                     FamilySheet()
                 }
+                .sheet(isPresented: $isBudgetPresented) {
+                    BudgetEditor()
+                }
             }
         }
     }
 
-    /// Says that the numbers are made up, so they are never mistaken for the family's own.
-    private struct SampleNotice: View {
+    /// One quiet line above the dashboard about where its data stands.
+    private struct Notice: View {
+        let text: String
+        let symbol: String
+
         var body: some View {
-            Label("Örnek veri. Girdikleriniz kaydedilmez.", systemImage: "info.circle")
+            Label(text, systemImage: symbol)
                 .font(.footnote)
                 .foregroundStyle(Color.monduoSecondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,9 +144,6 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @State private var selectedDay: Date?
-
-        /// Same number as the Bütçe tab: cash after upcoming payments, per day until the next income.
-        private var dailyAllowance: Decimal { store.safeToSpend.perDay }
 
         var body: some View {
             DashboardCard {
@@ -171,7 +197,7 @@
             Text("\(store.monthName.capitalized(with: Locale(identifier: "tr_TR"))) bütçesi")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.monduoSecondaryText)
-            if !store.isFresh { StatusPill(isOnTrack: isUnderPlan) }
+            if !store.isFresh, store.monthlyBudget > 0 { StatusPill(isOnTrack: isUnderPlan) }
         }
 
         private var hideAmountsButton: some View {
@@ -189,20 +215,28 @@
             .buttonStyle(.plain)
         }
 
-        private var isUnderPlan: Bool { store.spentThisMonth <= store.plannedByToday }
+        private var isUnderPlan: Bool {
+            store.monthlyBudget == 0 || store.spentThisMonth <= store.plannedByToday
+        }
 
         private var paceSummary: String {
             if store.isFresh {
                 return "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür."
             }
+            if store.monthlyBudget == 0 {
+                return "Aylık bütçenizi belirleyince plana göre durumunuz burada görünür."
+            }
             let difference = abs(
                 NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
             let amount = difference.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
-            let daily = dailyAllowance.formatted(
+            // The same number as on the Bütçe tab.
+            let daily = store.dailyAllowance.formatted(
                 .currency(code: "TRY").precision(.fractionLength(0)))
+            let until =
+                store.tracksCash && !store.incomes.isEmpty ? "Sonraki maaşa" : "Ay sonuna"
             return isUnderPlan
-                ? "Planın \(amount) altındasınız. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
-                : "Planın \(amount) üzerindesiniz. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
+                ? "Planın \(amount) altındasınız. \(until) kadar günde \(daily) harcanabilir."
+                : "Planın \(amount) üzerindesiniz. \(until) kadar günde \(daily) harcanabilir."
         }
 
         private var amounts: some View {
@@ -396,10 +430,19 @@
     /// First-run checklist: the three things that make the app useful, each one tap away.
     private struct SetupCard: View {
         @Environment(HouseholdStore.self) private var store
+        let open: (HouseholdStore.SetupStep) -> Void
+
+        private func text(for step: HouseholdStore.SetupStep) -> (title: String, detail: String) {
+            switch step {
+            case .invite: ("Aileni davet et", "Liste ve bütçe herkesle paylaşılır")
+            case .list: ("İlk ürünü ekle", "Alışveriş listesi evdeki herkese açık")
+            case .budget: ("Aylık bütçeni belirle", "Harcadıkça ayın gidişatını görürsün")
+            }
+        }
 
         var body: some View {
-            let steps = store.setupSteps
-            let done = steps.filter(\.isDone).count
+            let steps = HouseholdStore.SetupStep.allCases
+            let done = steps.filter(store.isDone).count
             DashboardCard {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .firstTextBaseline) {
@@ -413,27 +456,44 @@
                             .foregroundStyle(Color.monduoSecondaryText)
                     }
                     ProgressView(value: Double(done), total: Double(steps.count))
-                    ForEach(steps, id: \.title) { step in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(
-                                    step.isDone ? Color.accentColor : Color.monduoSecondaryText
-                                )
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(step.title)
-                                    .strikethrough(step.isDone)
+                    ForEach(steps, id: \.self) { step in
+                        let isDone = store.isDone(step)
+                        let text = text(for: step)
+                        Button {
+                            open(step)
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
                                     .foregroundStyle(
-                                        step.isDone
-                                            ? Color.monduoSecondaryText : Color.monduoPrimaryText)
-                                Text(step.detail)
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.monduoSecondaryText)
+                                        isDone ? Color.accentColor : Color.monduoSecondaryText
+                                    )
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(text.title)
+                                        .strikethrough(isDone)
+                                        .foregroundStyle(
+                                            isDone
+                                                ? Color.monduoSecondaryText
+                                                : Color.monduoPrimaryText)
+                                    Text(text.detail)
+                                        .font(.subheadline)
+                                        .multilineTextAlignment(.leading)
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                }
+                                Spacer(minLength: 8)
+                                if !isDone {
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                        .accessibilityHidden(true)
+                                }
                             }
+                            .contentShape(.rect)
                         }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityValue(step.isDone ? "Tamamlandı" : "Yapılacak")
+                        .buttonStyle(.plain)
+                        .disabled(isDone)
+                        .accessibilityValue(isDone ? "Tamamlandı" : "Yapılacak")
                     }
                 }
             }

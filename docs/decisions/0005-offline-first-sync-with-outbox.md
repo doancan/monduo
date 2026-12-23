@@ -1,6 +1,6 @@
 # 0005. Offline-first: yerel SQLite (GRDB) + outbox; metinde LWW, stokta delta
 
-- **Durum:** Kabul (uygulama FR-044 diliminde)
+- **Durum:** Kısmen değişti: eşitleme [ADR-0010](0010-household-snapshot-and-change-queue.md) ile yapılır; idempotent yazma ve stokta delta kuralı geçerlidir
 - **Tarih:** 2026-11-20
 
 ## Bağlam

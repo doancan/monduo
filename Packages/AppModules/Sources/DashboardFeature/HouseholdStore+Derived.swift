@@ -1,0 +1,109 @@
+import Core
+import Foundation
+
+extension HouseholdStore {
+    /// Months shown in the statistics, this one included.
+    private static let historyLength = 6
+
+    /// Recomputes everything that follows from the records. One pass over the spending, run when the
+    /// records change, so that scrolling and drawing never pay for it.
+    func recalculate(now: Date = .now) {
+        // The sample's totals are made up and richer than its few records.
+        guard !isSample, !isLoading else { return }
+        let calendar = Calendar.current
+        let thisMonth = Installment.monthIndex(now)
+        let today = calendar.component(.day, from: now)
+
+        var months = [Decimal](repeating: 0, count: Self.historyLength)
+        var byCategory: [String: Decimal] = [:]
+        var daily = [Decimal](repeating: 0, count: 31)
+        var samePeriod: Decimal = 0
+        var shared: [Expense] = []
+
+        func count(_ expense: Expense, monthsAgo: Int, day: Int) {
+            months[monthsAgo] += expense.amount
+            if monthsAgo == 0 {
+                byCategory[expense.category, default: 0] += expense.amount
+                daily[day - 1] += expense.amount
+                shared.append(expense)
+            } else if monthsAgo == 1, day <= today {
+                samePeriod += expense.amount
+            }
+        }
+
+        for expense in expenses where !expense.isPersonal {
+            let parts = calendar.dateComponents([.year, .month, .day], from: expense.date)
+            let index = (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+            let monthsAgo = thisMonth - index
+            guard months.indices.contains(monthsAgo) else { continue }
+            count(expense, monthsAgo: monthsAgo, day: parts.day ?? 1)
+        }
+        // The first share is a record of its own; each later month adds one share (FR-074). It
+        // belongs to the whole month, so it counts from the 1st.
+        for plan in installments where plan.visibility != .personal {
+            for monthsAgo in months.indices {
+                let share = plan.monthsSinceStart(asOf: now) - monthsAgo
+                guard (1..<max(1, plan.totalCount)).contains(share) else { continue }
+                count(
+                    Expense(
+                        title: plan.title, category: plan.category, amount: plan.monthly, date: now,
+                        paidBy: plan.paidBy ?? .former, visibility: plan.visibility),
+                    monthsAgo: monthsAgo, day: 1)
+            }
+        }
+
+        for index in categories.indices {
+            let spent = byCategory.removeValue(forKey: categories[index].name) ?? 0
+            if categories[index].spent != spent { categories[index].spent = spent }
+        }
+        uncategorizedSpent = byCategory.values.reduce(0, +)
+        dailySpending = daily.map { NSDecimalNumber(decimal: $0).doubleValue }
+        lastMonthSpent = months[1]
+        lastMonthSamePeriodSpent = samePeriod
+        sharedThisMonth = shared
+        monthlyHistory = months.indices.reversed().map { monthsAgo in
+            let date = calendar.date(byAdding: .month, value: -monthsAgo, to: now) ?? now
+            return (
+                date.formatted(.dateTime.month(.abbreviated)),
+                NSDecimalNumber(decimal: months[monthsAgo]).doubleValue
+            )
+        }
+
+        recalculateTimeline(now: now)
+    }
+
+    private func recalculateTimeline(now: Date) {
+        let horizon = now.addingTimeInterval(60 * 60 * 24 * 31)
+        let bills = subscriptions.map {
+            UpcomingPayment(
+                id: $0.id, title: $0.name, amount: $0.amount, due: $0.nextRenewal, symbol: $0.symbol
+            )
+        }
+        let cards = statements.map {
+            UpcomingPayment(
+                id: $0.id, title: "\($0.bank) ekstresi", amount: $0.amount, due: $0.due,
+                symbol: "creditcard")
+        }
+        payments = (bills + cards).filter { $0.due <= horizon }.sorted { $0.due < $1.due }
+        reminders = expiringWarranties.compactMap { item in
+            item.warrantyEnds.map {
+                Reminder(
+                    id: item.id, title: item.name, detail: "Garanti bitiyor", due: $0,
+                    symbol: "checkmark.shield")
+            }
+        }
+
+        let spending = expenses.filter { !$0.isPersonal }.prefix(20).map { expense in
+            Activity(
+                id: expense.id,
+                member: members.first { $0.id == expense.ownerID } ?? expense.paidBy,
+                text: "\(expense.title) harcamasını kaydetti", date: expense.createdAt)
+        }
+        let list = shopping.map {
+            Activity(
+                id: $0.id, member: $0.addedBy, text: "listeye \($0.name) ekledi",
+                date: $0.createdAt)
+        }
+        activity = Array((spending + list).sorted { $0.date > $1.date }.prefix(5))
+    }
+}

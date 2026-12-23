@@ -1,0 +1,295 @@
+import Core
+import Foundation
+import Observation
+
+/// Keeps the store and the server in step.
+///
+/// The screens only change the store. After every change the session compares it with what the
+/// server was last told, queues the difference and sends it. The queue lives on the device, so
+/// changes made without a connection are sent later, also after a restart.
+@Observable
+public final class HouseholdSession {
+    let store: HouseholdStore
+    /// The server could not be reached; changes wait on the device.
+    private(set) var isOffline = false
+    /// A change the server refused; the screen shows its own version again.
+    var failure: RepositoryError?
+    /// The family sheet is open and shows failures itself; an alert below it would stay hidden.
+    var isFamilyPresented = false
+
+    @ObservationIgnored private let user: UserID
+    @ObservationIgnored private let data: any HouseholdDataRepository
+    @ObservationIgnored private let households: any HouseholdRepository
+    @ObservationIgnored private let cache: any HouseholdCache
+    @ObservationIgnored private let onGone: () -> Void
+    @ObservationIgnored private let settleTime: Duration
+
+    /// The store as the server will know it once `unsent` has arrived.
+    @ObservationIgnored private var known: HouseholdSnapshot
+    @ObservationIgnored private var unsent: [HouseholdChange]
+    /// Grows with every queued change, to recognise answers that are older than one.
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var sending: Task<Void, Never>?
+    @ObservationIgnored private var isClosed = false
+    @ObservationIgnored private var pendingCollection: Task<Void, Never>?
+
+    /// - Parameters:
+    ///   - settleTime: How long to wait for more changes before sending, e.g. while a stepper is
+    ///     being tapped.
+    ///   - onGone: Called when the user no longer belongs to the household.
+    public init(
+        user: UserID, household: CachedHousehold, data: any HouseholdDataRepository,
+        households: any HouseholdRepository, cache: any HouseholdCache,
+        settleTime: Duration = .milliseconds(400), onGone: @escaping () -> Void
+    ) {
+        self.user = user
+        self.data = data
+        self.households = households
+        self.cache = cache
+        self.settleTime = settleTime
+        self.onGone = onGone
+        store = HouseholdStore(household.snapshot)
+        known = store.snapshot
+        unsent = household.unsent
+        observe()
+    }
+
+    public var householdID: UUID { store.householdID }
+
+    /// Sends what is waiting, then takes over what the others changed.
+    public func refresh() async {
+        guard await sendPending(), !isClosed else { return }
+        let asked = revision
+        do {
+            guard let snapshot = try await data.snapshot() else { return await end() }
+            isOffline = false
+            take(snapshot, askedAt: asked)
+            await persist()
+        } catch .offline {
+            isOffline = true
+        } catch {
+            // The next refresh tries again; what is on the screen stays usable.
+        }
+    }
+
+    /// Sends what is waiting. False when something could not be sent and still waits.
+    @discardableResult
+    public func sendPending() async -> Bool {
+        await collectAndSend()
+        return unsent.isEmpty
+    }
+
+    /// Stops sending and saving, e.g. because the user signs out. Waits for a request on its way.
+    public func close() async {
+        isClosed = true
+        pendingCollection?.cancel()
+        await sending?.value
+    }
+
+    /// Carries on after a sign-out that did not work.
+    public func reopen() {
+        isClosed = false
+    }
+
+    /// The user does not belong to the household any more.
+    private func end() async {
+        isClosed = true
+        await cache.clear()
+        onGone()
+    }
+
+    // MARK: Changes
+
+    private func observe() {
+        withObservationTracking {
+            _ = store.snapshot
+        } onChange: { [weak self] in
+            // Called just before the change: look at the store afterwards.
+            Task { @MainActor in self?.scheduleCollection() }
+        }
+    }
+
+    private func scheduleCollection() {
+        observe()
+        pendingCollection?.cancel()
+        pendingCollection = Task { [weak self, settleTime] in
+            try? await Task.sleep(for: settleTime)
+            guard !Task.isCancelled else { return }
+            await self?.collectAndSend()
+        }
+    }
+
+    /// Queues what changed in the store and sends the queue.
+    func collectAndSend() async {
+        guard !isClosed else { return }
+        let current = store.snapshot
+        if current != known {
+            unsent += current.changes(from: known)
+            known = current
+            revision += 1
+            await persist()
+        }
+        await send()
+    }
+
+    /// Sending has a task of its own: a further change or a closed screen must not interrupt a
+    /// request that is on its way.
+    private func send() async {
+        if sending == nil {
+            sending = Task {
+                defer { sending = nil }
+                await sendQueue()
+            }
+        }
+        await sending?.value
+    }
+
+    private func sendQueue() async {
+        while !unsent.isEmpty, !isClosed {
+            let batch = unsent
+            do {
+                try await data.apply(batch, to: store.householdID)
+                finish(batch.count)
+            } catch {
+                guard error.isRefusal else { return postpone(error) }
+                guard await sendOneByOne(batch) else { return }
+            }
+            await persist()
+        }
+    }
+
+    /// Only a refusal is final. After anything else the queue waits for the next attempt.
+    private func postpone(_ error: RepositoryError) {
+        // Without a session the sign-in screen appears, and the queue waits for the same user.
+        if error != .notAuthenticated { isOffline = true }
+    }
+
+    /// The server refused something in the batch: everything else still has to arrive. False when
+    /// sending has to stop.
+    private func sendOneByOne(_ batch: [HouseholdChange]) async -> Bool {
+        do {
+            // Everything is refused to someone who no longer belongs to the household.
+            guard try await data.snapshot() != nil else {
+                await end()
+                return false
+            }
+        } catch {
+            postpone(error)
+            return false
+        }
+        var refusal: RepositoryError?
+        for change in batch {
+            do {
+                try await applyAlone(change)
+            } catch {
+                guard error.isRefusal else {
+                    postpone(error)
+                    await persist()
+                    return false
+                }
+                refusal = error
+            }
+            finish(1)
+        }
+        guard let refusal else { return true }
+        failure = refusal
+        let asked = revision
+        if let snapshot = try? await data.snapshot() { take(snapshot, askedAt: asked) }
+        return true
+    }
+
+    private func applyAlone(_ change: HouseholdChange) async throws(RepositoryError) {
+        do {
+            try await data.apply([change], to: store.householdID)
+        } catch {
+            guard error == .rejected else { throw error }
+            for simpler in change.withFewerLinks {
+                do {
+                    return try await data.apply([simpler], to: store.householdID)
+                } catch {
+                    guard error == .rejected else { throw error }
+                }
+            }
+            throw error
+        }
+    }
+
+    private func finish(_ count: Int) {
+        unsent.removeFirst(min(count, unsent.count))
+        isOffline = false
+    }
+
+    /// Shows the server's version, unless something was changed here since it was asked for.
+    private func take(_ snapshot: HouseholdSnapshot, askedAt revision: Int) {
+        guard revision == self.revision, unsent.isEmpty, !isClosed, store.snapshot == known else {
+            return
+        }
+        store.load(snapshot)
+        known = store.snapshot
+    }
+
+    private func persist() async {
+        guard !isClosed else { return }
+        await cache.save(CachedHousehold(snapshot: known, unsent: unsent), for: user)
+    }
+
+    // MARK: Family
+
+    var canInvite: Bool { myRole != .member }
+    var canManage: Bool { myRole == .owner }
+    private var myRole: HouseholdRole { HouseholdRole(title: store.me.role) }
+
+    func createInvite() async throws(RepositoryError) -> HouseholdInvite {
+        try await households.createInvite()
+    }
+
+    func setRole(_ role: HouseholdRole, of member: Member) async {
+        await manage { () throws(RepositoryError) in
+            try await households.setRole(role, of: UserID(member.id))
+        }
+    }
+
+    func remove(_ member: Member) async {
+        await manage { () throws(RepositoryError) in
+            try await households.removeMember(UserID(member.id))
+        }
+    }
+
+    func leave() async {
+        guard await sendPending() else {
+            failure = .offline
+            return
+        }
+        do {
+            try await households.leave()
+            await end()
+        } catch {
+            failure = error
+        }
+    }
+
+    /// Everything the member can see, also the expenses too old for the snapshot.
+    func completeSnapshot() async throws(RepositoryError) -> HouseholdSnapshot {
+        var snapshot = store.snapshot
+        let sent = await sendPending()
+        let all = try await data.allExpenses()
+        // What still waits here is not on the server yet.
+        let known = Set(all.map(\.id))
+        snapshot.expenses = all + (sent ? [] : snapshot.expenses.filter { !known.contains($0.id) })
+        return snapshot
+    }
+
+    private func manage(_ action: () async throws(RepositoryError) -> Void) async {
+        do {
+            try await action()
+            await refresh()
+        } catch {
+            failure = error
+        }
+    }
+}
+
+extension RepositoryError {
+    /// The server understood the change and will not take it, however often it is sent.
+    fileprivate var isRefusal: Bool { self == .rejected || self == .forbidden }
+}

@@ -48,9 +48,19 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         MonduoSupabaseURL: $(MONDUO_SUPABASE_URL)
         MonduoSupabasePublishableKey: $(MONDUO_SUPABASE_PUBLISHABLE_KEY)
-        # Lets Debug builds reach the local Supabase stack over plain HTTP on loopback only.
+        # Debug builds reach the local Supabase stack over plain HTTP. Release builds drop this key
+        # in the build phase below; a build setting would write text instead of a boolean.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+    postBuildScripts:
+      - name: Require HTTPS in release builds
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$SCRIPT_INPUT_FILE_0" || true
+          fi
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
     entitlements:
       path: App/Monduo.entitlements
       properties:

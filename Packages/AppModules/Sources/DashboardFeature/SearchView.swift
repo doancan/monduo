@@ -31,9 +31,15 @@
                                 }
                             }
                         }
-                        if query.isEmpty {
+                        if query.isEmpty && store.isFresh && store.belongings.isEmpty {
+                            ContentUnavailableView(
+                                "Evinizde arayın", systemImage: "magnifyingglass",
+                                description: Text(
+                                    "Eklediğiniz eşyalar, stoklar, liste ve harcamalar burada bulunur."
+                                ))
+                        } else if query.isEmpty {
                             Section("Önerilen") {
-                                ForEach(["HDMI kablo", "Garanti", "Pil", "Fatura"], id: \.self) {
+                                ForEach(store.searchSuggestions, id: \.self) {
                                     suggestion in
                                     Button {
                                         query = suggestion

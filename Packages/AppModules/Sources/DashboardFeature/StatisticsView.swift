@@ -11,29 +11,31 @@
         var body: some View {
             List {
                 Group {
-                    Section {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Geçen ayın aynı dönemine göre")
-                                .font(.subheadline)
+                    if let change = store.changeFromSamePeriod {
+                        Section {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Geçen ayın aynı dönemine göre")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                                Text(
+                                    change,
+                                    format: .percent.precision(.fractionLength(0)).sign(
+                                        strategy: .always())
+                                )
+                                .font(.largeTitle.weight(.bold))
+                                .monospacedDigit()
+                                .foregroundStyle(
+                                    change <= 0 ? Color.monduoIncome : Color.monduoWarning)
+                                Text(
+                                    "Geçen ayın aynı günlerinde \(store.lastMonthSamePeriodSpent.lira), bu ay \(store.spentThisMonth.lira). Geçen ayın tamamı \(store.lastMonthSpent.lira)."
+                                )
+                                .font(.footnote)
                                 .foregroundStyle(Color.monduoSecondaryText)
-                            let change = store.changeFromSamePeriod ?? 0
-                            Text(
-                                change,
-                                format: .percent.precision(.fractionLength(0)).sign(
-                                    strategy: .always())
-                            )
-                            .font(.largeTitle.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(change <= 0 ? Color.monduoIncome : Color.monduoWarning)
-                            Text(
-                                "Geçen ayın aynı günlerinde \(store.lastMonthSamePeriodSpent.lira), bu ay \(store.spentThisMonth.lira). Geçen ayın tamamı \(store.lastMonthSpent.lira)."
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(Color.monduoSecondaryText)
-                            .moneyPrivacy(store.hidesAmounts)
+                                .moneyPrivacy(store.hidesAmounts)
+                            }
+                            .padding(.vertical, 4)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.vertical, 4)
-                        .accessibilityElement(children: .combine)
                     }
 
                     Section("Son 6 ay") {

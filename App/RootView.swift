@@ -1,7 +1,7 @@
 import AuthFeature
+import DashboardFeature
 import DesignSystem
 import HouseholdFeature
-import ShoppingFeature
 import SwiftUI
 
 /// Shows the screen the root model selects. Each screen gets its own navigation stack.
@@ -29,6 +29,7 @@ struct RootView: View {
             .monduoScreen()
         case .signIn(let model):
             NavigationStack { SignInView(model: model) }
+                .task { await PaymentReminders.cancelAll() }
         case .householdFailed(let error):
             ContentUnavailableView {
                 Label {
@@ -53,16 +54,16 @@ struct RootView: View {
                 CreateHouseholdView(model: model)
                     .toolbar { AccountMenu(root: root) }
             }
-        case .shoppingList(let model):
-            NavigationStack {
-                ShoppingListView(model: model)
-                    .toolbar { AccountMenu(root: root) }
-            }
+            .task { await PaymentReminders.cancelAll() }
+        case .household(let session):
+            MainTabs(session: session) { AccountSection(root: root) }
+                // A different household starts with fresh tabs.
+                .id(ObjectIdentifier(session))
         }
     }
 }
 
-/// Privacy, sign-out and account deletion, reachable from every signed-in screen.
+/// Privacy, sign-out and account deletion before there is a household.
 private struct AccountMenu: ToolbarContent {
     let root: RootModel
     @State private var deletion: DeleteAccountModel?
@@ -70,19 +71,65 @@ private struct AccountMenu: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Link(destination: MonduoLinks.privacyPolicy) {
-                    Label("root.privacy", systemImage: "hand.raised")
-                }
-                Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {
-                    Task { await root.signOut() }
-                }
-                Divider()
-                Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
-                    deletion = root.makeDeleteAccountModel()
-                }
+                AccountLinks(root: root)
+                DeleteAccountButton(root: root, deletion: $deletion)
             } label: {
                 Label("root.account", systemImage: "person.crop.circle")
             }
+            .modifier(AccountDialogs(root: root, deletion: $deletion))
+        }
+    }
+}
+
+/// The same actions as rows of the family sheet.
+private struct AccountSection: View {
+    let root: RootModel
+    @State private var deletion: DeleteAccountModel?
+
+    var body: some View {
+        Section("root.account") {
+            AccountLinks(root: root)
+            // On one row, not on the section: a list applies a section's modifiers to every row,
+            // and several sheets sharing one binding dismiss each other.
+            DeleteAccountButton(root: root, deletion: $deletion)
+                .modifier(AccountDialogs(root: root, deletion: $deletion))
+        }
+    }
+}
+
+private struct AccountLinks: View {
+    let root: RootModel
+
+    var body: some View {
+        Link(destination: MonduoLinks.privacyPolicy) {
+            Label("root.privacy", systemImage: "hand.raised")
+        }
+        .monduoAction()
+        Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {
+            Task { await root.signOut() }
+        }
+        .monduoAction()
+    }
+}
+
+private struct DeleteAccountButton: View {
+    let root: RootModel
+    @Binding var deletion: DeleteAccountModel?
+
+    var body: some View {
+        Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
+            deletion = root.makeDeleteAccountModel()
+        }
+        .monduoAction(role: .destructive)
+    }
+}
+
+private struct AccountDialogs: ViewModifier {
+    let root: RootModel
+    @Binding var deletion: DeleteAccountModel?
+
+    func body(content: Content) -> some View {
+        content
             .sheet(
                 isPresented: Binding(
                     get: { deletion != nil }, set: { if !$0 { deletion = nil } })
@@ -99,7 +146,17 @@ private struct AccountMenu: ToolbarContent {
             } message: {
                 Text(root.signOutError?.userMessage ?? "")
             }
-        }
+            .alert(
+                Text("root.unsentChanges.title"),
+                isPresented: Bindable(root).asksToDiscardChanges
+            ) {
+                Button("root.unsentChanges.discard", role: .destructive) {
+                    Task { await root.signOut(discardingChanges: true) }
+                }
+                Button("root.unsentChanges.stay", role: .cancel) {}
+            } message: {
+                Text("root.unsentChanges.message")
+            }
     }
 }
 

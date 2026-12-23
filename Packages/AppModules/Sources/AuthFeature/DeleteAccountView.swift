@@ -19,6 +19,7 @@ public struct DeleteAccountView: View {
                     DeleteAccountFacts()
                     DeleteAccountErrorLabel(error: model.error)
                 }
+                .labelReservedIconWidth(32)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
             }

@@ -2,6 +2,22 @@
     import SwiftUI
 
     extension HouseholdStore {
+        /// A household as the server creates it: one member, the usual categories, nothing else.
+        static func justCreated() -> HouseholdStore {
+            let store = HouseholdStore(
+                householdName: "Yılmaz Ailesi",
+                members: [Member(name: "Elif", role: "Sahip", color: .indigo)])
+            store.categories = [
+                ("Market", "cart", "#298C6B"), ("Faturalar", "bolt", "#C7731F"),
+                ("Ulaşım", "car", "#2970BD"), ("Eğlence", "popcorn", "#8554BF"),
+                ("Sağlık", "cross.case", "#CC404D"), ("Ev", "sofa", "#80664D"),
+            ].map {
+                BudgetCategory(
+                    name: $0.0, symbol: $0.1, color: Color(hex: $0.2), spent: 0, limit: 0)
+            }
+            return store
+        }
+
         /// A made-up family for running the app without a backend, for previews and for tests.
         static func sample() -> HouseholdStore {
             let elif = Member(name: "Elif", role: "Sahip", color: .indigo)
@@ -11,6 +27,7 @@
                 name: "Deniz", role: "Çocuk", color: Color(red: 0.08, green: 0.45, blue: 0.47),
                 isAdult: false)
             let store = HouseholdStore(householdName: "Yılmaz Ailesi", members: [elif, can, deniz])
+            store.isSample = true
 
             let calendar = Calendar.current
             func days(_ value: Int) -> Date {
@@ -161,10 +178,10 @@
             store.installments = [
                 Installment(
                     title: "Buzdolabı", card: "Yapı Kredi", category: "Ev", monthly: 2_000,
-                    paidCount: 1, totalCount: 6),
+                    totalCount: 6),
                 Installment(
                     title: "Telefon", card: "Garanti BBVA", category: "Elektronik", monthly: 1_250,
-                    paidCount: 4, totalCount: 12),
+                    totalCount: 12, startedOn: months(-3)),
             ]
             store.subscriptions = [
                 Subscription(name: "İnternet", amount: 449, day: 25, symbol: "wifi"),
@@ -195,7 +212,6 @@
                     symbol: "checkmark.shield"),
             ]
 
-            store.isSample = true
             store.cashOnHand = 24_000
             store.monthlyBudget = 25_000
             store.lastMonthSpent = 21_340

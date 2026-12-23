@@ -43,9 +43,9 @@ tarafından zorlanır ([ADR-0001](../decisions/0001-native-ios-with-modular-spm-
 | `DesignSystem` | Ortak UI: hata mesajları (`userMessage`), `textInput(_:)`, ortak metinler (`Bundle.designSystem`), ortak bileşenler (`IconBadge`, `UndoToast`, `contentSwitcherStyle()`), marka paleti (`Color.monduo…`), ekran zemini (`monduoScreen()`), logo (`MonduoLogo`) | `Core` | Feature'lar, adapter'lar |
 | `SupabaseBackend` | Core portlarının Supabase uygulaması (`SupabaseServices`), hata/satır eşleme | `Core`, `supabase-swift` | SwiftUI, feature'lar |
 | `AuthFeature` | Giriş: `SignInModel` + `SignInView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
-| `HouseholdFeature` | Ev oluşturma: `CreateHouseholdModel` + `CreateHouseholdView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
-| `ShoppingFeature` | Ortak liste: `ShoppingListModel` + `ShoppingListView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
-| `DashboardFeature` | Sekmeler (`MainTabs`) ve onaylı tasarımın ekranları; bellekteki `HouseholdStore` ve örnek veri (TD-004) | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
+| `HouseholdFeature` | Ev oluşturma ve davet koduyla katılma | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
+| `ShoppingFeature` | Eski ortak liste ekranı; kullanılmıyor (TD-006) | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
+| `DashboardFeature` | Sekmeler (`MainTabs`) ve ekranları, `HouseholdStore`, eşitleme (`HouseholdSession`), hatırlatmalar, dışa aktarma; Debug için örnek veri | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
 | `TestSupport` | Test yardımcıları (`LocalizationAudit`); yalnızca test hedeflerine bağlanır | — | Uygulama hedefi |
 | App (`App/`) | Composition root (`AppLaunch`, `AppServices`), kök akış (`RootModel`, `RootView`), yapılandırma (`AppConfiguration`) | Tüm modüller | — |
 
@@ -58,7 +58,7 @@ gerçek implementasyonu `AppServices` enjekte eder.
 ### Açılış ve kök akış
 
 `RootModel` ekranı seçer: oturum yoksa giriş; oturum var ama ev yoksa ev oluşturma; ev varsa
-alışveriş listesi. Oturum değişiklikleri (`AuthService.sessionUpdates()`) uygulama ömrü boyunca
+sekmeler. Son bilinen ev cihazdan hemen açılır, sunucunun cevabı sonra gelir. Oturum değişiklikleri (`AuthService.sessionUpdates()`) uygulama ömrü boyunca
 dinlenir. Sunucu oturumu iptal ederse kullanıcı girişe döner. Sunucu ayarı olmayan Debug derlemesi
 bunun yerine `MainTabs` ekranlarını örnek veriyle açar.
 
@@ -81,15 +81,21 @@ sequenceDiagram
   M-->>U: RootModel.didSignIn
 ```
 
-### Alışveriş listesine ekleme (idempotent)
+### Ev verisini eşitleme
 
-1. `ShoppingListModel.addItem()` adı `ShoppingItemName` ile doğrular ve cihazda UUID'li bir
-   `ShoppingItemDraft` üretir.
-2. `SupabaseShoppingListRepository.add` önce oturumu doğrular (gerekirse token yeniler), sonra
-   `INSERT … ON CONFLICT (id) DO NOTHING` gönderir. RLS üyeliği, kolon GRANT'ı ise yazılabilir
-   alanları sınırlar.
-3. İstek başarısız olursa model taslağı saklar. Tekrar denemede aynı UUID gönderilir, böylece
-   sunucuda kopya oluşmaz.
+```mermaid
+flowchart LR
+  view[Ekranlar] -->|değiştirir| store[HouseholdStore]
+  store -->|izlenir| session[HouseholdSession]
+  session -->|fark| queue[(Cihazdaki kuyruk)]
+  queue -->|sırayla, idempotent| api[HouseholdDataRepository]
+  api --> db[(Postgres · RLS)]
+  db -->|household_snapshot| session
+  session -->|yükler| store
+```
+
+Ekranlar yalnızca `HouseholdStore`'u değiştirir. Farkı bulma, kuyruk, tekrar deneme, ret ve çakışma
+kuralları [ADR-0010](../decisions/0010-household-snapshot-and-change-queue.md)'dadır.
 
 ## Kalıcı veri
 
@@ -99,16 +105,23 @@ sequenceDiagram
   |---|---|---|
   | `households` | Ev (tenant) adı | Üyeler okur; oluşturma yalnızca `create_household()` RPC'siyle |
   | `household_members` | Kullanıcı–ev üyeliği ve rol (`owner`/`admin`/`member`) | Aynı evin üyeleri okur |
-  | `shopping_items` | Ortak liste öğesi: ad, reyon (`category`), not, sepet durumu (`in_cart_at`). `created_by` ve `in_cart_by` sunucuda atanır | Üyeler okur, ekler, günceller ve siler. INSERT GRANT'ı `id, household_id, name, category, note`; UPDATE GRANT'ı `category, note, in_cart_at` |
+  | `household_invites` | Davet kodunun özeti (hash), 72 saat, tek kullanım | Doğrudan erişim yok; `create_invite()` ve `accept_invite()` |
+  | `shopping_items` | Liste öğesi: ad, miktar, reyon, sepet durumu, bağlı stok ürünü | Üyeler okur ve yazar |
+  | `stock_items`, `stock_movements` | Stok ürünü ve miktar hareketleri | Üyeler; miktar yalnızca hareketle değişir |
+  | `belongings` | Eşya, yeri, satın alma ve garanti bilgisi | Üyeler |
+  | `budget_settings`, `budget_categories`, `subscriptions`, `card_statements`, `savings_goals`, `incomes` | Bütçe ayarları ve düzenli kayıtlar | Üyeler |
+  | `expenses`, `installment_plans` | Gider ve taksit planı; `owner_id` sunucuda atanır | Ortak kayıtlar üyelere, `personal` kayıtlar yalnızca sahibine |
 
-  `in_cart_by` değerini `private.set_in_cart_by()` trigger'ı `auth.uid()`'den yazar. iOS istemcisi reyon,
-  not, sepet ve silmeyi henüz kullanmıyor ([plan](../plans/2026-11-20-app-shell-and-shopping.md)).
+  RPC'ler: `household_snapshot()`, `create_household()`, `create_invite()`, `accept_invite()`,
+  `leave_household()`, `remove_member()`, `set_member_role()`. Hesap silme `delete-account` Edge
+  Function'ıyla yapılır.
 
   İndeksler: `household_members(user_id)` (RLS yardımcısı ve "hangi evdeyim" sorgusu),
   `shopping_items(household_id, created_at desc, id desc)` (sayfalı liste). İndeksler her biri ayrı
   migration'da `CREATE INDEX CONCURRENTLY` ile oluşturulur.
-- **Cihaz:** Yalnızca oturum, Keychain'de (supabase-swift `KeychainLocalStorage`). Yerel veritabanı
-  ve outbox FR-044 diliminde gelecek ([ADR-0005](../decisions/0005-offline-first-sync-with-outbox.md)).
+- **Cihaz:** Oturum Keychain'de (supabase-swift `KeychainLocalStorage`). Son ev görüntüsü ve bekleyen
+  değişiklikler `household.json`'da: kilitliyken şifreli, yedek dışı, çıkışta silinir. Ödeme
+  hatırlatmaları iOS'un yerel bildirimleridir.
 
 ## Kişisel veri envanteri
 
@@ -116,7 +129,10 @@ sequenceDiagram
 |---|---|---|---|
 | E-posta adresi | `auth.users` | Giriş | Hesap silmeyle (FR-007) |
 | Kullanıcı kimliği (UUID) | `auth.users`, üyelik, `created_by` ve `in_cart_by` | Yetkilendirme, sepete alan üyeyi kaydetme | Hesap silmede üyelik silinir, `created_by` ve `in_cart_by` null olur |
-| Ev adı, liste öğeleri ve notları | `households`, `shopping_items` | Uygulama işlevi | Ev silinince cascade |
+| Üyenin adı (isteğe bağlı) | `household_members.display_name` | Kaydı kimin eklediğini gösterme | Üyelikle |
+| Apple kimliği | `auth.identities` | Apple ile giriş | Hesap silmeyle; Apple tarafındaki izin de iptal edilir |
+| Ev adı, liste, stok ve eşyalar | `households`, `shopping_items`, `stock_*`, `belongings` | Uygulama işlevi | Ev silinince cascade |
+| Finans kayıtları | `expenses`, `installment_plans`, `subscriptions`, `card_statements`, `savings_goals`, `incomes`, `budget_*` | Bütçe ve hesaplaşma | Kişisel olanlar hesap silme veya ayrılmayla; ortaklar ev silinince |
 
 `App/PrivacyInfo.xcprivacy` bu tabloyla birlikte güncellenir. Loglarda PII yoktur: sunucu mesajları
 `privacy: .private` ile loglanır.

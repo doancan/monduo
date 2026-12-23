@@ -34,7 +34,7 @@
                         ScrollView(.horizontal) {
                             HStack(spacing: 8) {
                                 FilterChip(title: "Tümü", isOn: scope == nil) { scope = nil }
-                                ForEach(Visibility.allCases, id: \.self) { visibility in
+                                ForEach(store.visibilities, id: \.self) { visibility in
                                     FilterChip(
                                         title: visibility.rawValue, symbol: visibility.symbol,
                                         isOn: scope == visibility
@@ -74,9 +74,10 @@
                             ForEach(expenses) { expense in
                                 ExpenseRow(expense: expense)
                                     .swipeActions {
-                                        if expense.paidBy == store.me,
-                                            expense.visibility != .personal
-                                        {
+                                        Button("Sil", systemImage: "trash", role: .destructive) {
+                                            withAnimation { store.delete(expense) }
+                                        }
+                                        if store.canMakePersonal(expense) {
                                             Button("Kişisel yap", systemImage: "lock") {
                                                 withAnimation { store.makePersonal(expense) }
                                             }

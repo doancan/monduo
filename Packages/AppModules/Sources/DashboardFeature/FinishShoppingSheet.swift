@@ -40,7 +40,8 @@
                                         Text(entry.name)
                                         Text(
                                             entry.linkedStockID == nil
-                                                ? "Stokta takip edilmiyor" : "Stok +1"
+                                                ? "Stokta takip edilmiyor"
+                                                : "Stok +\(entry.boughtCount)"
                                         )
                                         .font(.subheadline)
                                         .foregroundStyle(Color.monduoSecondaryText)

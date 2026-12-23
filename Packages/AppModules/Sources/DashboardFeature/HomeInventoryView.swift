@@ -14,6 +14,8 @@
         @State private var mode = Mode.stock
         @State private var path: [Belonging] = []
         @State private var query = ""
+        @State private var isAddPresented = false
+        @State private var editing: StockItem?
 
         var body: some View {
             NavigationStack(path: $path) {
@@ -28,6 +30,21 @@
                             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                         }
 
+                        if query.isEmpty,
+                            mode == .stock ? !store.stock.isEmpty : !store.belongings.isEmpty
+                        {
+                            Section {
+                                Button {
+                                    isAddPresented = true
+                                } label: {
+                                    Label(
+                                        mode == .stock ? "Stok ürünü ekle" : "Eşya ekle",
+                                        systemImage: "plus.circle.fill")
+                                }
+                                .monduoAction()
+                            }
+                        }
+
                         switch mode {
                         case .stock: stockSections
                         case .belongings: belongingSections
@@ -38,7 +55,16 @@
                 .monduoScreen()
                 .listSectionSpacing(.compact)
                 .navigationTitle("Ev")
-                .toolbar { QuickAddToolbarItem(store: store) }
+                .toolbar {
+                    QuickAddToolbarItem(store: store)
+                }
+                .sheet(isPresented: $isAddPresented) {
+                    switch mode {
+                    case .stock: StockEditor(item: nil)
+                    case .belongings: BelongingEditor(item: nil)
+                    }
+                }
+                .sheet(item: $editing) { StockEditor(item: $0) }
                 .searchable(
                     text: $query, prompt: mode == .stock ? "Stokta ara" : "Eşya ya da konum ara"
                 )
@@ -56,10 +82,20 @@
             let places = Array(Set(items.map(\.place))).sorted {
                 $0.localizedStandardCompare($1) == .orderedAscending
             }
+            if store.stock.isEmpty {
+                EmptyHomeSection(
+                    title: "Henüz stok yok", symbol: "shippingbox",
+                    message:
+                        "Evde bitmesini istemediğiniz ürünleri ekleyin; azalınca Bugün ekranında görünür.",
+                    action: "Stok ürünü ekle"
+                ) { isAddPresented = true }
+            } else if items.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
             ForEach(places, id: \.self) { place in
-                Section(place) {
+                Section(place.isEmpty ? "Yeri belirtilmemiş" : place) {
                     ForEach(items.filter { $0.place == place }) { item in
-                        StockRow(item: item)
+                        StockRow(item: item) { editing = item }
                     }
                 }
             }
@@ -72,6 +108,15 @@
             }
             let rooms = Array(Set(items.map(\.room))).sorted {
                 $0.localizedStandardCompare($1) == .orderedAscending
+            }
+            if store.belongings.isEmpty {
+                EmptyHomeSection(
+                    title: "Henüz eşya yok", symbol: "key",
+                    message: "Nereye koyduğunuzu unuttuğunuz eşyaları ve garantilerini kaydedin.",
+                    action: "Eşya ekle"
+                ) { isAddPresented = true }
+            } else if items.isEmpty {
+                ContentUnavailableView.search(text: query)
             }
             ForEach(rooms, id: \.self) { room in
                 Section(room) {
@@ -98,10 +143,33 @@
         }
     }
 
+    /// What an empty list is for, and the way to fill it.
+    private struct EmptyHomeSection: View {
+        let title: String
+        let symbol: String
+        let message: String
+        let action: String
+        let add: () -> Void
+
+        var body: some View {
+            ContentUnavailableView {
+                Label(title, systemImage: symbol)
+            } description: {
+                Text(message)
+            } actions: {
+                Button(action: add) {
+                    Text(action).prominentButtonLabel()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
     private struct StockRow: View {
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         let item: StockItem
+        let edit: () -> Void
 
         private var quantity: Binding<Int> {
             Binding(
@@ -136,6 +204,10 @@
                         .foregroundStyle(Color.monduoSecondaryText)
                     }
                 }
+                .contentShape(.rect)
+                .onTapGesture(perform: edit)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Düzenler")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 Stepper(value: quantity, in: 0...999) {
                     Text("\(item.name) miktarı")

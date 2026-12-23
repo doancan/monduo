@@ -1,26 +1,33 @@
 import SwiftUI
 
 struct Member: Identifiable, Hashable {
-    let id = UUID()
-    let name: String
-    let role: String
+    var id = UUID()
+    var name: String
+    var role: String
     let color: Color
     var isAdult = true
+    /// Position in the order of joining.
+    var order = 0
     var initial: String { String(name.prefix(1)) }
+
+    /// Stands in for somebody who has left; the shared records stay.
+    static let former = Member(name: "Eski üye", role: "", color: .gray, isAdult: false)
 }
 
 struct ShoppingEntry: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var quantity: String
     var category: String
     var addedBy: Member
     var isInCart = false
     var linkedStockID: StockItem.ID?
+    var inCartAt: Date?
+    var createdAt: Date = .now
 }
 
 struct StockItem: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var quantity: Int
     var unit: String
@@ -31,12 +38,12 @@ struct StockItem: Identifiable, Hashable {
 }
 
 struct Belonging: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var symbol: String
     var room: String
     var path: [String]
-    var purchased: Date
+    var purchased: Date?
     var price: Decimal
     var store: String
     var warrantyEnds: Date?
@@ -68,19 +75,24 @@ enum Visibility: String, CaseIterable, Hashable {
 }
 
 struct Expense: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var title: String
     var category: String
     var amount: Decimal
     var date: Date
     var paidBy: Member
     var visibility: Visibility = .household
+    /// The instalment plan this first share belongs to.
+    var planID: Installment.ID?
+    /// Who recorded it, when known. Only they can make it personal.
+    var ownerID: Member.ID?
+    var createdAt: Date = .now
     var isPersonal: Bool { visibility == .personal }
 }
 
 /// A member's salary or other regular income and the day it arrives.
 struct IncomeSource: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var member: Member
     var title: String
     var amount: Decimal
@@ -90,7 +102,7 @@ struct IncomeSource: Identifiable, Hashable {
 /// "How much can we spend per day until the next income?", with every deduction visible.
 struct SafeToSpend {
     struct Line: Identifiable {
-        let id = UUID()
+        var id = UUID()
         let title: String
         let amount: Decimal
     }
@@ -107,7 +119,7 @@ struct SafeToSpend {
 }
 
 enum SplitRule: String, CaseIterable, Hashable {
-    case equal = "Eşit (%50/%50)"
+    case equal = "Eşit"
     case byIncome = "Gelire orantılı"
 }
 
@@ -128,7 +140,7 @@ enum BudgetMethod: String, CaseIterable, Hashable {
 }
 
 struct BudgetCategory: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var symbol: String
     var color: Color = .accentColor
@@ -141,14 +153,31 @@ struct BudgetCategory: Identifiable, Hashable {
 
 /// A card purchase split into monthly instalments; only this month's share counts in the budget.
 struct Installment: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var title: String
     var card: String
     var category: String
     var monthly: Decimal
-    var paidCount: Int
     var totalCount: Int
+    var startedOn: Date = .now
+    var visibility: Visibility = .household
+    var paidBy: Member?
+    var ownerID: Member.ID?
+
+    /// Calendar months since the purchase; 0 in the month of the first share.
+    func monthsSinceStart(asOf date: Date = .now) -> Int {
+        Self.monthIndex(date) - Self.monthIndex(startedOn)
+    }
+    /// Shares due up to and including this month.
+    var paidCount: Int { min(totalCount, max(0, monthsSinceStart()) + 1) }
+    var isActive: Bool { monthsSinceStart() < totalCount }
     var remaining: Decimal { monthly * Decimal(totalCount - paidCount) }
+
+    /// Months on one running count, so that they can be subtracted.
+    static func monthIndex(_ date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.year, .month], from: date)
+        return (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+    }
 
     /// Equal shares in whole kuruş; the first one carries the remainder (AC-4).
     static func shares(of total: Decimal, count: Int) -> [Decimal] {
@@ -161,13 +190,24 @@ struct Installment: Identifiable, Hashable {
 }
 
 struct Subscription: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var amount: Decimal
     var day: Int
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
-    var nextRenewal: Date { HouseholdStore.nextOccurrence(of: day) }
+    var lastPaid: Date?
+    var nextRenewal: Date { nextRenewal(on: .now) }
+
+    /// The next payment day, today included; the one after it when this one has already been paid.
+    func nextRenewal(on today: Date) -> Date {
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) ?? today
+        let next = HouseholdStore.nextOccurrence(of: day, after: yesterday)
+        guard let lastPaid, next.timeIntervalSince(lastPaid) < 60 * 60 * 24 * 20 else {
+            return next
+        }
+        return HouseholdStore.nextOccurrence(of: day, after: next)
+    }
     var monthsActive: Int {
         max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
     }
@@ -208,7 +248,7 @@ struct ServiceTemplate: Identifiable, Hashable {
 }
 
 struct CardStatement: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var bank: String
     var amount: Decimal
     var due: Date
@@ -216,13 +256,15 @@ struct CardStatement: Identifiable, Hashable {
 
 /// A shared savings goal; the monthly amount is derived from the target date.
 struct SavingsGoal: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var name: String
     var symbol: String
     var saved: Decimal
     var target: Decimal
     var deadline: Date
-    var ratio: Double { NSDecimalNumber(decimal: saved / target).doubleValue }
+    var ratio: Double {
+        target > 0 ? NSDecimalNumber(decimal: saved / target).doubleValue : 0
+    }
     var monthlyNeeded: Decimal {
         // Round partial months up so the monthly amount is never understated.
         let days = Calendar.current.dateComponents([.day], from: .now, to: deadline).day ?? 30
@@ -232,7 +274,7 @@ struct SavingsGoal: Identifiable, Hashable {
 }
 
 struct UpcomingPayment: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var title: String
     var amount: Decimal
     var due: Date
@@ -240,7 +282,7 @@ struct UpcomingPayment: Identifiable, Hashable {
 }
 
 struct Reminder: Identifiable, Hashable {
-    let id = UUID()
+    var id = UUID()
     var title: String
     var detail: String
     var due: Date

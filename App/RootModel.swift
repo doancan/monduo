@@ -1,8 +1,8 @@
 import AuthFeature
 import Core
+import DashboardFeature
 import HouseholdFeature
 import Observation
-import ShoppingFeature
 
 /// Decides which top-level screen is shown: sign-in, household setup, or the household itself.
 /// Owns the feature models it creates, so each keeps its state while its screen is visible.
@@ -14,7 +14,7 @@ final class RootModel {
         case loadingHousehold
         case householdFailed(RepositoryError)
         case createHousehold(CreateHouseholdModel)
-        case shoppingList(ShoppingListModel)
+        case household(HouseholdSession)
 
         static func == (lhs: Screen, rhs: Screen) -> Bool {
             switch (lhs, rhs) {
@@ -22,7 +22,7 @@ final class RootModel {
             case (.signIn(let a), .signIn(let b)): a === b
             case (.householdFailed(let a), .householdFailed(let b)): a == b
             case (.createHousehold(let a), .createHousehold(let b)): a === b
-            case (.shoppingList(let a), .shoppingList(let b)): a === b
+            case (.household(let a), .household(let b)): a === b
             default: false
             }
         }
@@ -35,13 +35,15 @@ final class RootModel {
             if case .createHousehold = self { true } else { false }
         }
 
-        var shoppingListHousehold: Household? {
-            if case .shoppingList(let model) = self { model.household } else { nil }
+        var session: HouseholdSession? {
+            if case .household(let session) = self { session } else { nil }
         }
     }
 
     private(set) var screen = Screen.launching
     private(set) var signOutError: AuthError?
+    /// Signing out now would lose changes that have not reached the server.
+    var asksToDiscardChanges = false
 
     private let services: AppServices
     private var currentUser: UserID?
@@ -77,30 +79,42 @@ final class RootModel {
         await loadHousehold()
     }
 
-    func didCreateHousehold(_ household: Household) {
-        screen = .shoppingList(
-            ShoppingListModel(household: household, repository: services.shoppingList))
-    }
-
     func retryHousehold() async {
         await loadHousehold()
     }
 
-    func signOut() async {
+    func signOut(discardingChanges: Bool = false) async {
+        let session = screen.session
+        if let session {
+            // What is still waiting belongs to this account and goes out before it is left.
+            guard await session.sendPending() || discardingChanges else {
+                asksToDiscardChanges = true
+                return
+            }
+            await session.close()
+        }
         do {
             try await services.auth.signOut()
-            signOutError = nil
-            currentUser = nil
-            showSignIn()
         } catch {
-            signOutError = error
+            // Without a connection the phone is signed out all the same.
+            guard await services.auth.currentUser() == nil else {
+                session?.reopen()
+                signOutError = error
+                return
+            }
         }
+        await services.cache.clear()
+        signOutError = nil
+        currentUser = nil
+        showSignIn()
     }
 
     func makeDeleteAccountModel() -> DeleteAccountModel {
         DeleteAccountModel(auth: services.auth) { [weak self] in
-            self?.currentUser = nil
-            self?.showSignIn()
+            guard let self else { return }
+            currentUser = nil
+            showSignIn()
+            Task { await self.services.cache.clear() }
         }
     }
 
@@ -108,15 +122,21 @@ final class RootModel {
         signOutError = nil
     }
 
+    /// Opens the household from the device when it is known there, and asks the server otherwise.
     private func loadHousehold() async {
+        guard let user = currentUser else { return showSignIn() }
+        if let cached = await services.cache.load(for: user) {
+            show(cached, for: user)
+            return
+        }
         screen = .loadingHousehold
         do {
-            if let household = try await services.households.currentHousehold() {
-                didCreateHousehold(household)
+            if let snapshot = try await services.householdData.snapshot() {
+                show(CachedHousehold(snapshot: snapshot, unsent: []), for: user)
             } else {
                 screen = .createHousehold(
-                    CreateHouseholdModel(repository: services.households) { [weak self] in
-                        self?.didCreateHousehold($0)
+                    CreateHouseholdModel(repository: services.households) { [weak self] _ in
+                        Task { await self?.loadHousehold() }
                     })
             }
         } catch .notAuthenticated {
@@ -127,7 +147,19 @@ final class RootModel {
         }
     }
 
+    private func show(_ household: CachedHousehold, for user: UserID) {
+        screen = .household(
+            HouseholdSession(
+                user: user, household: household, data: services.householdData,
+                households: services.households, cache: services.cache
+            ) { [weak self] in
+                Task { await self?.loadHousehold() }
+            })
+    }
+
     private func showSignIn() {
+        // The next user must not send or receive anything through the old session.
+        if let session = screen.session { Task { await session.close() } }
         screen = .signIn(
             SignInModel(auth: services.auth) { [weak self] user in
                 Task { await self?.didSignIn(user) }

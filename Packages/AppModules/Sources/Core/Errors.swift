@@ -26,6 +26,9 @@ public enum RepositoryError: Error, Equatable, Sendable {
     case forbidden
     /// MVP rule: a user belongs to at most one household.
     case alreadyInHousehold
+    /// The only owner of a shared household has to hand it over first.
+    case lastOwner
+    case tooManyAttempts
     /// The server rejected the input (a constraint the client did not catch).
     case rejected
     case unexpected
