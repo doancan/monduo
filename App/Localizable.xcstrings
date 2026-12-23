@@ -8784,6 +8784,40 @@
           }
         }
       }
+    },
+    "Monduo'yu yeniden açın": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reopen Monduo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo'yu yeniden açın"
+          }
+        }
+      }
+    },
+    "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new language applies once you close Monduo and open it again. Swipe up from the bottom of the screen and hold, swipe Monduo up to close it, then open it again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

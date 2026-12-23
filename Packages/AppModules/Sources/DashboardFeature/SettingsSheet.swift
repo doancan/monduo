@@ -113,6 +113,7 @@
         @AppStorage(StartTab.settingKey) private var startTab = StartTab.today
         @State private var language = AppLanguage.saved(domain: Bundle.main.bundleIdentifier)
         @State private var isRestartNeeded = false
+        @State private var explainsRestart = false
 
         var body: some View {
             Section {
@@ -136,6 +137,14 @@
                 .onChange(of: language) {
                     language.save()
                     isRestartNeeded = true
+                    explainsRestart = true
+                }
+                .alert("Monduo'yu yeniden açın", isPresented: $explainsRestart) {
+                    Button("Tamam") {}
+                } message: {
+                    Text(
+                        "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın."
+                    )
                 }
             } header: {
                 Text("Genel")
