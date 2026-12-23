@@ -89,10 +89,67 @@ extension ShoppingEntry {
 }
 
 extension HouseholdStore {
-    /// Adds what was typed, e.g. "2 litre süt": the amount is split off and the aisle guessed.
-    func addToList(line: String) {
-        let (quantity, name) = Self.split(line)
-        addToList(name: name, quantity: quantity, category: Aisle.guess(name).title)
+    /// Adds what was typed, e.g. "2 litre süt, ekmek": every item gets its amount split off and its
+    /// aisle guessed. Returns what to tell the member, or nil when nothing was typed.
+    @discardableResult
+    func addToList(line: String) -> String? {
+        var typed: [String] = []
+        var changed: [String] = []
+        for item in Self.items(in: line) {
+            let (quantity, name) = Self.split(item)
+            let before = shopping
+            addToList(name: name, quantity: quantity, category: Aisle.guess(name).title)
+            typed.append(name)
+            if shopping != before { changed.append(name) }
+        }
+        return Self.confirmation(typed: typed.uniqued(), changed: changed.uniqued())
+    }
+
+    private static func confirmation(typed: [String], changed: [String]) -> String? {
+        switch (typed.count, changed.count) {
+        case (0, _): nil
+        case (1, 0): String(localized: "\(typed[0]) zaten listede")
+        case (_, 0): String(localized: "Ürünler zaten listede")
+        case (_, 1): String(localized: "\(changed[0]) eklendi")
+        default: String(localized: "\(changed.count) ürün eklendi")
+        }
+    }
+
+    /// Items are separated by line breaks and commas, except for the comma inside "1,5".
+    private static func items(in line: String) -> [String] {
+        let characters = Array(line)
+        var items = [""]
+        for (index, character) in characters.enumerated() {
+            let isDecimalComma =
+                index > 0 && index + 1 < characters.count
+                && characters[index - 1].isNumber && characters[index + 1].isNumber
+            if character.isNewline || (character == "," && !isDecimalComma) {
+                items.append("")
+            } else {
+                items[items.count - 1].append(character)
+            }
+        }
+        return items.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// The sum when both amounts are in the same unit, otherwise the one typed last.
+    static func combined(_ quantity: String, adding added: String) -> String {
+        guard !added.isEmpty else { return quantity }
+        guard let old = amount(in: quantity), let new = amount(in: added),
+            old.unit.searchKey == new.unit.searchKey
+        else { return added }
+        var sum = "\(old.value + new.value)"
+        if !(quantity + added).contains(".") { sum = sum.replacing(".", with: ",") }
+        return old.unit.isEmpty ? sum : "\(sum) \(old.unit)"
+    }
+
+    /// "1,5 litre" → 1.5 and "litre". Three digits after the separator are not read as a fraction,
+    /// because "1.000 g" is a thousand in Turkish.
+    private static func amount(in quantity: String) -> (value: Decimal, unit: String)? {
+        guard let match = quantity.wholeMatch(of: /(\d{1,6}(?:[.,]\d{1,2})?)(?:\s+(\D+))?/),
+            let value = Decimal(string: String(match.1).replacing(",", with: "."))
+        else { return nil }
+        return (value, match.2.map(String.init) ?? "")
     }
 
     private static let units: Set<String> = [
