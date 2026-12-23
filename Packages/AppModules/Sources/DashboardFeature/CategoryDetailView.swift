@@ -33,7 +33,7 @@
                     Section("Bu ay") { CategoryRow(category: category) }
                     if months.contains(where: { $0.amount != 0 }) {
                         Section {
-                            chart(months, color: category.color.legibleInDarkMode)
+                            chart(months, color: category.tint)
                         } header: {
                             Text("Son 6 ay")
                         } footer: {

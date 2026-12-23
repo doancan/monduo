@@ -91,7 +91,7 @@
 
                     Section {
                         NavigationLink("Kategoriler ve limitler") { CategoriesView() }
-                        ChipRow(items: store.quickAmounts) { amount in
+                        ChipRow(items: store.quickAmounts, fillsWidth: false) { amount in
                             Text(amount.formatted(.wholeLira))
                                 .font(.subheadline)
                                 .monospacedDigit()

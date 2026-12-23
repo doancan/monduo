@@ -64,7 +64,6 @@
                 Text(value)
                     .monospacedDigit()
                     .wholeAmount()
-                    .foregroundStyle(Color.monduoSecondaryText)
                     .moneyPrivacy(store.hidesAmounts)
             }
             .accessibilityElement(children: .combine)

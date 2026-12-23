@@ -49,12 +49,16 @@
     /// Short choices side by side, or two to a line when they do not all fit.
     struct ChipRow<Item: Hashable, Chip: View>: View {
         let items: [Item]
+        /// Spread over the whole row, or kept together at its start.
+        var fillsWidth = true
         @ViewBuilder let chip: (Item) -> Chip
 
         var body: some View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(items, id: \.self) { chip($0).fixedSize().frame(maxWidth: .infinity) }
+                    ForEach(items, id: \.self) {
+                        chip($0).fixedSize().frame(maxWidth: fillsWidth ? .infinity : nil)
+                    }
                 }
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),

@@ -212,7 +212,7 @@
                             }
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
-                            .tint(isOn ? item.color.legibleInDarkMode : .secondary)
+                            .tint(isOn ? item.tint : .secondary)
                             .accessibilityAddTraits(isOn ? .isSelected : [])
                         }
                     }

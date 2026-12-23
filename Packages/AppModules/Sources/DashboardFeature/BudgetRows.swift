@@ -3,6 +3,11 @@
     import DesignSystem
     import SwiftUI
 
+    extension BudgetCategory {
+        /// The colour to draw the category with; `color` is the one that was chosen and is saved.
+        var tint: Color { color.legibleInDarkMode }
+    }
+
     struct CategoryRow: View {
         @Environment(HouseholdStore.self) private var store
         let category: BudgetCategory
@@ -14,7 +19,7 @@
                         Text(category.name.localizedIfBuiltIn)
                     } icon: {
                         Image(systemName: category.symbol)
-                            .foregroundStyle(category.color.legibleInDarkMode)
+                            .foregroundStyle(category.tint)
                     }
                     // The list's own label style hides its real width from the row.
                     .labelStyle(.titleAndIcon)
@@ -34,7 +39,7 @@
                 }
                 // Without a limit there is nothing to measure against.
                 if category.limit > 0 {
-                    BudgetMeter(ratio: category.ratio, tint: category.color.legibleInDarkMode)
+                    BudgetMeter(ratio: category.ratio, tint: category.tint)
                 }
                 if category.ratio > 1 {
                     Label(
