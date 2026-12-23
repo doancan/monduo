@@ -2432,23 +2432,6 @@
         }
       }
     },
-    "Bugün harcanabilecek para. Bankanıza bağlanılmaz; bakiye değiştikçe buradan güncelleyin.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The money you can spend today. Your bank is not connected; update the balance here when it changes."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün harcanabilecek para. Bankanıza bağlanılmaz; bakiye değiştikçe buradan güncelleyin."
-          }
-        }
-      }
-    },
     "Bugüne kadar": {
       "extractionState": "manual",
       "localizations": {
@@ -4383,23 +4366,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hesaplardaki para"
-          }
-        }
-      }
-    },
-    "Hesaplardaki parayı da girerseniz yaklaşan ödemeler düşülür.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also enter the money in your accounts to have upcoming payments taken off."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesaplardaki parayı da girerseniz yaklaşan ödemeler düşülür."
           }
         }
       }
@@ -8815,6 +8781,584 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın."
+          }
+        }
+      }
+    },
+    "Finans": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finance"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finans"
+          }
+        }
+      }
+    },
+    "Banka hesabı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banka hesabı"
+          }
+        }
+      }
+    },
+    "Nakit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakit"
+          }
+        }
+      }
+    },
+    "Birikim hesabı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birikim hesabı"
+          }
+        }
+      }
+    },
+    "Hesap ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap ekle"
+          }
+        }
+      }
+    },
+    "Hesaplar arası transfer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer between accounts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar arası transfer"
+          }
+        }
+      }
+    },
+    "Hesaplar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar"
+          }
+        }
+      }
+    },
+    "Hesabınızdaki parayı girin; harcadıkça bakiye kendiliğinden düşer. Bankanıza bağlanılmaz, IBAN istenmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the money in your account; the balance goes down as you spend. No bank connection, no IBAN."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınızdaki parayı girin; harcadıkça bakiye kendiliğinden düşer. Bankanıza bağlanılmaz, IBAN istenmez."
+          }
+        }
+      }
+    },
+    "Yalnızca siz görürsünüz": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only you can see it"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca siz görürsünüz"
+          }
+        }
+      }
+    },
+    "Bakiyeyi düzelt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct balance"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakiyeyi düzelt"
+          }
+        }
+      }
+    },
+    "Transfer yap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a transfer"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer yap"
+          }
+        }
+      }
+    },
+    "Bakiye girildiğinden beri hareket yok.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing has moved since the balance was entered."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakiye girildiğinden beri hareket yok."
+          }
+        }
+      }
+    },
+    "Bakiye %@ tarihinde girildi. Daha eski tarihli harcamalar onu değiştirmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The balance was entered on %@. Spending dated before that does not change it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakiye %@ tarihinde girildi. Daha eski tarihli harcamalar onu değiştirmez."
+          }
+        }
+      }
+    },
+    "Bu hesap güvenle harcanabilir tutara girmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account does not count towards safe to spend."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hesap güvenle harcanabilir tutara girmez."
+          }
+        }
+      }
+    },
+    "Transfer · silinen hesap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer · deleted account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer · silinen hesap"
+          }
+        }
+      }
+    },
+    "kişisel hesap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "personal account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kişisel hesap"
+          }
+        }
+      }
+    },
+    "Transfer · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer · %@"
+          }
+        }
+      }
+    },
+    "Hesabı düzenle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı düzenle"
+          }
+        }
+      }
+    },
+    "Hesap adı (ör. Vadesiz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account name (e.g. Checking)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap adı (ör. Vadesiz)"
+          }
+        }
+      }
+    },
+    "Şu anki bakiye": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current balance"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anki bakiye"
+          }
+        }
+      }
+    },
+    "Birikim hesabı güvenle harcanabilir tutara girmez. IBAN istenmez ve saklanmaz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A savings account does not count towards safe to spend. No IBAN is asked for or stored."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birikim hesabı güvenle harcanabilir tutara girmez. IBAN istenmez ve saklanmaz."
+          }
+        }
+      }
+    },
+    "IBAN ve kart numarası istenmez, saklanmaz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No IBAN or card number is asked for or stored."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IBAN ve kart numarası istenmez, saklanmaz."
+          }
+        }
+      }
+    },
+    "Yalnızca ben göreyim": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only I can see it"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ben göreyim"
+          }
+        }
+      }
+    },
+    "Evdeki diğer kişiler bu hesabı görmez; güvenle harcanabilir tutara girmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Others at home do not see this account; it does not count towards safe to spend."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evdeki diğer kişiler bu hesabı görmez; güvenle harcanabilir tutara girmez."
+          }
+        }
+      }
+    },
+    "Evdeki herkes hesabı ve bakiyesini görür.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everybody at home sees the account and its balance."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evdeki herkes hesabı ve bakiyesini görür."
+          }
+        }
+      }
+    },
+    "Bankanızda şu an görünen tutarı yazın. Bundan sonraki kayıtlar bu tutardan düşülür; aradaki fark harcama sayılmaz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the amount your bank shows right now. Later records are taken from it; the difference does not count as spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bankanızda şu an görünen tutarı yazın. Bundan sonraki kayıtlar bu tutardan düşülür; aradaki fark harcama sayılmaz."
+          }
+        }
+      }
+    },
+    "Çıkan hesap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıkan hesap"
+          }
+        }
+      }
+    },
+    "Giren hesap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giren hesap"
+          }
+        }
+      }
+    },
+    "Farklı iki hesap seçin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose two different accounts."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farklı iki hesap seçin."
+          }
+        }
+      }
+    },
+    "Yalnızca kayıt tutulur, para gönderilmez. Transfer harcama sayılmaz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This only keeps a record; no money is sent. A transfer is not spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca kayıt tutulur, para gönderilmez. Transfer harcama sayılmaz."
+          }
+        }
+      }
+    },
+    "Nereden ödendi?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid from"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereden ödendi?"
+          }
+        }
+      }
+    },
+    "Kredi kartı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credit card"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kredi kartı"
+          }
+        }
+      }
+    },
+    "Hiçbir hesaptan düşme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not take it from an account"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir hesaptan düşme"
+          }
+        }
+      }
+    },
+    "Aşağıdan hesap eklerseniz yaklaşan ödemeler de düşülür.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an account below to also deduct upcoming payments."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşağıdan hesap eklerseniz yaklaşan ödemeler de düşülür."
           }
         }
       }

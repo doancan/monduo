@@ -92,11 +92,11 @@ struct HouseholdStoreTests {
         let deniz = Member(name: "Deniz", role: "Üye", color: .teal)
         let store = HouseholdStore(householdName: "Ev", members: [elif, can, deniz])
         store.addExpense(title: "Market", amount: 300, category: "Market", paidBy: elif)
-        #expect(store.transfers.count == 2)
-        #expect(store.transfers.allSatisfy { $0.to == elif })
+        #expect(store.settlements.count == 2)
+        #expect(store.settlements.allSatisfy { $0.to == elif })
         // Thirds are not exact, so compare in whole lira.
         #expect(
-            store.transfers.map { ($0.amount as NSDecimalNumber).doubleValue.rounded() } == [
+            store.settlements.map { ($0.amount as NSDecimalNumber).doubleValue.rounded() } == [
                 100, 100,
             ])
     }
@@ -107,13 +107,13 @@ struct HouseholdStoreTests {
         let store = makeStore()
         store.addExpense(title: "Kitap", amount: 300, category: "Market", visibility: .personal)
         #expect(store.spentThisMonth == 0)
-        #expect(store.transfers.isEmpty)
+        #expect(store.settlements.isEmpty)
     }
 
     @Test func anEvenSplitOwesHalfToThePayer() throws {
         let store = makeStore()
         store.addExpense(title: "Migros", amount: 600, category: "Market", paidBy: can)
-        let settlement = try #require(store.transfers.first)
+        let settlement = try #require(store.settlements.first)
         #expect(settlement.from == elif)
         #expect(settlement.to == can)
         #expect(settlement.amount == 300)
@@ -135,11 +135,11 @@ struct HouseholdStoreTests {
 
     @Test func payingAStatementIsATransferNotAnExpense() {
         let store = makeStore()
-        store.cashOnHand = 5_000
+        store.addAccount(name: "Vadesiz", kind: .bank, balance: 5_000, isPersonal: false)
         let statement = CardStatement(bank: "Banka", amount: 1_000, due: .now)
         store.statements = [statement]
 
-        store.markPaid(statement)
+        store.markPaid(statement, from: store.accounts[0].id)
 
         #expect(store.statements.isEmpty)
         #expect(store.expenses.isEmpty)

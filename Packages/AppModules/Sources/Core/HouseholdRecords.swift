@@ -119,11 +119,13 @@ public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
     public var paidBy: UUID?
     public var ownerId: UUID?
     public var createdAt: Date?
+    /// Missing when it did not come out of an account, e.g. by credit card.
+    public var accountId: UUID?
 
     public init(
         id: UUID, title: String, categoryId: UUID? = nil, amountKurus: Int, spentOn: CalendarDay,
         visibility: RecordVisibility, installmentPlanId: UUID? = nil, paidBy: UUID? = nil,
-        ownerId: UUID? = nil, createdAt: Date? = nil
+        ownerId: UUID? = nil, createdAt: Date? = nil, accountId: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -135,6 +137,7 @@ public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
         self.paidBy = paidBy
         self.ownerId = ownerId
         self.createdAt = createdAt
+        self.accountId = accountId
     }
 }
 
@@ -200,15 +203,18 @@ public struct StatementRecord: Codable, Equatable, Sendable, Identifiable {
     public var amountKurus: Int
     public var dueOn: CalendarDay
     public var paidOn: CalendarDay?
+    public var paidAccountId: UUID?
 
     public init(
-        id: UUID, bank: String, amountKurus: Int, dueOn: CalendarDay, paidOn: CalendarDay? = nil
+        id: UUID, bank: String, amountKurus: Int, dueOn: CalendarDay, paidOn: CalendarDay? = nil,
+        paidAccountId: UUID? = nil
     ) {
         self.id = id
         self.bank = bank
         self.amountKurus = amountKurus
         self.dueOn = dueOn
         self.paidOn = paidOn
+        self.paidAccountId = paidAccountId
     }
 }
 
@@ -253,9 +259,63 @@ public struct IncomeRecord: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+public enum AccountKind: String, Codable, Sendable, CaseIterable {
+    case bank, cash, savings
+}
+
+/// Where the household keeps money. The balance follows from the movements (ADR-0013).
+public struct AccountRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var kind: AccountKind
+    /// The balance before the movements of `openedOn`.
+    public var openingKurus: Int
+    public var openedOn: CalendarDay
+    public var visibility: RecordVisibility
+    public var ownerId: UUID?
+    /// Computed by the server and never sent. It includes what is missing from the snapshot, such as
+    /// old spending and the personal spending of others.
+    public var balanceKurus: Int
+
+    public init(
+        id: UUID, name: String, kind: AccountKind, openingKurus: Int, openedOn: CalendarDay,
+        visibility: RecordVisibility = .household, ownerId: UUID? = nil, balanceKurus: Int
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.openingKurus = openingKurus
+        self.openedOn = openedOn
+        self.visibility = visibility
+        self.ownerId = ownerId
+        self.balanceKurus = balanceKurus
+    }
+}
+
+/// Money moved between two accounts: neither spending nor income. A side is missing when that
+/// account was deleted.
+public struct TransferRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var fromAccountId: UUID?
+    public var toAccountId: UUID?
+    public var amountKurus: Int
+    public var movedOn: CalendarDay
+
+    public init(
+        id: UUID, fromAccountId: UUID?, toAccountId: UUID?, amountKurus: Int, movedOn: CalendarDay
+    ) {
+        self.id = id
+        self.fromAccountId = fromAccountId
+        self.toAccountId = toAccountId
+        self.amountKurus = amountKurus
+        self.movedOn = movedOn
+    }
+}
+
 /// Budget choices of the household.
 public struct BudgetSettings: Codable, Equatable, Sendable {
     public var monthlyBudgetKurus: Int
+    /// The money in the accounts as version 1.0 knows it. Written only by that version.
     public var cashKurus: Int
     public var bufferKurus: Int
     public var method: String

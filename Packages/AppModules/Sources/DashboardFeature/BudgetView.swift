@@ -33,7 +33,7 @@
                     .padding(.horizontal)
                     .padding(.bottom, 8)
                 }
-                .navigationTitle("Bütçe")
+                .navigationTitle("Finans")
                 .navigationSubtitle(periodTitle)
                 .toolbar { QuickAddToolbarItem(store: store) }
             }
@@ -85,6 +85,7 @@
                     } else if store.monthlyBudget > 0 {
                         Section { RemainingBudgetHero() }
                     }
+                    AccountsSection()
                     if store.monthlyBudget == 0 {
                         Section {
                             Button("Bütçeyi ayarla", systemImage: "slider.horizontal.3") {
@@ -102,7 +103,7 @@
                         Text(changeText)
                     }
 
-                    let transfers = store.transfers
+                    let transfers = store.settlements
                     if let first = transfers.first {
                         Section {
                             NavigationLink {

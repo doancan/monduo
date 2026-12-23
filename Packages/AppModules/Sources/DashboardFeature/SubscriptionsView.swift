@@ -117,6 +117,8 @@
         @State private var isDeleteConfirming = false
         @Environment(\.dismiss) private var dismiss
 
+        @State private var paying: Subscription?
+
         init(subscription: Subscription) {
             initial = subscription
         }
@@ -160,9 +162,14 @@
                     Section {
                         if subscription.canBePaid(on: .now) {
                             Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
-                                withAnimation { store.markPaid(subscription) }
+                                if store.accounts(payableBy: store.me).isEmpty {
+                                    withAnimation { store.markPaid(subscription) }
+                                } else {
+                                    paying = subscription
+                                }
                             }
                             .monduoAction()
+                            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
                         } else {
                             Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(Color.monduoSecondaryText)

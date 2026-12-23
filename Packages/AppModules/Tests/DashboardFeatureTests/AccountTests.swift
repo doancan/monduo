@@ -1,0 +1,171 @@
+import Core
+import Foundation
+import Testing
+
+@testable import DashboardFeature
+
+@MainActor
+@Suite("Accounts", .timeLimit(.minutes(1)))
+struct AccountTests {
+    static let bank = UUID()
+    static let today = CalendarDay(.now)
+    static var yesterday: Date {
+        Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
+    }
+
+    /// A household whose shared account holds ₺1.000 since this morning.
+    static func household(_ edit: (inout HouseholdSnapshot) -> Void = { _ in }) -> HouseholdSnapshot
+    {
+        HouseholdSessionTests.household {
+            $0.accounts = [
+                AccountRecord(
+                    id: bank, name: "Vadesiz", kind: .bank, openingKurus: 100_000, openedOn: today,
+                    ownerId: HouseholdSessionTests.me, balanceKurus: 100_000)
+            ]
+            edit(&$0)
+        }
+    }
+
+    let store = HouseholdStore(household())
+
+    @Test func spendingFromAnAccountLowersWhatIsSafeToSpend() {
+        store.safetyBuffer = 0
+        let before = store.safeToSpend.available
+        store.addExpense(title: "Market", amount: 300, category: "Market", from: Self.bank)
+        #expect(store.cashOnHand == 700)
+        #expect(store.safeToSpend.available == before - 300)
+
+        store.undoLastAdded()
+        #expect(store.cashOnHand == 1_000)
+    }
+
+    /// A card purchase reaches the account once: when its statement is paid.
+    @Test func aCardPurchaseIsNotCountedTwice() {
+        store.addExpense(title: "Market", amount: 300, category: "Market")
+        #expect(store.cashOnHand == 1_000)
+        let statement = CardStatement(bank: "Banka", amount: 300, due: .now)
+        store.statements = [statement]
+        store.markPaid(statement, from: Self.bank)
+        #expect(store.cashOnHand == 700)
+        #expect(store.expenses.count == 1)
+    }
+
+    @Test func aRefundComesBack() {
+        store.addExpense(title: "İade", amount: -50, category: "Market", from: Self.bank)
+        #expect(store.cashOnHand == 1_050)
+    }
+
+    @Test func spendingBeforeTheBalanceWasEnteredIsAlreadyPartOfIt() {
+        store.addExpense(
+            title: "Dün", amount: 300, category: "Market", date: Self.yesterday, from: Self.bank)
+        #expect(store.cashOnHand == 1_000)
+        #expect(store.movements(of: store.accounts[0]).isEmpty)
+    }
+
+    /// An empty account is still an entered balance; it must not switch to the budget.
+    @Test func anEmptyAccountLeavesNothingToSpend() {
+        store.monthlyBudget = 30_000
+        store.addExpense(title: "Kira", amount: 1_000, category: "Market", from: Self.bank)
+        #expect(store.cashOnHand == 0)
+        #expect(store.tracksCash)
+        #expect(store.dailyAllowance == 0)
+    }
+
+    @Test func correctingTheBalanceStartsCountingAgain() {
+        store.addExpense(title: "Market", amount: 300, category: "Market", from: Self.bank)
+        store.setBalance(of: store.accounts[0], to: 5_000)
+        #expect(store.cashOnHand == 5_000)
+        store.addExpense(title: "Su", amount: 20, category: "Market", from: Self.bank)
+        #expect(store.cashOnHand == 4_980)
+        store.delete(store.expenses[1])
+        #expect(store.cashOnHand == 5_280)
+    }
+
+    @Test func correctingAnOldBalanceForgetsWhatCameBefore() throws {
+        let start = try #require(Calendar.current.date(byAdding: .day, value: -30, to: .now))
+        let store = HouseholdStore(
+            Self.household {
+                $0.accounts[0].openedOn = CalendarDay(start)
+                // ₺200 went out in a way this phone cannot see.
+                $0.accounts[0].balanceKurus = 80_000
+            })
+        #expect(store.cashOnHand == 800)
+        store.addExpense(
+            title: "Dün", amount: 100, category: "Market", date: Self.yesterday, from: Self.bank)
+        #expect(store.cashOnHand == 700)
+        store.setBalance(of: store.accounts[0], to: 650)
+        #expect(store.cashOnHand == 650)
+        store.delete(store.expenses[0])
+        #expect(store.cashOnHand == 650)
+    }
+
+    @Test func savingsAndPersonalAccountsAreNotSafeToSpend() {
+        store.addAccount(name: "Birikim", kind: .savings, balance: 9_000, isPersonal: false)
+        store.addAccount(name: "Benim", kind: .bank, balance: 400, isPersonal: true)
+        #expect(store.cashOnHand == 1_000)
+        store.transfer(250, from: store.accounts[0], to: store.accounts[1])
+        #expect(store.accounts.map(\.balance) == [750, 9_250, 400])
+        #expect(store.cashOnHand == 750)
+        #expect(store.expenses.isEmpty)
+        // The other adult cannot have paid from my own account.
+        #expect(store.accounts(payableBy: store.members[1]).map(\.name) == ["Vadesiz"])
+    }
+
+    @Test func deletingAnAccountKeepsTheRecords() {
+        store.addAccount(name: "Nakit", kind: .cash, balance: 100, isPersonal: false)
+        store.addExpense(title: "Market", amount: 300, category: "Market", from: Self.bank)
+        store.transfer(50, from: store.accounts[0], to: store.accounts[1])
+        store.delete(store.accounts[0])
+        #expect(store.expenses.map(\.accountID) == [nil])
+        #expect(store.cashOnHand == 150)
+    }
+
+    // MARK: Syncing
+
+    let server = FakeServer(household())
+
+    func session() -> HouseholdSession {
+        HouseholdSession(
+            user: UserID(HouseholdSessionTests.me),
+            household: CachedHousehold(snapshot: Self.household(), unsent: []), data: server,
+            households: FakeFamily(), cache: MemoryCache(), settleTime: .zero, onGone: {})
+    }
+
+    @Test func onlyTheRecordIsSentNeverTheBalance() async {
+        let session = session()
+        session.store.addExpense(title: "Su", amount: 20, category: "Market", from: Self.bank)
+        await session.sendPending()
+        let received = await server.received
+        #expect(received.count == 1)
+        guard case .saveExpense(let record) = received.first else {
+            Issue.record("Expected an expense")
+            return
+        }
+        #expect(record.accountId == Self.bank)
+    }
+
+    /// Both phones spend while the other's record is on its way.
+    @Test func whatTheOtherMemberSpentIsCountedAsWell() async {
+        let session = session()
+        session.store.addExpense(title: "Su", amount: 20, category: "Market", from: Self.bank)
+        await session.sendPending()
+        let mine = session.store.snapshot.expenses
+        await server.set(
+            Self.household {
+                $0.expenses =
+                    mine + [
+                        ExpenseRecord(
+                            id: UUID(), title: "Ekmek", amountKurus: 3_000, spentOn: Self.today,
+                            visibility: .household, accountId: Self.bank)
+                    ]
+                // The server also counted ₺10 of the other member's personal spending.
+                $0.accounts[0].balanceKurus = 94_000
+            })
+        await session.refresh()
+        #expect(session.store.cashOnHand == 940)
+        session.store.addExpense(title: "Çay", amount: 40, category: "Market", from: Self.bank)
+        #expect(session.store.cashOnHand == 900)
+        await session.sendPending()
+        #expect(await server.received.count == 2)
+    }
+}

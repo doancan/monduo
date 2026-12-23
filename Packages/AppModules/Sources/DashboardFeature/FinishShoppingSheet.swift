@@ -10,6 +10,7 @@
         @Environment(\.dismiss) private var dismiss
         @State private var addToStock: Set<ShoppingEntry.ID> = []
         @State private var total: Decimal?
+        @State private var account: Account.ID?
         @State private var didAppear = false
         @FocusState private var isTotalFocused: Bool
 
@@ -25,6 +26,9 @@
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
                                 .focused($isTotalFocused)
+                            if !store.accounts(payableBy: store.me).isEmpty {
+                                PaymentSourcePicker(payer: store.me, selection: $account)
+                            }
                         } header: {
                             Text("Ne kadar ödendi?")
                         } footer: {
@@ -64,7 +68,11 @@
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
-                            store.finishShopping(addToStock: addToStock, total: total ?? 0)
+                            store.finishShopping(
+                                addToStock: addToStock, total: total ?? 0, from: account)
+                            if total != nil, !store.accounts.isEmpty {
+                                PaymentSource.remember(account)
+                            }
                             dismiss()
                         } label: {
                             Text("Kaydet").prominentButtonLabel()
@@ -75,6 +83,7 @@
                 .onAppear {
                     guard !didAppear else { return }
                     didAppear = true
+                    account = PaymentSource.remembered(in: store)
                     addToStock = Set(inCart.filter { $0.linkedStockID != nil }.map(\.id))
                     isTotalFocused = true
                 }

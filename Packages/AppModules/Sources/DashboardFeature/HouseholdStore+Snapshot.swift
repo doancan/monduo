@@ -86,7 +86,8 @@ extension HouseholdStore {
                     date: $0.spentOn.date(calendar: calendar),
                     paidBy: member($0.paidBy), visibility: Visibility($0.visibility),
                     planID: $0.installmentPlanId, ownerID: $0.ownerId,
-                    createdAt: $0.createdAt ?? $0.spentOn.date(calendar: calendar))
+                    createdAt: $0.createdAt ?? $0.spentOn.date(calendar: calendar),
+                    accountID: $0.accountId)
             }, \.expenses)
         put(
             snapshot.subscriptions.map {
@@ -116,9 +117,28 @@ extension HouseholdStore {
                     id: $0.id, member: member($0.memberId), title: $0.title,
                     amount: Decimal(kurus: $0.amountKurus), day: $0.day)
             }, \.incomes)
+        put(
+            snapshot.transfers.map {
+                AccountTransfer(
+                    id: $0.id, from: $0.fromAccountId, to: $0.toAccountId,
+                    amount: Decimal(kurus: $0.amountKurus),
+                    date: $0.movedOn.date(calendar: calendar))
+            }, \.transfers)
+        put(
+            snapshot.accounts.map { record in
+                Account(
+                    id: record.id, name: record.name, kind: record.kind,
+                    opening: Decimal(kurus: record.openingKurus),
+                    openedOn: record.openedOn.date(calendar: calendar),
+                    isPersonal: record.visibility == .personal, ownerID: record.ownerId,
+                    // Kept until the balances are adopted, so an unchanged list stays equal.
+                    unseen: account(record.id)?.unseen ?? 0,
+                    balance: Decimal(kurus: record.balanceKurus))
+            }, \.accounts)
+        adoptBalances()
         if let settings = snapshot.settings {
             put(Decimal(kurus: settings.monthlyBudgetKurus), \.monthlyBudget)
-            put(Decimal(kurus: settings.cashKurus), \.cashOnHand)
+            put(Decimal(kurus: settings.cashKurus), \.cashFromFirstVersion)
             put(Decimal(kurus: settings.bufferKurus), \.safetyBuffer)
             put(BudgetMethod(key: settings.method), \.budgetMethod)
             put(settings.splitRule == "byIncome" ? .byIncome : .equal, \.splitRule)
@@ -167,7 +187,7 @@ extension HouseholdStore {
                     maintenance: $0.maintenance ?? "")
             },
             settings: BudgetSettings(
-                monthlyBudgetKurus: monthlyBudget.kurus, cashKurus: cashOnHand.kurus,
+                monthlyBudgetKurus: monthlyBudget.kurus, cashKurus: cashFromFirstVersion.kurus,
                 bufferKurus: safetyBuffer.kurus, method: budgetMethod.key,
                 splitRule: splitRule == .byIncome ? "byIncome" : "equal"),
             categories: categories.map {
@@ -181,7 +201,8 @@ extension HouseholdStore {
                     amountKurus: $0.amount.kurus,
                     spentOn: CalendarDay($0.date, calendar: dayCalendar),
                     visibility: $0.visibility.record, installmentPlanId: $0.planID,
-                    paidBy: id($0.paidBy), ownerId: $0.ownerID, createdAt: $0.createdAt)
+                    paidBy: id($0.paidBy), ownerId: $0.ownerID, createdAt: $0.createdAt,
+                    accountId: $0.accountID)
             },
             installments: installments.map {
                 InstallmentRecord(
@@ -212,6 +233,19 @@ extension HouseholdStore {
                 IncomeRecord(
                     id: $0.id, memberId: $0.member.id, title: $0.title,
                     amountKurus: $0.amount.kurus, day: $0.day)
+            },
+            accounts: accounts.map {
+                AccountRecord(
+                    id: $0.id, name: $0.name, kind: $0.kind, openingKurus: $0.opening.kurus,
+                    openedOn: CalendarDay($0.openedOn, calendar: dayCalendar),
+                    visibility: $0.isPersonal ? .personal : .household, ownerId: $0.ownerID,
+                    balanceKurus: $0.balance.kurus)
+            },
+            transfers: transfers.map {
+                TransferRecord(
+                    id: $0.id, fromAccountId: $0.from, toAccountId: $0.to,
+                    amountKurus: $0.amount.kurus,
+                    movedOn: CalendarDay($0.date, calendar: dayCalendar))
             })
     }
 

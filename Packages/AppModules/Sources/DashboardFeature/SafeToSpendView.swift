@@ -16,7 +16,7 @@
                     HStack(alignment: .firstTextBaseline, spacing: 6) { figures }
                     VStack(alignment: .leading, spacing: 0) { figures }
                 }
-                Text("Hesaplardaki parayı da girerseniz yaklaşan ödemeler düşülür.")
+                Text("Aşağıdan hesap eklerseniz yaklaşan ödemeler de düşülür.")
                     .font(.footnote)
                     .foregroundStyle(Color.monduoSecondaryText)
             }

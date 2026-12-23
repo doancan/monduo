@@ -49,7 +49,7 @@
                 SwiftUI.Tab("Ev", systemImage: "house", value: Tab.home) {
                     HomeInventoryView()
                 }
-                SwiftUI.Tab("Bütçe", systemImage: "chart.pie", value: Tab.budget) {
+                SwiftUI.Tab("Finans", systemImage: "chart.pie", value: Tab.budget) {
                     BudgetView()
                 }
                 SwiftUI.Tab("Ara", systemImage: "magnifyingglass", value: Tab.search, role: .search)

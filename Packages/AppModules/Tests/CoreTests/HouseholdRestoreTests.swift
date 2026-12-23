@@ -128,6 +128,30 @@ struct HouseholdRestoreTests {
                     splitRule: "income"))
     }
 
+    @Test func anAccountComesBackWithItsBalanceOnce() throws {
+        let day = try #require(CalendarDay(text: "2026-12-24"))
+        let account = AccountRecord(
+            id: UUID(), name: "Vadesiz", kind: .bank, openingKurus: 1_000,
+            openedOn: try #require(CalendarDay(text: "2026-12-01")), balanceKurus: 700)
+        var backup = home()
+        backup.accounts = [account]
+        backup.settings = BudgetSettings(
+            monthlyBudgetKurus: 0, cashKurus: 700, bufferKurus: 0, method: "payday",
+            splitRule: "equal")
+        backup.expenses = [
+            ExpenseRecord(
+                id: UUID(), title: "Süt", amountKurus: 300, spentOn: day, visibility: .household,
+                accountId: account.id)
+        ]
+        let restored = home().restoring(backup, on: day)
+        #expect(restored.accounts.map(\.openingKurus) == [700])
+        #expect(restored.accounts.map(\.openedOn) == [day])
+        #expect(restored.expenses.map(\.accountId) == [nil])
+        // 1.0 wrote the money as a total; the account already brings it.
+        #expect(restored.settings?.cashKurus == 0)
+        #expect(restored.restoring(backup, on: day) == restored)
+    }
+
     @Test func whatWasPaidOrBoughtDoesNotComeBackOpenInTheSameHome() {
         let id = UUID()
         var backup = home(id)

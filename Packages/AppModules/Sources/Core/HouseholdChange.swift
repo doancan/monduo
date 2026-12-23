@@ -5,7 +5,7 @@ import Foundation
 public enum HouseholdChange: Codable, Equatable, Sendable {
     public enum Table: String, Codable, Sendable {
         case shopping, stock, belongings, categories, expenses, installments, subscriptions,
-            statements, goals, incomes
+            statements, goals, incomes, accounts, transfers
     }
 
     /// The signed-in member's own name.
@@ -17,9 +17,11 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
     case saveSubscription(SubscriptionRecord)
     case saveStatement(StatementRecord)
     /// Kept apart from saving: somebody editing the statement must not open it again.
-    case payStatement(UUID, on: CalendarDay)
+    case payStatement(UUID, on: CalendarDay, from: UUID? = nil)
     case saveGoal(GoalRecord)
     case saveIncome(IncomeRecord)
+    case saveAccount(AccountRecord)
+    case saveTransfer(TransferRecord)
     case saveInstallment(InstallmentRecord)
     case saveExpense(ExpenseRecord)
     case addToList(ShoppingRecord)
@@ -35,11 +37,23 @@ extension HouseholdChange {
     public var withFewerLinks: [HouseholdChange] {
         switch self {
         case .saveExpense(var record):
+            var withoutAccount = record
+            withoutAccount.accountId = nil
             record.categoryId = nil
             let uncategorized = record
+            record.accountId = nil
             record.paidBy = nil
             record.installmentPlanId = nil
-            return [.saveExpense(uncategorized), .saveExpense(record)]
+            return [
+                .saveExpense(uncategorized), .saveExpense(withoutAccount), .saveExpense(record),
+            ]
+        case .payStatement(let id, let day, .some):
+            return [.payStatement(id, on: day)]
+        case .saveTransfer(let record):
+            var (withoutSource, withoutTarget) = (record, record)
+            withoutSource.fromAccountId = nil
+            withoutTarget.toAccountId = nil
+            return [.saveTransfer(withoutSource), .saveTransfer(withoutTarget)]
         case .saveInstallment(var record):
             record.categoryId = nil
             let uncategorized = record
@@ -69,6 +83,8 @@ extension HouseholdSnapshot {
         }
 
         changes += Self.saved(categories, old.categories).map(HouseholdChange.saveCategory)
+        changes += Self.saved(accounts.map(\.uncounted), old.accounts.map(\.uncounted))
+            .map(HouseholdChange.saveAccount)
         changes += Self.saved(stock.map(\.uncounted), old.stock.map(\.uncounted))
             .map(HouseholdChange.saveStock)
         changes += Self.saved(belongings, old.belongings).map(HouseholdChange.saveBelonging)
@@ -77,13 +93,16 @@ extension HouseholdSnapshot {
         changes += Self.saved(statements.map(\.unpaid), old.statements.map(\.unpaid))
             .map(HouseholdChange.saveStatement)
         changes += Self.saved(statements, old.statements).compactMap { statement in
-            statement.paidOn.map { .payStatement(statement.id, on: $0) }
+            statement.paidOn.map {
+                .payStatement(statement.id, on: $0, from: statement.paidAccountId)
+            }
         }
         changes += Self.saved(goals, old.goals).map(HouseholdChange.saveGoal)
         changes += Self.saved(incomes, old.incomes).map(HouseholdChange.saveIncome)
         changes += Self.saved(installments, old.installments)
             .map(HouseholdChange.saveInstallment)
         changes += Self.saved(expenses, old.expenses).map(HouseholdChange.saveExpense)
+        changes += Self.saved(transfers, old.transfers).map(HouseholdChange.saveTransfer)
 
         let quantities = Dictionary(
             old.stock.map { ($0.id, $0.quantity) }, uniquingKeysWith: { first, _ in first })
@@ -100,7 +119,7 @@ extension HouseholdSnapshot {
             changes.append(.setInCart(entry.id, at: entry.inCartAt))
         }
 
-        // Categories last: records are moved out of a category before it goes.
+        // Categories and accounts last: records are moved out of them before they go.
         changes += Self.removed(.expenses, expenses, old.expenses)
         changes += Self.removed(.installments, installments, old.installments)
         changes += Self.removed(.shopping, shopping, old.shopping)
@@ -110,6 +129,8 @@ extension HouseholdSnapshot {
         changes += Self.removed(.statements, statements, old.statements)
         changes += Self.removed(.goals, goals, old.goals)
         changes += Self.removed(.incomes, incomes, old.incomes)
+        changes += Self.removed(.transfers, transfers, old.transfers)
+        changes += Self.removed(.accounts, accounts, old.accounts)
         changes += Self.removed(.categories, categories, old.categories)
         return changes
     }
@@ -134,6 +155,16 @@ extension StatementRecord {
     fileprivate var unpaid: StatementRecord {
         var copy = self
         copy.paidOn = nil
+        copy.paidAccountId = nil
+        return copy
+    }
+}
+
+extension AccountRecord {
+    /// Without the balance, which follows from the movements.
+    fileprivate var uncounted: AccountRecord {
+        var copy = self
+        copy.balanceKurus = 0
         return copy
     }
 }

@@ -34,8 +34,10 @@ final class HouseholdStore {
     var isLoading = false
     static let limitWarningRatio = 0.8
     var incomes: [IncomeSource] = []
-    /// Money in the members' current accounts today.
-    var cashOnHand: Decimal = 0
+    var accounts: [Account] = []
+    var transfers: [AccountTransfer] = [] { didSet { recalculate() } }
+    /// The total entered in version 1.0, shown until the server has turned it into an account.
+    var cashFromFirstVersion: Decimal = 0
     /// Kept aside so "safe to spend" never reaches zero exactly on payday.
     var safetyBuffer: Decimal = 1_000
     var budgetMethod = BudgetMethod.payday
@@ -84,7 +86,7 @@ final class HouseholdStore {
     var recentSearches: [String] = []
     /// A household that has just been created: no list, stock or spending yet.
     var isFresh: Bool { shopping.isEmpty && stock.isEmpty && expenses.isEmpty && !hasBudget }
-    var hasBudget: Bool { monthlyBudget > 0 || cashOnHand > 0 || !incomes.isEmpty }
+    var hasBudget: Bool { monthlyBudget > 0 || tracksCash || !incomes.isEmpty }
 
     enum SetupStep: CaseIterable { case invite, list, budget }
 
@@ -214,8 +216,8 @@ final class HouseholdStore {
     /// The last expense added from quick add, kept briefly so the toast can undo it.
     var lastAdded: Expense?
 
-    /// The bill `lastAdded` paid, as it was before, and what left the account for it.
-    private var payment: (bill: Subscription, cash: Decimal)?
+    /// The bill `lastAdded` paid, as it was before.
+    private var paidBill: Subscription?
 
     /// An expense just deleted by hand, with the plan that went along; it can be brought back.
     struct Deletion: Identifiable {
@@ -247,13 +249,10 @@ final class HouseholdStore {
     func undoLastAdded() {
         guard let last = lastAdded else { return }
         delete(last)
-        if let payment {
-            cashOnHand += payment.cash
-            if let index = subscriptions.firstIndex(where: { $0.id == payment.bill.id }) {
-                subscriptions[index].lastPaid = payment.bill.lastPaid
-            }
+        if let index = subscriptions.firstIndex(where: { $0.id == paidBill?.id }) {
+            subscriptions[index].lastPaid = paidBill?.lastPaid
         }
-        payment = nil
+        paidBill = nil
         lastAdded = nil
     }
 
@@ -450,9 +449,6 @@ final class HouseholdStore {
         return calendar.date(byAdding: .day, value: -daysBack, to: candidate)
     }
 
-    /// Whether the household keeps the money in its accounts up to date here.
-    var tracksCash: Bool { cashOnHand != 0 }
-
     /// What can be spent per day. Without an account balance the budget is all there is to go by.
     var dailyAllowance: Decimal {
         guard !tracksCash else { return safeToSpend.perDay }
@@ -561,20 +557,20 @@ final class HouseholdStore {
 
     /// Who pays whom so that everybody is even (within ₺1): the largest debt goes to whoever is
     /// owed the most, until nothing is left.
-    var transfers: [Transfer] {
+    var settlements: [Transfer] {
         var open = balances.map { (member: $0.member, net: $0.net) }
-        var transfers: [Transfer] = []
+        var settlements: [Transfer] = []
         while let debtor = open.indices.min(by: { open[$0].net < open[$1].net }),
             let creditor = open.indices.max(by: { open[$0].net < open[$1].net })
         {
             let amount = min(-open[debtor].net, open[creditor].net)
             guard debtor != creditor, amount >= 1 else { break }
-            transfers.append(
+            settlements.append(
                 Transfer(from: open[debtor].member, to: open[creditor].member, amount: amount))
             open[debtor].net += amount
             open[creditor].net -= amount
         }
-        return transfers
+        return settlements
     }
 
     func isOnList(_ item: StockItem) -> Bool {
@@ -634,7 +630,9 @@ final class HouseholdStore {
     }
 
     /// Moves bought items into stock and records one shared expense.
-    func finishShopping(addToStock: Set<ShoppingEntry.ID>, total: Decimal) {
+    func finishShopping(
+        addToStock: Set<ShoppingEntry.ID>, total: Decimal, from account: Account.ID? = nil
+    ) {
         for entry in shopping where entry.isInCart && addToStock.contains(entry.id) {
             if let stockID = entry.linkedStockID,
                 let index = stock.firstIndex(where: { $0.id == stockID })
@@ -646,22 +644,23 @@ final class HouseholdStore {
         if total > 0 {
             addExpense(
                 title: String(localized: "Market alışverişi"), amount: total,
-                category: existingCategory("Market"))
+                category: existingCategory("Market"), from: account)
         }
     }
 
     func addExpense(
         title: String, amount: Decimal, category: String, visibility: Visibility = .household,
-        paidBy: Member? = nil, date: Date = .now, planID: Installment.ID? = nil
+        paidBy: Member? = nil, date: Date = .now, planID: Installment.ID? = nil,
+        from account: Account.ID? = nil
     ) {
         // Nobody else can have paid for what only I may see.
         let payer = visibility == .personal ? me : paidBy ?? me
         let expense = Expense(
             title: title, category: category, amount: amount, date: date, paidBy: payer,
-            visibility: visibility, planID: planID, ownerID: me.id)
+            visibility: visibility, planID: planID, ownerID: me.id, accountID: account)
         expenses.insert(expense, at: 0)
         lastAdded = expense
-        payment = nil
+        paidBill = nil
         if visibility != .personal { addSampleSpending(amount, to: category) }
     }
 
@@ -683,15 +682,14 @@ final class HouseholdStore {
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
-    func markPaid(_ statement: CardStatement) {
+    func markPaid(_ statement: CardStatement, from account: Account.ID? = nil) {
         guard var record = snapshot.statements.first(where: { $0.id == statement.id }),
             record.paidOn == nil
         else { return }
-        record.paidOn = CalendarDay(.now)
+        record.paidOn = CalendarDay(.now, calendar: dayCalendar)
+        record.paidAccountId = account
         paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
-        // Without a balance there is nothing to take it from; a negative one would hide the budget.
-        if tracksCash { cashOnHand -= statement.amount }
     }
 
     /// Takes one of the member's own shared records out of the shared budget.
@@ -711,18 +709,16 @@ final class HouseholdStore {
     }
 
     /// Writes this month's payment as spending and moves the bill to its next date.
-    func markPaid(_ subscription: Subscription) {
+    func markPaid(_ subscription: Subscription, from account: Account.ID? = nil) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
             subscriptions[index].canBePaid(on: .now)
         else { return }
         let before = subscriptions[index]
-        let cashBefore = cashOnHand
         subscriptions[index].lastPaid = before.openRenewal(on: .now)
         addExpense(
-            title: before.name, amount: before.amount, category: existingCategory("Faturalar"))
-        // The bill no longer counts as upcoming, so the money has to leave the account as well.
-        if tracksCash { cashOnHand -= before.amount }
-        payment = (before, cashBefore - cashOnHand)
+            title: before.name, amount: before.amount, category: existingCategory("Faturalar"),
+            from: account)
+        paidBill = before
     }
 }
 

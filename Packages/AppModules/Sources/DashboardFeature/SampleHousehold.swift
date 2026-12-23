@@ -215,7 +215,18 @@
                     symbol: "checkmark.shield"),
             ]
 
-            store.cashOnHand = 24_000
+            let opened = Calendar.current.startOfDay(for: .now)
+            store.accounts = [
+                Account(
+                    name: "Vadesiz", opening: 21_500, openedOn: opened, ownerID: elif.id,
+                    balance: 21_500),
+                Account(
+                    name: "Cüzdan", kind: .cash, opening: 2_500, openedOn: opened,
+                    ownerID: elif.id, balance: 2_500),
+                Account(
+                    name: "Birikim", kind: .savings, opening: 23_000, openedOn: opened,
+                    ownerID: can.id, balance: 23_000),
+            ]
             store.monthlyBudget = 25_000
             store.lastMonthSpent = 21_340
             store.lastMonthSamePeriodSpent = 16_150

@@ -25,7 +25,7 @@
             case .today: String(localized: "Bugün")
             case .shopping: String(localized: "Alışveriş")
             case .home: String(localized: "Ev")
-            case .budget: String(localized: "Bütçe")
+            case .budget: String(localized: "Finans")
             }
         }
     }
