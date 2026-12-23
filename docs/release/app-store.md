@@ -20,11 +20,11 @@ güncellenir; burada yalnızca 1.0'da gerçekten çalışan özellikler yazılı
 
 ## Türkçe
 
-**Ad (30):** Monduo: Ev ve Aile Bütçesi
+**Ad (30):** Monduo: Finans ve Ev Yönetimi
 
 **Alt başlık (30):** Alışveriş, stok ve harcama
 
-**Anahtar kelimeler (100):** `market,liste,gider,gelir,taksit,abonelik,fatura,ortak,masraf,eşya,garanti,birikim,maaş,takip,çift`
+**Anahtar kelimeler (100):** `market,liste,bütçe,aile,gider,gelir,taksit,abonelik,fatura,ortak,eşya,garanti,birikim,maaş,takip`
 
 **Tanıtım metni (170):** Alışveriş listesi, evdeki stok ve ortak bütçe tek yerde. Evinizi kurun, ailenizi bir kodla davet edin; eklediğiniz her şey herkeste görünsün.
 
@@ -64,11 +64,11 @@ Monduo Türkçe ve İngilizcedir. Tutarlar Türk lirasıdır.
 
 ## English
 
-**Name (30):** Monduo: Home & Family Budget
+**Name (30):** Monduo: Finance & Home
 
 **Subtitle (30):** Shopping, supplies, spending
 
-**Keywords (100):** `grocery,list,expense,tracker,bills,subscriptions,instalments,shared,couple,household,pantry,savings`
+**Keywords (100):** `grocery,list,budget,family,expense,tracker,bills,subscriptions,shared,household,pantry,savings`
 
 **Promotional text (170):** Your shopping list, home supplies and shared budget in one place. Set up your home, invite your family with a code, and everyone sees the same thing.
 
