@@ -70,6 +70,7 @@
 
     struct InstallmentsView: View {
         @Environment(HouseholdStore.self) private var store
+        @State private var deleting: Installment?
 
         var body: some View {
             List {
@@ -126,11 +127,24 @@
                                 .padding(.vertical, 4)
                                 .accessibilityElement(children: .combine)
                                 .swipeActions {
-                                    Button("Sil", systemImage: "trash", role: .destructive) {
-                                        withAnimation {
-                                            store.delete(installment, from: \.installments)
-                                        }
+                                    // Not destructive: that would remove the row before the answer.
+                                    Button("Sil", systemImage: "trash") { deleting = installment }
+                                        .tint(.red)
+                                }
+                                .confirmationDialog(
+                                    "\(installment.title) silinsin mi?",
+                                    isPresented: Binding(
+                                        get: { deleting?.id == installment.id },
+                                        set: { if !$0 { deleting = nil } }),
+                                    titleVisibility: .visible
+                                ) {
+                                    Button("Sil", role: .destructive) {
+                                        withAnimation { store.delete(installment) }
                                     }
+                                } message: {
+                                    Text(
+                                        "Bu alışverişin bütün taksitleri, geçmiş aylardakiler de, harcamalardan silinir."
+                                    )
                                 }
                             }
                         }

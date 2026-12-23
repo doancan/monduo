@@ -15,7 +15,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
 - **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
-- **Testler:** 155 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
+- **Testler:** 164 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
 - **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
@@ -56,7 +56,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 4. iCloud yedeği ve TD-007.
 
 **Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
-görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.3`.
+görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 
 ## Doküman haritası
 

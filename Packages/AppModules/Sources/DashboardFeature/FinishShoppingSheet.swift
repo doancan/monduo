@@ -29,7 +29,7 @@
                             Text("Ne kadar ödendi?")
                         } footer: {
                             Text(
-                                "Ortak gider olarak “Market” kategorisine yazılır. Boş bırakabilirsiniz."
+                                "Ortak gider olarak “\(store.categoryName(orOther: "Market").localizedIfBuiltIn)” kategorisine yazılır. Boş bırakabilirsiniz."
                             )
                         }
 

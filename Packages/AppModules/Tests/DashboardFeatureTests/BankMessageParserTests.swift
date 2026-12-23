@@ -41,6 +41,21 @@ struct BankMessageParserTests {
         #expect(result.category == nil)
     }
 
+    @Test func readsAnAmountWithoutAThousandsSeparator() throws {
+        let result = try #require(BankMessageParser.parse("OPET isyerinden 1250,00 TL harcama"))
+        #expect(result.amount == 1_250)
+    }
+
+    @Test(arguments: [
+        ("MIGROS isyerinden 500,00 TL harcama. SMS iptali icin RET yazin", false),
+        ("MIGROS isyerinden 500,00 TL harcama. SMS iptali için RET yazın", false),
+        ("500,00 TL tutarindaki isleminiz iptal edildi", true),
+        ("MIGROS 500,00 TL IADE", true),
+    ])
+    func stoppingMessagesIsNotARefund(_ message: String, _ isRefund: Bool) throws {
+        #expect(try #require(BankMessageParser.parse(message)).isRefund == isRefund)
+    }
+
     @Test func readsInstalmentsAndRefunds() throws {
         let purchase = try #require(BankMessageParser.parse("900,00 TL 3 taksit **** 1234"))
         #expect(purchase.installmentCount == 3)

@@ -86,7 +86,8 @@
                         Text(changeText)
                     }
 
-                    if let settlement = store.settlement {
+                    let transfers = store.transfers
+                    if let first = transfers.first {
                         Section {
                             NavigationLink {
                                 SettlementView()
@@ -97,13 +98,15 @@
                                         Text("Hesaplaşma")
                                         // Phrased without suffixes after names: Turkish vowel harmony makes "X'e/X'a" unsafe to generate.
                                         Text(
-                                            "\(settlement.from.name) ödeyecek, \(settlement.to.name) alacak"
+                                            transfers.count == 1
+                                                ? "\(first.from.name) ödeyecek, \(first.to.name) alacak"
+                                                : "\(transfers.count) ödemeyle eşitlenir"
                                         )
                                         .font(.subheadline)
                                         .foregroundStyle(Color.monduoSecondaryText)
                                     }
                                     Spacer(minLength: 8)
-                                    Text(settlement.amount.lira)
+                                    Text(transfers.reduce(0) { $0 + $1.amount }.lira)
                                         .monospacedDigit()
                                         .moneyPrivacy(store.hidesAmounts)
                                 }

@@ -767,6 +767,23 @@
         }
       }
     },
+    "%lld ödemeyle eşitlenir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld payments make it even"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ödemeyle eşitlenir"
+          }
+        }
+      }
+    },
     "%lld ürün": {
       "extractionState": "manual",
       "localizations": {
@@ -1927,6 +1944,40 @@
         }
       }
     },
+    "Bu adda bir kategori zaten var.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already a category with this name."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adda bir kategori zaten var."
+          }
+        }
+      }
+    },
+    "Bu alışverişin bütün taksitleri, geçmiş aylardakiler de, harcamalardan silinir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All instalments of this purchase, including those of past months, are removed from your spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu alışverişin bütün taksitleri, geçmiş aylardakiler de, harcamalardan silinir."
+          }
+        }
+      }
+    },
     "Bu ay nereye gitti": {
       "extractionState": "manual",
       "localizations": {
@@ -2076,6 +2127,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu dönem ortak harcamalar"
+          }
+        }
+      }
+    },
+    "Bu dönem ödendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid for this period"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dönem ödendi"
           }
         }
       }
@@ -5118,19 +5186,19 @@
         }
       }
     },
-    "Ortak gider olarak “Market” kategorisine yazılır. Boş bırakabilirsiniz.": {
+    "Ortak gider olarak “%@” kategorisine yazılır. Boş bırakabilirsiniz.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recorded as shared spending under “Groceries”. You can leave it empty."
+            "value": "Recorded as shared spending under “%@”. You can leave it empty."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ortak gider olarak “Market” kategorisine yazılır. Boş bırakabilirsiniz."
+            "value": "Ortak gider olarak “%@” kategorisine yazılır. Boş bırakabilirsiniz."
           }
         }
       }
@@ -7493,6 +7561,23 @@
         }
       }
     },
+    "Ödenince bu dönemin ortak harcamaları eşitlenir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This evens out this period's shared spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödenince bu dönemin ortak harcamaları eşitlenir."
+          }
+        }
+      }
+    },
     "Ödeyen": {
       "extractionState": "manual",
       "localizations": {
@@ -7697,19 +7782,19 @@
         }
       }
     },
-    "ödeyince bu dönemin ortak harcamaları eşitlenir.": {
+    "İade": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This evens out this period's shared spending."
+            "value": "Refund"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ödeyince bu dönemin ortak harcamaları eşitlenir."
+            "value": "İade"
           }
         }
       }

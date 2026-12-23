@@ -60,7 +60,8 @@ enum BankMessageParser {
 
         let installments = message.firstMatch(of: /(\d{1,2})\s*taksit/).flatMap { Int($0.1) }
         let card = message.firstMatch(of: /\*{2,}[\s*]*(\d{4})/).map { String($0.1) }
-        let isRefund = upper.contains("IADE") || upper.contains("İADE") || upper.contains("IPTAL")
+        // "SMS iptali için …" is how to stop the messages, not a cancelled purchase.
+        let isRefund = upper.contains(/[Iİ](ADE|PTAL)\p{L}*(?!\p{L}|\s+[Iİ][CÇ][Iİ]N)/)
 
         return Result(
             amount: amount, merchant: merchant, date: date, category: category, isRefund: isRefund,
@@ -69,7 +70,7 @@ enum BankMessageParser {
 
     /// The first TL amount that is not a limit or balance ("Kullanılabilir limitiniz 18.420,00 TL").
     private static func spendingAmount(in message: String) -> Decimal? {
-        for match in message.matches(of: /(\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:TL|TRY)/) {
+        for match in message.matches(of: /(\d+(?:\.\d{3})*,\d{2})\s*(?:TL|TRY)/) {
             let before = message[message.startIndex..<match.range.lowerBound].suffix(30)
                 .uppercased(with: Locale(identifier: "en_US_POSIX"))
             if before.contains("LIMIT") || before.contains("BAKIYE") { continue }

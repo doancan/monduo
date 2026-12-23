@@ -126,13 +126,34 @@ final class HouseholdStore {
             BudgetCategory(name: name, symbol: symbol, color: color, spent: 0, limit: limit))
     }
 
-    /// Deleting a category never deletes spending: its records move to "Diğer".
-    func deleteCategory(_ category: BudgetCategory) {
-        if !categories.contains(where: { $0.name == "Diğer" }) {
+    /// Where automatic spending goes: the usual category, or "Diğer" once it was renamed or deleted.
+    func categoryName(orOther name: String) -> String {
+        categories.contains { $0.name == name } ? name : "Diğer"
+    }
+
+    /// The same, adding "Diğer" when it is missing: spending without a category shows up nowhere.
+    private func existingCategory(_ name: String) -> String {
+        let name = categoryName(orOther: name)
+        if !categories.contains(where: { $0.name == name }) {
             categories.append(
                 BudgetCategory(
-                    name: "Diğer", symbol: "ellipsis.circle", color: .gray, spent: 0, limit: 0))
+                    name: name, symbol: "ellipsis.circle", color: .gray, spent: 0, limit: 0))
         }
+        return name
+    }
+
+    /// Whether another category has this name, as stored or as shown in the app's language.
+    func isCategoryNameTaken(_ name: String, besides category: BudgetCategory) -> Bool {
+        let wanted = name.fitted(40).searchKey
+        return categories.contains {
+            $0.id != category.id
+                && ($0.name.searchKey == wanted || $0.name.localizedIfBuiltIn.searchKey == wanted)
+        }
+    }
+
+    /// Deleting a category never deletes spending: its records move to "Diğer".
+    func deleteCategory(_ category: BudgetCategory) {
+        _ = existingCategory("Diğer")
         for index in expenses.indices where expenses[index].category == category.name {
             expenses[index].category = "Diğer"
         }
@@ -149,7 +170,7 @@ final class HouseholdStore {
         _ category: BudgetCategory, name: String, symbol: String, color: Color, limit: Decimal
     ) {
         let wanted = name.fitted(40)
-        let isTaken = categories.contains { $0.id != category.id && $0.name == wanted }
+        let isTaken = isCategoryNameTaken(wanted, besides: category)
         let name = wanted.isEmpty || isTaken ? category.name : wanted
         guard !name.isEmpty else { return }
         guard let index = categories.firstIndex(where: { $0.id == category.id }) else {
@@ -182,19 +203,29 @@ final class HouseholdStore {
     /// The last expense added from quick add, kept briefly so the toast can undo it.
     var lastAdded: Expense?
 
-    /// The bill `lastAdded` paid, as it was before.
-    private var billBeforePayment: Subscription?
+    /// The bill `lastAdded` paid, as it was before, and what left the account for it.
+    private var payment: (bill: Subscription, cash: Decimal)?
 
     func undoLastAdded() {
         guard let last = lastAdded else { return }
         delete(last)
-        if let bill = billBeforePayment,
-            let index = subscriptions.firstIndex(where: { $0.id == bill.id })
-        {
-            subscriptions[index].lastPaid = bill.lastPaid
+        if let payment {
+            cashOnHand += payment.cash
+            if let index = subscriptions.firstIndex(where: { $0.id == payment.bill.id }) {
+                subscriptions[index].lastPaid = payment.bill.lastPaid
+            }
         }
-        billBeforePayment = nil
+        payment = nil
         lastAdded = nil
+    }
+
+    /// Deletes a plan together with the share it put into spending, as the server does.
+    func delete(_ plan: Installment) {
+        if let expense = expenses.first(where: { $0.planID == plan.id }) {
+            delete(expense)
+        } else {
+            installments.removeAll { $0.id == plan.id }
+        }
     }
 
     /// Deletes a record, and the instalment plan it started.
@@ -483,15 +514,29 @@ final class HouseholdStore {
         }
     }
 
-    /// "X, Y'ye ₺Z ödeyecek" for two adults; nil when even (within ₺1).
-    var settlement: (from: Member, to: Member, amount: Decimal)? {
-        let sorted = balances.sorted { $0.net < $1.net }
-        guard let debtor = sorted.first, let creditor = sorted.last,
-            debtor.member != creditor.member
-        else { return nil }
-        let amount = min(-debtor.net, creditor.net)
-        guard amount >= 1 else { return nil }
-        return (debtor.member, creditor.member, amount)
+    struct Transfer: Identifiable {
+        var id: String { "\(from.id)-\(to.id)" }
+        let from: Member
+        let to: Member
+        let amount: Decimal
+    }
+
+    /// Who pays whom so that everybody is even (within ₺1): the largest debt goes to whoever is
+    /// owed the most, until nothing is left.
+    var transfers: [Transfer] {
+        var open = balances.map { (member: $0.member, net: $0.net) }
+        var transfers: [Transfer] = []
+        while let debtor = open.indices.min(by: { open[$0].net < open[$1].net }),
+            let creditor = open.indices.max(by: { open[$0].net < open[$1].net })
+        {
+            let amount = min(-open[debtor].net, open[creditor].net)
+            guard debtor != creditor, amount >= 1 else { break }
+            transfers.append(
+                Transfer(from: open[debtor].member, to: open[creditor].member, amount: amount))
+            open[debtor].net += amount
+            open[creditor].net -= amount
+        }
+        return transfers
     }
 
     func isOnList(_ item: StockItem) -> Bool {
@@ -561,9 +606,9 @@ final class HouseholdStore {
         }
         shopping.removeAll(where: \.isInCart)
         if total > 0 {
-            let market = categories.contains { $0.name == "Market" } ? "Market" : "Diğer"
             addExpense(
-                title: String(localized: "Market alışverişi"), amount: total, category: market)
+                title: String(localized: "Market alışverişi"), amount: total,
+                category: existingCategory("Market"))
         }
     }
 
@@ -578,7 +623,7 @@ final class HouseholdStore {
             visibility: visibility, planID: planID, ownerID: me.id)
         expenses.insert(expense, at: 0)
         lastAdded = expense
-        billBeforePayment = nil
+        payment = nil
         if visibility != .personal { addSampleSpending(amount, to: category) }
     }
 
@@ -603,7 +648,8 @@ final class HouseholdStore {
     func markPaid(_ statement: CardStatement) {
         guard statements.contains(where: { $0.id == statement.id }) else { return }
         statements.removeAll { $0.id == statement.id }
-        cashOnHand -= statement.amount
+        // Without a balance there is nothing to take it from; a negative one would hide the budget.
+        if tracksCash { cashOnHand -= statement.amount }
     }
 
     /// Takes one of the member's own shared records out of the shared budget.
@@ -624,14 +670,17 @@ final class HouseholdStore {
 
     /// Writes this month's payment as spending and moves the bill to its next date.
     func markPaid(_ subscription: Subscription) {
-        guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
-            return
-        }
-        let bills = categories.contains { $0.name == "Faturalar" } ? "Faturalar" : "Diğer"
+        guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
+            subscriptions[index].canBePaid(on: .now)
+        else { return }
         let before = subscriptions[index]
-        subscriptions[index].lastPaid = before.nextRenewal
-        addExpense(title: subscription.name, amount: subscription.amount, category: bills)
-        billBeforePayment = before
+        let cashBefore = cashOnHand
+        subscriptions[index].lastPaid = before.openRenewal(on: .now)
+        addExpense(
+            title: before.name, amount: before.amount, category: existingCategory("Faturalar"))
+        // The bill no longer counts as upcoming, so the money has to leave the account as well.
+        if tracksCash { cashOnHand -= before.amount }
+        payment = (before, cashBefore - cashOnHand)
     }
 }
 

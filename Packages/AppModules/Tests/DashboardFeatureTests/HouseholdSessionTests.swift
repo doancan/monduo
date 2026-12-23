@@ -337,7 +337,7 @@ struct DerivedNumbersTests {
         #expect(store.activeInstallments[0].paidCount == 3)
         // Both had a share last month.
         #expect(store.lastMonthSpent == 2_000)
-        #expect(store.settlement?.amount == 500)
+        #expect(store.transfers.first?.amount == 500)
     }
 
     @Test func onlyThisMonthIsSettled() {
@@ -349,7 +349,7 @@ struct DerivedNumbersTests {
                     paidBy: HouseholdSessionTests.partner)
             ]
         }
-        #expect(store.settlement == nil)
+        #expect(store.transfers.isEmpty)
         #expect(store.lastMonthSpent == 1_000)
     }
 
@@ -361,7 +361,7 @@ struct DerivedNumbersTests {
                     startedOn: CalendarDay(.now))
             ]
         }
-        let due = store.subscriptions[0].nextRenewal
+        let due = store.subscriptions[0].openRenewal(on: .now)
         store.markPaid(store.subscriptions[0])
         #expect(store.subscriptions[0].nextRenewal > due.addingTimeInterval(60 * 60 * 24 * 20))
         #expect(store.spentThisMonth == 449)
@@ -484,6 +484,53 @@ struct BillTests {
         #expect(bill.nextRenewal(on: today) == calendar.startOfDay(for: try date(10, 23)))
         #expect(
             bill.nextRenewal(on: try date(10, 1)) == calendar.startOfDay(for: try date(10, 23)))
+    }
+
+    @Test func aLatePaymentDoesNotSkipTheNextBill() throws {
+        let calendar = Calendar.current
+        func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+        }
+        // Due on Tuesday 22 December, paid a day later.
+        let today = try date(2026, 12, 23)
+        var bill = Subscription(name: "Elektrik", amount: 900, day: 22, symbol: "bolt")
+        #expect(bill.openRenewal(on: today) == (try date(2026, 12, 22)))
+        bill.lastPaid = bill.openRenewal(on: today)
+        #expect(bill.nextRenewal(on: today) == (try date(2027, 1, 22)))
+        #expect(!bill.canBePaid(on: today))
+
+        // Paid two days early: the same bill can not be paid again.
+        var early = Subscription(name: "İnternet", amount: 449, day: 25, symbol: "wifi")
+        early.lastPaid = early.openRenewal(on: today)
+        #expect(early.lastPaid == (try date(2026, 12, 25)))
+        #expect(early.nextRenewal(on: today) == (try date(2027, 1, 25)))
+        #expect(!early.canBePaid(on: today))
+        early.lastPaid = try date(2027, 1, 25)
+        #expect(early.nextRenewal(on: today) == (try date(2027, 2, 25)))
+    }
+
+    @Test func payingABillTakesTheMoneyFromTheAccount() {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.cashOnHand = 10_000
+        store.save(
+            Subscription(name: "Netflix", amount: 230, day: 12, symbol: "play.tv"),
+            in: \.subscriptions)
+        store.markPaid(store.subscriptions[0])
+        store.markPaid(store.subscriptions[0])
+        #expect(store.cashOnHand == 9_770)
+        #expect(store.expenses.count == 1)
+        store.undoLastAdded()
+        #expect(store.cashOnHand == 10_000)
+    }
+
+    @Test func payingAStatementWithoutABalanceKeepsTheBudgetAllowance() {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.monthlyBudget = 30_000
+        store.save(CardStatement(bank: "Banka", amount: 5_000, due: .now), in: \.statements)
+        let allowance = store.dailyAllowance
+        store.markPaid(store.statements[0])
+        #expect(!store.tracksCash)
+        #expect(store.dailyAllowance == allowance)
     }
 
     @Test func undoingAPaymentMakesTheBillDueAgain() {
