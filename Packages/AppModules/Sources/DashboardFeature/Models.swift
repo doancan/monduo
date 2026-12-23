@@ -206,7 +206,6 @@ struct Subscription: Identifiable, Hashable {
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
     var lastPaid: Date?
-    var nextRenewal: Date { nextRenewal(on: .now) }
 
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
@@ -216,9 +215,9 @@ struct Subscription: Identifiable, Hashable {
         return next
     }
 
-    /// The payment that "paid" refers to today: the last one if it is still open and closer than the
-    /// next one, because bills are often paid a few days late.
-    func openRenewal(on today: Date) -> Date {
+    /// The last payment if it is still open and closer than the next one, because bills are often
+    /// paid a few days late.
+    private func openRenewal(on today: Date) -> Date {
         let calendar = Calendar.current
         let next = nextRenewal(on: today)
         let monthAgo = calendar.date(byAdding: .month, value: -1, to: today) ?? today
@@ -230,10 +229,23 @@ struct Subscription: Identifiable, Hashable {
         return last
     }
 
+    /// The payment to show, and the one that "paid" refers to: an unpaid one stays until the next one is closer. What came before the
+    /// bill was added was never missed.
+    func due(on today: Date) -> Date {
+        let calendar = Calendar.current
+        let open = openRenewal(on: today)
+        let isMissed = open < calendar.startOfDay(for: today)
+        return isMissed && open < calendar.startOfDay(for: since) ? nextRenewal(on: today) : open
+    }
+
+    func isOverdue(on today: Date) -> Bool {
+        due(on: today) < Calendar.current.startOfDay(for: today)
+    }
+
     /// Whether there is a payment to mark. Bills can be paid up to two weeks early; a late payment
     /// is at most half a month late, so a second tap never pays the next one.
     func canBePaid(on today: Date) -> Bool {
-        lastPaid == nil || openRenewal(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
+        lastPaid == nil || due(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
     }
 
     /// The day of a bill can change by a few days, so "paid" covers what is due shortly after it.
@@ -344,6 +356,10 @@ struct UpcomingPayment: Identifiable, Hashable {
     var amount: Decimal
     var due: Date
     var symbol: String
+    /// The payment after an overdue one, so that it is still announced in time.
+    var following: Date?
+
+    func isOverdue(on today: Date) -> Bool { due < Calendar.current.startOfDay(for: today) }
 }
 
 struct Reminder: Identifiable, Hashable {

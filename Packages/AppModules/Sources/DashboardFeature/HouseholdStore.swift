@@ -385,7 +385,9 @@ final class HouseholdStore {
     var upcoming: [UpcomingEvent] {
         let fromPayments = payments.map {
             UpcomingEvent(
-                date: $0.due, title: $0.title, detail: String(localized: "Ödeme"),
+                date: $0.due, title: $0.title,
+                detail: $0.isOverdue(on: .now)
+                    ? String(localized: "Gecikti") : String(localized: "Ödeme"),
                 amount: $0.amount, symbol: $0.symbol
             )
         }
@@ -482,7 +484,7 @@ final class HouseholdStore {
                 ))
         }
         let billsDue = subscriptions.filter { subscription in
-            subscription.nextRenewal < nextDate
+            subscription.due(on: .now) < nextDate
         }
         if !billsDue.isEmpty {
             lines.append(
@@ -714,7 +716,7 @@ final class HouseholdStore {
             subscriptions[index].canBePaid(on: .now)
         else { return }
         let before = subscriptions[index]
-        subscriptions[index].lastPaid = before.openRenewal(on: .now)
+        subscriptions[index].lastPaid = before.due(on: .now)
         addExpense(
             title: before.name, amount: before.amount, category: existingCategory("Faturalar"),
             from: account)
