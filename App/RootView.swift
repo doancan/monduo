@@ -19,8 +19,14 @@ struct RootView: View {
     private var content: some View {
         switch root.screen {
         case .launching, .loadingHousehold:
-            ProgressView()
-                .accessibilityLabel(Text("root.loading"))
+            VStack(spacing: 24) {
+                MonduoLogo(.symbol)
+                    .frame(height: 72)
+                    .accessibilityHidden(true)
+                ProgressView()
+                    .accessibilityLabel(Text("root.loading"))
+            }
+            .monduoScreen()
         case .signIn(let model):
             NavigationStack { SignInView(model: model) }
         case .householdFailed(let error):
@@ -41,6 +47,7 @@ struct RootView: View {
                 }
                 .buttonStyle(.borderedProminent)
             }
+            .monduoScreen()
         case .createHousehold(let model):
             NavigationStack { CreateHouseholdView(model: model) }
         case .shoppingList(let model):
@@ -102,5 +109,6 @@ struct MisconfiguredView: View {
         } description: {
             Text("config.invalid.description")
         }
+        .monduoScreen()
     }
 }

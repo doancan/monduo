@@ -1,0 +1,91 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Closing the loop: bought items go to stock (opt-out per item), the receipt total becomes one
+    /// shared expense. Two decisions, one confirm.
+    struct FinishShoppingSheet: View {
+        @Environment(HouseholdStore.self) private var store
+        @Environment(\.dismiss) private var dismiss
+        @State private var addToStock: Set<ShoppingEntry.ID> = []
+        @State private var total: Decimal?
+        @State private var didAppear = false
+        @FocusState private var isTotalFocused: Bool
+
+        private var inCart: [ShoppingEntry] { store.shopping.filter(\.isInCart) }
+
+        var body: some View {
+            NavigationStack {
+                Form {
+                    Group {
+                        Section {
+                            TextField("Fiş toplamı", value: $total, format: .currency(code: "TRY"))
+                                .keyboardType(.decimalPad)
+                                .font(.title2.weight(.semibold))
+                                .monospacedDigit()
+                                .focused($isTotalFocused)
+                        } header: {
+                            Text("Ne kadar ödendi?")
+                        } footer: {
+                            Text(
+                                "Ortak gider olarak “Market” kategorisine yazılır. Boş bırakabilirsiniz."
+                            )
+                        }
+
+                        Section {
+                            ForEach(inCart) { entry in
+                                Toggle(isOn: binding(for: entry)) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(entry.name)
+                                        Text(
+                                            entry.linkedStockID == nil
+                                                ? "Stokta takip edilmiyor" : "Stok +1"
+                                        )
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                    }
+                                }
+                                .disabled(entry.linkedStockID == nil)
+                            }
+                        } header: {
+                            Text("Stoğa ekle")
+                        }
+                    }
+                    .monduoRow()
+                }
+                .monduoScreen()
+                .navigationTitle("Alışverişi bitir")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Vazgeç", role: .cancel) { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            store.finishShopping(addToStock: addToStock, total: total ?? 0)
+                            dismiss()
+                        } label: {
+                            Text("Kaydet").prominentButtonLabel()
+                        }
+                        .buttonStyle(.glassProminent)
+                    }
+                }
+                .onAppear {
+                    guard !didAppear else { return }
+                    didAppear = true
+                    addToStock = Set(inCart.filter { $0.linkedStockID != nil }.map(\.id))
+                    isTotalFocused = true
+                }
+            }
+        }
+
+        private func binding(for entry: ShoppingEntry) -> Binding<Bool> {
+            Binding(
+                get: { addToStock.contains(entry.id) },
+                set: { isOn in
+                    if isOn { addToStock.insert(entry.id) } else { addToStock.remove(entry.id) }
+                })
+        }
+    }
+#endif

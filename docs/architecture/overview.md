@@ -40,11 +40,12 @@ tarafından zorlanır ([ADR-0001](../decisions/0001-native-ios-with-modular-spm-
 | Modül | Sorumluluk | Bağımlı olabilir | Bağımlı olamaz |
 |---|---|---|---|
 | `Core` | Domain tipleri (`Household`, `ShoppingItem`), değer doğrulama (`HouseholdName`, `EmailAddress`…), port protokolleri (`AuthService`, `HouseholdRepository`, `ShoppingListRepository`), hata tipleri, Türkçe i/ı duyarsız arama (`searchKey`, `matchesSearch`) | — (yalnızca Foundation) | SwiftUI, Supabase, diğer tüm modüller |
-| `DesignSystem` | Ortak UI: hata mesajları (`userMessage`), `textInput(_:)`, ortak metinler (`Bundle.designSystem`), ortak bileşenler (`IconBadge`, `UndoToast`, `contentSwitcherStyle()`), marka paleti (`Color.monduo…`), logo (`MonduoLogo`) | `Core` | Feature'lar, adapter'lar |
+| `DesignSystem` | Ortak UI: hata mesajları (`userMessage`), `textInput(_:)`, ortak metinler (`Bundle.designSystem`), ortak bileşenler (`IconBadge`, `UndoToast`, `contentSwitcherStyle()`), marka paleti (`Color.monduo…`), ekran zemini (`monduoScreen()`), logo (`MonduoLogo`) | `Core` | Feature'lar, adapter'lar |
 | `SupabaseBackend` | Core portlarının Supabase uygulaması (`SupabaseServices`), hata/satır eşleme | `Core`, `supabase-swift` | SwiftUI, feature'lar |
 | `AuthFeature` | Giriş: `SignInModel` + `SignInView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
 | `HouseholdFeature` | Ev oluşturma: `CreateHouseholdModel` + `CreateHouseholdView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
 | `ShoppingFeature` | Ortak liste: `ShoppingListModel` + `ShoppingListView` | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
+| `DashboardFeature` | Sekmeler (`MainTabs`) ve onaylı tasarımın ekranları; bellekteki `HouseholdStore` ve örnek veri (TD-004) | `Core`, `DesignSystem` | Adapter'lar, diğer feature'lar |
 | `TestSupport` | Test yardımcıları (`LocalizationAudit`); yalnızca test hedeflerine bağlanır | — | Uygulama hedefi |
 | App (`App/`) | Composition root (`AppLaunch`, `AppServices`), kök akış (`RootModel`, `RootView`), yapılandırma (`AppConfiguration`) | Tüm modüller | — |
 
@@ -58,7 +59,8 @@ gerçek implementasyonu `AppServices` enjekte eder.
 
 `RootModel` ekranı seçer: oturum yoksa giriş; oturum var ama ev yoksa ev oluşturma; ev varsa
 alışveriş listesi. Oturum değişiklikleri (`AuthService.sessionUpdates()`) uygulama ömrü boyunca
-dinlenir. Sunucu oturumu iptal ederse kullanıcı girişe döner.
+dinlenir. Sunucu oturumu iptal ederse kullanıcı girişe döner. Sunucu ayarı olmayan Debug derlemesi
+bunun yerine `MainTabs` ekranlarını örnek veriyle açar.
 
 ### Giriş (e-posta OTP)
 

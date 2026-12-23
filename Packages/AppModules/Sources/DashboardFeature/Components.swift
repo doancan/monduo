@@ -1,0 +1,82 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// The one prominent action of every tab: always the trailing-most item in the navigation bar,
+    /// so it never covers content.
+    struct QuickAddToolbarItem: ToolbarContent {
+        let store: HouseholdStore
+
+        var body: some ToolbarContent {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    store.isQuickAddPresented = true
+                } label: {
+                    Label("Hızlı ekle", systemImage: "plus")
+                }
+                .buttonStyle(.glassProminent)
+                // Toolbars always draw this symbol white, which needs the deeper brand orange.
+                .tint(Color.monduoAccent)
+                .accessibilityHint("Alışveriş, harcama ya da stok ekle")
+            }
+        }
+    }
+
+    extension View {
+        /// Hides a money amount; VoiceOver reads "gizli" instead.
+        func moneyPrivacy(_ isHidden: Bool) -> some View {
+            // `.privacy` only redacts on the lock screen and in widgets; placeholder hides in-app.
+            redacted(reason: isHidden ? .placeholder : [])
+                .modifier(HiddenAmountAccessibility(isHidden: isHidden))
+        }
+    }
+
+    /// A title with an amount that disappears while amounts are hidden; the title stays readable.
+    struct AmountRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let title: String
+        let value: String
+
+        init(_ title: String, value: String) {
+            self.title = title
+            self.value = value
+        }
+
+        var body: some View {
+            LabeledContent(title) {
+                Text(value).monospacedDigit().moneyPrivacy(store.hidesAmounts)
+            }
+        }
+    }
+
+    struct MemberAvatar: View {
+        let member: Member
+        @ScaledMetric(relativeTo: .caption) private var size = 22
+
+        var body: some View {
+            Text(member.initial)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .background(member.color, in: .circle)
+                // Decorative: capped so it never squeezes the text it sits next to.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityLabel(member.name)
+        }
+    }
+
+    /// Replaces the spoken text of a hidden amount, and leaves visible amounts untouched.
+    private struct HiddenAmountAccessibility: ViewModifier {
+        let isHidden: Bool
+
+        func body(content: Content) -> some View {
+            if isHidden {
+                content.accessibilityElement(children: .ignore).accessibilityLabel("Tutar gizli")
+            } else {
+                content
+            }
+        }
+    }
+#endif

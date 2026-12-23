@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "AuthFeature", targets: ["AuthFeature"]),
         .library(name: "HouseholdFeature", targets: ["HouseholdFeature"]),
         .library(name: "ShoppingFeature", targets: ["ShoppingFeature"]),
+        .library(name: "DashboardFeature", targets: ["DashboardFeature"]),
         // Linked only by test targets (package and app tests).
         .library(name: "TestSupport", targets: ["TestSupport"]),
     ],
@@ -43,6 +44,8 @@ let package = Package(
         .target(
             name: "ShoppingFeature", dependencies: ["Core", "DesignSystem"],
             resources: [.process("Resources")], swiftSettings: ui),
+        .target(
+            name: "DashboardFeature", dependencies: ["Core", "DesignSystem"], swiftSettings: ui),
         // Shared test helpers; never linked into the app.
         .target(name: "TestSupport", path: "Tests/TestSupport", swiftSettings: strict),
         .testTarget(name: "CoreTests", dependencies: ["Core"], swiftSettings: strict),
@@ -61,6 +64,9 @@ let package = Package(
         .testTarget(
             name: "HouseholdFeatureTests", dependencies: ["HouseholdFeature", "TestSupport"],
             swiftSettings: strict),
+        .testTarget(
+            name: "DashboardFeatureTests", dependencies: ["DashboardFeature"], swiftSettings: strict
+        ),
         .testTarget(
             name: "ShoppingFeatureTests", dependencies: ["ShoppingFeature", "TestSupport"],
             swiftSettings: strict),

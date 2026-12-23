@@ -1,0 +1,128 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Every record the member may see, by day, with filters.
+    struct TransactionsList: View {
+        @Environment(HouseholdStore.self) private var store
+        @State private var scope: Visibility?
+        @State private var payer: Member?
+        @State private var query = ""
+
+        private var filtered: [Expense] {
+            store.expenses.filter { expense in
+                (scope == nil || expense.visibility == scope)
+                    && (payer == nil || expense.paidBy == payer)
+                    && (query.isEmpty || expense.title.matchesSearch(query)
+                        || expense.category.matchesSearch(query))
+                    // Someone else's personal records are never shown (ADR-0009).
+                    && (expense.visibility != .personal || expense.paidBy == store.me)
+            }
+        }
+
+        private var days: [(Date, [Expense])] {
+            Dictionary(grouping: filtered) { Calendar.current.startOfDay(for: $0.date) }
+                .sorted { $0.key > $1.key }
+                .map { ($0.key, $0.value) }
+        }
+
+        var body: some View {
+            List {
+                Group {
+                    Section {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                FilterChip(title: "Tümü", isOn: scope == nil) { scope = nil }
+                                ForEach(Visibility.allCases, id: \.self) { visibility in
+                                    FilterChip(
+                                        title: visibility.rawValue, symbol: visibility.symbol,
+                                        isOn: scope == visibility
+                                    ) {
+                                        scope = scope == visibility ? nil : visibility
+                                    }
+                                }
+                                Menu {
+                                    Button("Herkes") { payer = nil }
+                                    ForEach(store.adults) { member in
+                                        Button(member.name) { payer = member }
+                                    }
+                                } label: {
+                                    Label(
+                                        payer?.name ?? "Ödeyen", systemImage: "person.crop.circle"
+                                    )
+                                    .font(.subheadline)
+                                }
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                            }
+                        }
+                        .scrollIndicators(.hidden)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowBackground(Color.clear)
+                    }
+
+                    if filtered.isEmpty {
+                        ContentUnavailableView(
+                            "Kayıt yok", systemImage: "tray",
+                            description: Text(
+                                "Filtreleri değiştirin ya da sağ üstteki + ile harcama ekleyin."))
+                    }
+
+                    ForEach(days, id: \.0) { day, expenses in
+                        Section {
+                            ForEach(expenses) { expense in
+                                ExpenseRow(expense: expense)
+                                    .swipeActions {
+                                        if expense.paidBy == store.me,
+                                            expense.visibility != .personal
+                                        {
+                                            Button("Kişisel yap", systemImage: "lock") {
+                                                withAnimation { store.makePersonal(expense) }
+                                            }
+                                            .tint(.gray)
+                                        }
+                                    }
+                            }
+                        } header: {
+                            HStack {
+                                Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                                Spacer()
+                                Text(expenses.reduce(Decimal(0)) { $0 + $1.amount }.lira)
+                                    .monospacedDigit()
+                                    .moneyPrivacy(store.hidesAmounts)
+                            }
+                        }
+                    }
+                }
+                .monduoRow()
+            }
+            .monduoScreen()
+            .searchable(text: $query, prompt: "İşyeri ya da kategori")
+        }
+    }
+
+    struct FilterChip: View {
+        let title: String
+        var symbol: String?
+        let isOn: Bool
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                Group {
+                    if let symbol {
+                        Label(title, systemImage: symbol)
+                    } else {
+                        Text(title)
+                    }
+                }
+                .font(.subheadline.weight(isOn ? .semibold : .regular))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(isOn ? Color.accentColor : .secondary)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        }
+    }
+#endif
