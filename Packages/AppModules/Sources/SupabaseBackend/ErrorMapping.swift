@@ -6,7 +6,7 @@ import os
 /// Translates SDK and transport errors into domain errors. Server messages are logged privately
 /// and never surfaced: they can contain user data or reveal whether an account exists.
 enum ErrorMapping {
-    static let logger = Logger(subsystem: "app.monduo", category: "SupabaseBackend")
+    static let logger = Logger(subsystem: "com.monduoapp.monduo", category: "SupabaseBackend")
 
     /// A row from the server broke a domain rule the database should already enforce.
     static func invalidRow(_ table: String, id: UUID) -> RepositoryError {

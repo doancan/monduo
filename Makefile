@@ -7,7 +7,7 @@ PKG      := Packages/AppModules
 RESOLVED := $(PROJECT)/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 SIM_NAME ?= iPhone 17
 DEST     ?= platform=iOS Simulator,name=$(SIM_NAME),OS=latest
-BUNDLE_ID ?= app.monduo.Monduo
+BUNDLE_ID ?= com.monduoapp.monduo
 SWIFT_SOURCES := App AppTests $(PKG)/Sources $(PKG)/Tests $(PKG)/Package.swift
 
 # Pinned by version and digest; used when gitleaks is not installed locally.

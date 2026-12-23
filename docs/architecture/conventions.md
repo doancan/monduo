@@ -112,7 +112,7 @@ tekrarlanmaz.
 
 ## Loglama ve gizlilik
 
-- `os.Logger(subsystem: "app.monduo", category: <modül>)` kullanılır, `print` kullanılmaz.
+- `os.Logger(subsystem: "com.monduoapp.monduo", category: <modül>)` kullanılır, `print` kullanılmaz.
   Sunucu mesajları ve kullanıcı verisi `privacy: .private` ile loglanır.
 - Token yalnızca Keychain'de saklanır. `UserDefaults`'a secret yazılmaz.
 - Yeni bir kişisel veri alanı eklendiğinde overview'daki "Kişisel veri envanteri" ve

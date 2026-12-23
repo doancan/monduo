@@ -1,4 +1,5 @@
 import Core
+import CryptoKit
 import Foundation
 import TestSupport
 import Testing
@@ -10,6 +11,7 @@ actor FakeAuthService: AuthService {
     var signInResult: Result<UserID, AuthError> = .success(UserID(UUID()))
     private(set) var requestedEmails: [EmailAddress] = []
     private(set) var verifiedCodes: [OneTimeCode] = []
+    private(set) var appleCredentials: [AppleCredential] = []
     private var gate: CheckedContinuation<Void, Never>?
     private var holds = false
 
@@ -33,6 +35,11 @@ actor FakeAuthService: AuthService {
 
     func signIn(email: EmailAddress, code: OneTimeCode) async throws(AuthError) -> UserID {
         verifiedCodes.append(code)
+        return try signInResult.get()
+    }
+
+    func signIn(with credential: AppleCredential) async throws(AuthError) -> UserID {
+        appleCredentials.append(credential)
         return try signInResult.get()
     }
 
@@ -191,6 +198,64 @@ struct SignInModelTests {
         #expect(model.step == .email)
         #expect(model.email == "Ayse@Example.com")
         #expect(model.code.isEmpty)
+    }
+
+    // MARK: Apple
+
+    @Test func appleReceivesOnlyTheHashOfTheNonce() async throws {
+        let user = UserID(UUID())
+        await service.setSignInResult(.success(user))
+        var signedIn: UserID?
+        let model = makeModel { signedIn = $0 }
+
+        let hashed = model.beginAppleSignIn()
+        await model.finishAppleSignIn(identityToken: Data("token".utf8))
+
+        let credential = try #require(await service.appleCredentials.first)
+        let digest = SHA256.hash(data: Data(credential.nonce.utf8))
+        #expect(hashed == digest.map { String(format: "%02x", $0) }.joined())
+        #expect(credential.nonce != hashed)
+        #expect(credential.identityToken == "token")
+        #expect(signedIn == user)
+    }
+
+    @Test func everyAppleRequestHasItsOwnNonce() {
+        let model = makeModel()
+        #expect(model.beginAppleSignIn() != model.beginAppleSignIn())
+    }
+
+    @Test func anAppleNonceIsNotReused() async {
+        let model = makeModel()
+        _ = model.beginAppleSignIn()
+
+        await model.finishAppleSignIn(identityToken: Data("token".utf8))
+        await model.finishAppleSignIn(identityToken: Data("token".utf8))
+
+        #expect(await service.appleCredentials.count == 1)
+        #expect(model.error == .auth(.unexpected))
+    }
+
+    @Test func aMissingAppleTokenShowsAnError() async {
+        let model = makeModel()
+        _ = model.beginAppleSignIn()
+
+        await model.finishAppleSignIn(identityToken: nil)
+
+        #expect(model.error == .auth(.unexpected))
+        #expect(await service.appleCredentials.isEmpty)
+    }
+
+    @Test func aRejectedAppleSignInShowsTheReason() async {
+        await service.setSignInResult(.failure(.offline))
+        var signedIn: UserID?
+        let model = makeModel { signedIn = $0 }
+        _ = model.beginAppleSignIn()
+
+        await model.finishAppleSignIn(identityToken: Data("token".utf8))
+
+        #expect(model.error == .auth(.offline))
+        #expect(!model.isBusy)
+        #expect(signedIn == nil)
     }
 
     @Test func catalogIsTranslatedIntoEveryAppLanguage() {

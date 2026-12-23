@@ -160,13 +160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We'll email you a 6-digit code. No password needed."
+            "value": "Use your Apple Account, or a 6-digit code we'll email you. No password needed."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-posta adresinize 6 haneli bir kod göndereceğiz. Parola yok."
+            "value": "Apple hesabınızla ya da e-postanıza göndereceğimiz 6 haneli kodla girin. Parola yok."
           }
         }
       }
@@ -269,6 +269,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Giriş yapın"
+          }
+        }
+      }
+    },
+    "signIn.method.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in the same way each time; a different way may open a separate account."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hep aynı yöntemle giriş yapın; farklı bir yöntem ayrı bir hesap açabilir."
           }
         }
       }

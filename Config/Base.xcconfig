@@ -1,7 +1,7 @@
 // Shared build settings. Per-developer values (backend URL/key, team) come from Local.xcconfig,
 // which is git-ignored; copy Local.xcconfig.example or run `make local-config`.
 
-MONDUO_BUNDLE_ID = app.monduo.Monduo
+MONDUO_BUNDLE_ID = com.monduoapp.monduo
 MONDUO_DEVELOPMENT_TEAM =
 MONDUO_SUPABASE_URL =
 MONDUO_SUPABASE_PUBLISHABLE_KEY =

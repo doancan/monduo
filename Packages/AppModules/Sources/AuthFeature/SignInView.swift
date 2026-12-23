@@ -1,12 +1,14 @@
+import AuthenticationServices
 import Core
 import DesignSystem
 import SwiftUI
 
-/// Passwordless sign-in in two steps: email address, then the code sent to it.
+/// Passwordless sign-in: with Apple in one step, or with an email address and the code sent to it.
 public struct SignInView: View {
     @Bindable var model: SignInModel
     @FocusState private var focusedField: Field?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     private enum Field {
         case email
@@ -30,7 +32,6 @@ public struct SignInView: View {
         .navigationTitle(title)
         .safeAreaInset(edge: .bottom) { primaryButton }
         .animation(reduceMotion ? nil : .smooth, value: model.step)
-        .onAppear { focusedField = .email }
         .onChange(of: model.step) { _, step in
             focusedField = step == .email ? .email : .code
         }
@@ -55,6 +56,14 @@ public struct SignInView: View {
                     .foregroundStyle(Color.monduoSecondaryText)
             }
             .listRowBackground(Color.clear)
+        }
+        Section {
+            appleButton
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        } footer: {
+            Text("signIn.method.note", bundle: .module)
+                .foregroundStyle(Color.monduoSecondaryText)
         }
         Section {
             TextField(text: $model.email, prompt: Text("signIn.email.prompt", bundle: .module)) {
@@ -108,9 +117,9 @@ public struct SignInView: View {
                         Text("signIn.code.resend", bundle: .module)
                     }
                 }
-                .disabled(seconds > 0 || model.isSubmitting)
+                .disabled(seconds > 0 || model.isBusy)
                 .foregroundStyle(
-                    seconds > 0 || model.isSubmitting
+                    seconds > 0 || model.isBusy
                         ? Color.monduoSecondaryText : Color.monduoAccentText)
             }
             Button {
@@ -119,9 +128,31 @@ public struct SignInView: View {
                 Text("signIn.code.changeEmail", bundle: .module)
             }
             .monduoAction()
-            .disabled(model.isSubmitting)
+            .disabled(model.isBusy)
         }
         .monduoRow()
+    }
+
+    private var appleButton: some View {
+        SignInWithAppleButton(.continue) { request in
+            request.requestedScopes = [.email]
+            request.nonce = model.beginAppleSignIn()
+        } onCompletion: { result in
+            switch result {
+            case .success(let authorization):
+                let credential = authorization.credential as? ASAuthorizationAppleIDCredential
+                Task { await model.finishAppleSignIn(identityToken: credential?.identityToken) }
+            case .failure(let error):
+                // Closing the sheet is a choice, not an error.
+                if (error as? ASAuthorizationError)?.code != .canceled { model.failAppleSignIn() }
+            }
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        // The system button keeps the style it was created with.
+        .id(colorScheme)
+        .frame(height: 50)
+        .clipShape(.capsule)
+        .disabled(model.isBusy)
     }
 
     // MARK: Shared parts
@@ -170,7 +201,7 @@ public struct SignInView: View {
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .disabled(model.isSubmitting)
+        .disabled(model.isBusy)
         .padding(.horizontal)
         .padding(.bottom, 8)
     }

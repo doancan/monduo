@@ -440,6 +440,11 @@ pass = "env(SUPABASE_AUTH_SMTP_PASS)"
 admin_email = "noreply@monduoapp.com"
 sender_name = "Monduo"
 
+# Native Sign in with Apple only: tokens are accepted for this bundle id, so no secret is needed.
+[remotes.production.auth.external.apple]
+enabled = true
+client_id = "com.monduoapp.monduo"
+
 [remotes.production.db.pooler]
 default_pool_size = 15
 max_client_conn = 200

@@ -136,7 +136,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | Q-002 | Hangi özellikler ücretsiz, hangileri ücretli? (FR-072) | Doğancan | Beta sonrası | — |
 | Q-003 | Fiş tarama yöntemi: cihaz üstü (Vision) mı, sunucu/3. parti OCR mı? (FR-070) | Doğancan | FR-070 dilimi | — |
 | Q-004 | Stok takibinde manuel yükü azaltmanın ilk yolu ne olacak? (FR-024/025/070) | Doğancan | Beta 6. hafta verisiyle | — |
-| Q-005 | Apple Developer Team ID ve bundle id (`com.<?>.monduo`; şimdilik `app.monduo.Monduo`) | Doğancan | FR-002 dilimi | — |
+| Q-005 | Apple Developer Team ID ve bundle id (`com.<?>.monduo`; şimdilik `app.monduo.Monduo`) | Doğancan | FR-002 dilimi | Kapandı 2026-12-23: bundle id `com.monduoapp.monduo`; Team ID `Config/Local.xcconfig` içinde tutulur |
 | Q-006 | Üretim Supabase projesi kimin hesabında, hangi organizasyonda açılacak? | Doğancan | İlk TestFlight build'i | Kapandı 2026-12-23: ürün sahibinin hesabında, Frankfurt (`eu-central-1`) |
 | Q-007 | Uygulamanın bilgi mimarisi, ekran akışları ve görsel dili ne olacak? | Doğancan | İlk ürün ekranlarından önce | Kapandı 2026-11-20: tasarım onaylandı → [app-experience.md](features/app-experience.md) |
 | Q-008 | FinanceKit / Apple Wallet işlem erişimi Türk banka kartları için mümkün mü? | Doğancan | FR-076 dilimi | — |
