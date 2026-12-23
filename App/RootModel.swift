@@ -48,6 +48,8 @@ final class RootModel {
     private let services: AppServices
     private var currentUser: UserID?
 
+    var backups: any BackupStorage { services.backups }
+
     init(services: AppServices) {
         self.services = services
     }

@@ -62,7 +62,8 @@
                                     SubscriptionDetail(subscription: subscription)
                                 } label: {
                                     HStack(spacing: 12) {
-                                        IconBadge(symbol: subscription.symbol, tint: .accentColor)
+                                        IconBadge(
+                                            symbol: subscription.symbol, tint: .monduoAccentText)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(subscription.name)
                                             Text(renewalText(subscription))
@@ -129,7 +130,7 @@
                 Group {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
-                            IconBadge(symbol: subscription.symbol, tint: .accentColor)
+                            IconBadge(symbol: subscription.symbol, tint: .monduoAccentText)
                                 .scaleEffect(1.4, anchor: .leading)
                                 .padding(.bottom, 6)
                             Text(subscription.name)

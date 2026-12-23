@@ -57,7 +57,7 @@
     struct BudgetMeter: View {
         @Environment(HouseholdStore.self) private var store
         let ratio: Double
-        var tint: Color = .accentColor
+        var tint: Color = .monduoAccentText
         var showsPace = true
 
         private var pace: Double {
@@ -123,7 +123,7 @@
 
         var body: some View {
             HStack(spacing: 12) {
-                IconBadge(symbol: symbol, tint: .accentColor)
+                IconBadge(symbol: symbol, tint: .monduoAccentText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                     Text(detail)

@@ -96,7 +96,7 @@
                     ForEach(belongings) { item in
                         NavigationLink(value: item) {
                             HStack(spacing: 12) {
-                                IconBadge(symbol: item.symbol, tint: .accentColor)
+                                IconBadge(symbol: item.symbol, tint: .monduoAccentText)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name)
                                     Text(item.path.joined(separator: " › "))

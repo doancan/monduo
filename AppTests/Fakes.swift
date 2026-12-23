@@ -84,3 +84,10 @@ actor FakeHouseholdData: HouseholdDataRepository {
         _ changes: [HouseholdChange], to household: UUID
     ) async throws(RepositoryError) { _ = try result.get() }
 }
+
+struct NoBackups: BackupStorage {
+    func files() async throws(BackupError) -> [BackupFile] { throw .unavailable }
+    func save(_ data: Data, as name: String) async throws(BackupError) { throw .unavailable }
+    func read(_ file: BackupFile) async throws(BackupError) -> Data { throw .unavailable }
+    func delete(_ file: BackupFile) async throws(BackupError) { throw .unavailable }
+}

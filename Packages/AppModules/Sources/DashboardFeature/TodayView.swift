@@ -13,6 +13,7 @@
         @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFamilyPresented = false
         @State private var isBudgetPresented = false
+        @State private var isSettingsPresented = false
 
         private var columns: [GridItem] {
             let count = typeSize.isAccessibilitySize ? 1 : 2
@@ -59,7 +60,7 @@
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             StatTile(
-                                symbol: "cart", tint: .accentColor,
+                                symbol: "cart", tint: .monduoAccentText,
                                 value: String(
                                     localized:
                                         "\(store.shopping.filter { !$0.isInCart }.count) ürün"),
@@ -79,7 +80,7 @@
                             ) { selection = .home }
                             StatTile(
                                 isMoney: true,
-                                symbol: "calendar.badge.clock", tint: .accentColor,
+                                symbol: "calendar.badge.clock", tint: .monduoAccentText,
                                 value: store.upcomingTotal.formatted(
                                     .currency(code: "TRY").precision(.fractionLength(0))),
                                 title: String(localized: "Yaklaşan ödemeler"),
@@ -121,6 +122,9 @@
                 .navigationTitle("Bugün")
                 .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Ayarlar", systemImage: "gearshape") { isSettingsPresented = true }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             isFamilyPresented = true
@@ -128,12 +132,14 @@
                             // Title + symbol so the item still reads when bars move to the side on iPhone Duo.
                             Label("Aile", systemImage: "person.2")
                         }
-                        .accessibilityLabel("Aile ve ayarlar")
                     }
                     QuickAddToolbarItem(store: store)
                 }
                 .sheet(isPresented: $isFamilyPresented) {
                     FamilySheet()
+                }
+                .sheet(isPresented: $isSettingsPresented) {
+                    SettingsSheet()
                 }
                 .sheet(isPresented: $isBudgetPresented) {
                     BudgetEditor()
@@ -331,12 +337,12 @@
                     AreaMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount)
                     )
-                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    .foregroundStyle(Color.monduoAccentText.opacity(0.12))
                     LineMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount),
                         series: .value("Seri", "Harcama")
                     )
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.monduoAccentText)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 if let selected {
@@ -364,7 +370,7 @@
                         x: .value("Gün", selected.day, unit: .day),
                         y: .value("Tutar", selected.amount)
                     )
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.monduoAccentText)
                     .symbolSize(60)
                 }
             }
@@ -410,7 +416,7 @@
             HStack(spacing: 4) {
                 Capsule()
                     .stroke(
-                        dashed ? Color.secondary : Color.accentColor,
+                        dashed ? Color.secondary : Color.monduoAccentText,
                         style: StrokeStyle(lineWidth: 2, dash: dashed ? [3, 3] : [])
                     )
                     .frame(width: 14, height: 2)
@@ -510,7 +516,7 @@
                                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                                     .font(.title3)
                                     .foregroundStyle(
-                                        isDone ? Color.accentColor : Color.monduoSecondaryText
+                                        isDone ? Color.monduoAccentText : Color.monduoSecondaryText
                                     )
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -654,7 +660,7 @@
                                 )
                                 .labelStyle(.iconOnly)
                                 .font(.title3)
-                                .foregroundStyle(onList ? Color.secondary : Color.accentColor)
+                                .foregroundStyle(onList ? Color.secondary : Color.monduoAccentText)
                                 .frame(minWidth: 44, minHeight: 44)
                             }
                             .contentShape(.rect)

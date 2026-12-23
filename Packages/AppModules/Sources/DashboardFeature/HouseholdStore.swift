@@ -50,8 +50,11 @@ final class HouseholdStore {
     var monthlyBudget: Decimal = 0
     var monthlyIncome: Decimal { incomes.reduce(0) { $0 + $1.amount } }
 
-    /// Hides money amounts: useful on a phone the family shares.
-    var hidesAmounts = false
+    /// Hides money amounts: useful on a phone the family shares. Kept on this phone.
+    var hidesAmounts = UserDefaults.standard.bool(forKey: hidesAmountsKey) {
+        didSet { UserDefaults.standard.set(hidesAmounts, forKey: Self.hidesAmountsKey) }
+    }
+    private static let hidesAmountsKey = "settings.hidesAmounts"
     /// The quick-add sheet, opened from the trailing + of any tab.
     var isQuickAddPresented = false
     var hasInvitedFamily: Bool { members.count > 1 }

@@ -126,7 +126,7 @@
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .tint(isOn ? Color.accentColor : .secondary)
+            .tint(isOn ? Color.monduoAccentText : .secondary)
             .accessibilityAddTraits(isOn ? .isSelected : [])
         }
     }

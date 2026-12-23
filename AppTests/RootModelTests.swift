@@ -21,7 +21,8 @@ struct RootModelTests {
     func makeRoot(auth: FakeAuth, households: FakeHouseholdData) -> RootModel {
         RootModel(
             services: AppServices(
-                auth: auth, households: FakeHouseholds(), householdData: households, cache: cache))
+                auth: auth, households: FakeHouseholds(), householdData: households, cache: cache,
+                backups: NoBackups()))
     }
 
     /// Waits until the root reaches a screen matching `predicate` (state changes are async).

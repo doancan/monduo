@@ -3,16 +3,10 @@
     import DesignSystem
     import SwiftUI
 
-    extension EnvironmentValues {
-        /// Privacy, sign-out and account deletion, supplied by the app.
-        @Entry var accountSection: AnyView?
-    }
-
-    /// The household, its members and app settings.
+    /// The household and its members.
     struct FamilySheet: View {
         @Environment(HouseholdStore.self) private var store
         @Environment(HouseholdSession.self) private var session: HouseholdSession?
-        @Environment(\.accountSection) private var accountSection
         @Environment(\.dismiss) private var dismiss
         @State private var isInvitePresented = false
         @State private var isLeaveConfirming = false
@@ -52,36 +46,6 @@
                                 "Ortak liste, stok ve ortak harcamalar tüm üyelerle paylaşılır. Kişisel harcamalar paylaşılmaz."
                             )
                         }
-
-                        Section {
-                            Toggle(isOn: Bindable(store).hidesAmounts) {
-                                Label("Tutarları gizle", systemImage: "eye.slash")
-                            }
-                        } footer: {
-                            Text(
-                                "Bütçe ve harcama tutarları gizlenir. Telefon aile içinde ortak kullanılıyorsa ya da başkalarının yanındaysanız işe yarar."
-                            )
-                        }
-
-                        Section("Uygulama") {
-                            NavigationLink {
-                                CategoriesView()
-                            } label: {
-                                Label("Bütçe ve kategoriler", systemImage: "slider.horizontal.3")
-                            }
-                            if let session {
-                                ShareLink(
-                                    item: HouseholdExport { try await session.completeSnapshot() },
-                                    preview: SharePreview("Monduo verileri")
-                                ) {
-                                    Label(
-                                        "Verilerimi dışa aktar", systemImage: "square.and.arrow.up")
-                                }
-                                .monduoAction()
-                            }
-                        }
-
-                        if let accountSection { accountSection }
 
                         if let session {
                             Section {
@@ -125,9 +89,7 @@
                 // Also when the sheet is swiped away.
                 .onDisappear { store.rename(to: name) }
             }
-            .modifier(SessionFailureAlert(session: session, isInFamilySheet: true))
-            .onAppear { session?.isFamilyPresented = true }
-            .onDisappear { session?.isFamilyPresented = false }
+            .showsSessionFailures(of: session)
         }
     }
 

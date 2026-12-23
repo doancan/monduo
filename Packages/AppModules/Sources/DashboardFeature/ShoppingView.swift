@@ -38,7 +38,7 @@
                             HStack(spacing: 12) {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.title3)
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(Color.monduoAccentText)
                                     .accessibilityHidden(true)
                                 TextField("Ürün ekle (ör. 2 litre süt)", text: $newItem)
                                     .textInput(.sentence)
@@ -169,7 +169,7 @@
                     Image(systemName: entry.isInCart ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(
-                            entry.isInCart ? Color.accentColor : Color.monduoSecondaryText
+                            entry.isInCart ? Color.monduoAccentText : Color.monduoSecondaryText
                         )
                         .contentTransition(.symbolEffect(.replace))
                     VStack(alignment: .leading, spacing: 2) {

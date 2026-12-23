@@ -1,3 +1,4 @@
+import DesignSystem
 import SwiftUI
 
 struct Member: Identifiable, Hashable {
@@ -149,7 +150,7 @@ struct BudgetCategory: Identifiable, Hashable {
     var id = UUID()
     var name: String
     var symbol: String
-    var color: Color = .accentColor
+    var color: Color = .monduoAccentText
     var spent: Decimal
     var limit: Decimal
     var ratio: Double { limit > 0 ? NSDecimalNumber(decimal: spent / limit).doubleValue : 0 }

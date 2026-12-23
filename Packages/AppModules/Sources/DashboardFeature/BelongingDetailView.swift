@@ -28,10 +28,11 @@
                             Image(systemName: item.symbol)
                                 .font(.largeTitle)
                                 .imageScale(.large)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Color.monduoAccentText)
                                 .frame(width: heroSize, height: heroSize)
                                 .background(
-                                    Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 22)
+                                    Color.monduoAccentText.opacity(0.12),
+                                    in: .rect(cornerRadius: 22)
                                 )
                                 .accessibilityHidden(true)
                             Text(item.name)

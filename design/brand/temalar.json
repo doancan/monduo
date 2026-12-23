@@ -1,0 +1,178 @@
+{
+  "Orman": {
+    "Zemin": {
+      "acik": "#FFFFFF",
+      "koyu": "#0C1C14",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    },
+    "Yuzey": {
+      "acik": "#EDF3EF",
+      "koyu": "#173226",
+      "acikYuksekKontrast": "#E1EBE4",
+      "koyuYuksekKontrast": "#0C1C14"
+    },
+    "Metin": {
+      "acik": "#173226",
+      "koyu": "#F2F7F4",
+      "acikYuksekKontrast": "#0C1C14",
+      "koyuYuksekKontrast": "#FFFFFF"
+    },
+    "MetinIkincil": {
+      "acik": "#4B6357",
+      "koyu": "#A9C2B5",
+      "acikYuksekKontrast": "#2F463A",
+      "koyuYuksekKontrast": "#D5E5DC"
+    },
+    "Vurgu": {
+      "acik": "#2FA866",
+      "koyu": "#2FA866",
+      "acikYuksekKontrast": "#2FA866",
+      "koyuYuksekKontrast": "#2FA866"
+    },
+    "VurguMetin": {
+      "acik": "#1B6E40",
+      "koyu": "#6FD79C",
+      "acikYuksekKontrast": "#0D4525",
+      "koyuYuksekKontrast": "#A6EBC4"
+    },
+    "VurguUstu": {
+      "acik": "#FFFFFF",
+      "koyu": "#0C1C14",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    }
+  },
+  "Okyanus": {
+    "Zemin": {
+      "acik": "#FFFFFF",
+      "koyu": "#0A1828",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    },
+    "Yuzey": {
+      "acik": "#EDF2F8",
+      "koyu": "#142C47",
+      "acikYuksekKontrast": "#E0E9F3",
+      "koyuYuksekKontrast": "#0A1828"
+    },
+    "Metin": {
+      "acik": "#142C47",
+      "koyu": "#F1F5FA",
+      "acikYuksekKontrast": "#0A1828",
+      "koyuYuksekKontrast": "#FFFFFF"
+    },
+    "MetinIkincil": {
+      "acik": "#4A6079",
+      "koyu": "#A8BCD3",
+      "acikYuksekKontrast": "#2E4359",
+      "koyuYuksekKontrast": "#D4E0ED"
+    },
+    "Vurgu": {
+      "acik": "#1F82E8",
+      "koyu": "#1F82E8",
+      "acikYuksekKontrast": "#1F82E8",
+      "koyuYuksekKontrast": "#1F82E8"
+    },
+    "VurguMetin": {
+      "acik": "#1560B0",
+      "koyu": "#7FB8FA",
+      "acikYuksekKontrast": "#0B3C73",
+      "koyuYuksekKontrast": "#B3D5FD"
+    },
+    "VurguUstu": {
+      "acik": "#FFFFFF",
+      "koyu": "#0A1828",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    }
+  },
+  "Erik": {
+    "Zemin": {
+      "acik": "#FFFFFF",
+      "koyu": "#1C1026",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    },
+    "Yuzey": {
+      "acik": "#F4EFF7",
+      "koyu": "#331F44",
+      "acikYuksekKontrast": "#EBE3F0",
+      "koyuYuksekKontrast": "#1C1026"
+    },
+    "Metin": {
+      "acik": "#331F44",
+      "koyu": "#F7F3FA",
+      "acikYuksekKontrast": "#1C1026",
+      "koyuYuksekKontrast": "#FFFFFF"
+    },
+    "MetinIkincil": {
+      "acik": "#675676",
+      "koyu": "#C3B2D1",
+      "acikYuksekKontrast": "#483857",
+      "koyuYuksekKontrast": "#E3D8EC"
+    },
+    "Vurgu": {
+      "acik": "#9A4FD6",
+      "koyu": "#9A4FD6",
+      "acikYuksekKontrast": "#9A4FD6",
+      "koyuYuksekKontrast": "#9A4FD6"
+    },
+    "VurguMetin": {
+      "acik": "#7A35B0",
+      "koyu": "#CDA0F2",
+      "acikYuksekKontrast": "#4F1C78",
+      "koyuYuksekKontrast": "#E2C8F9"
+    },
+    "VurguUstu": {
+      "acik": "#FFFFFF",
+      "koyu": "#1C1026",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    }
+  },
+  "Grafit": {
+    "Zemin": {
+      "acik": "#FFFFFF",
+      "koyu": "#000000",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    },
+    "Yuzey": {
+      "acik": "#F1F1F3",
+      "koyu": "#1C1C1F",
+      "acikYuksekKontrast": "#E6E6E9",
+      "koyuYuksekKontrast": "#151517"
+    },
+    "Metin": {
+      "acik": "#1C1C1F",
+      "koyu": "#F5F5F7",
+      "acikYuksekKontrast": "#000000",
+      "koyuYuksekKontrast": "#FFFFFF"
+    },
+    "MetinIkincil": {
+      "acik": "#5A5A61",
+      "koyu": "#B4B4BB",
+      "acikYuksekKontrast": "#3A3A40",
+      "koyuYuksekKontrast": "#DCDCE0"
+    },
+    "Vurgu": {
+      "acik": "#6B6B75",
+      "koyu": "#8A8A94",
+      "acikYuksekKontrast": "#6B6B75",
+      "koyuYuksekKontrast": "#8A8A94"
+    },
+    "VurguMetin": {
+      "acik": "#3F3F47",
+      "koyu": "#D6D6DC",
+      "acikYuksekKontrast": "#26262B",
+      "koyuYuksekKontrast": "#F0F0F3"
+    },
+    "VurguUstu": {
+      "acik": "#FFFFFF",
+      "koyu": "#000000",
+      "acikYuksekKontrast": "#FFFFFF",
+      "koyuYuksekKontrast": "#000000"
+    }
+  }
+}

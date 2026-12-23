@@ -14,8 +14,8 @@ public final class HouseholdSession {
     private(set) var isOffline = false
     /// A change the server refused; the screen shows its own version again.
     var failure: RepositoryError?
-    /// The family sheet is open and shows failures itself; an alert below it would stay hidden.
-    var isFamilyPresented = false
+    /// A sheet is open that shows failures itself; an alert below it would stay hidden.
+    var sheetShowsFailures = false
 
     @ObservationIgnored private let user: UserID
     @ObservationIgnored private let data: any HouseholdDataRepository
@@ -277,6 +277,27 @@ public final class HouseholdSession {
         let known = Set(all.map(\.id))
         snapshot.expenses = all + (sent ? [] : snapshot.expenses.filter { !known.contains($0.id) })
         return snapshot
+    }
+
+    /// Adds what the household is missing from a backup, and says how many records that were.
+    ///
+    /// Compares with everything on the server, not with the store: that holds only recent expenses,
+    /// and the older ones would look missing and be written over.
+    func restore(_ backup: HouseholdSnapshot) async throws(RepositoryError) -> Int {
+        guard await sendPending() else { throw .offline }
+        await refresh()
+        guard !isOffline, !isClosed else { throw .offline }
+        let complete = try await completeSnapshot()
+        let restored = complete.restoring(backup)
+        let changes = restored.changes(from: complete)
+        guard !changes.isEmpty else { return 0 }
+        // From here on the queue takes care of it, also after a lost connection or a restart.
+        unsent += changes
+        revision += 1
+        await persist()
+        await send()
+        await refresh()
+        return restored.recordCount - complete.recordCount
     }
 
     private func manage(_ action: () async throws(RepositoryError) -> Void) async {

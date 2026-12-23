@@ -81,7 +81,7 @@
         @State private var name = ""
         @State private var limit: Decimal = 0
         @State private var symbol = ""
-        @State private var color = Color.accentColor
+        @State private var color = Color.monduoAccentText
         @State private var isDeleteConfirming = false
 
         private var isNew: Bool { category.name.isEmpty }

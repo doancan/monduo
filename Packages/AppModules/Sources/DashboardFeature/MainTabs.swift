@@ -14,6 +14,7 @@
         @Environment(\.scenePhase) private var scenePhase
         private let session: HouseholdSession?
         private let accountSection: AnyView?
+        @State private var backups: BackupModel?
 
         init(store: HouseholdStore, initialTab: Tab = .today) {
             _store = State(initialValue: store)
@@ -22,10 +23,16 @@
             accountSection = nil
         }
 
-        /// - Parameter account: Rows for privacy, sign-out and account deletion in the family sheet.
-        public init(session: HouseholdSession, @ViewBuilder account: () -> some View) {
+        /// - Parameters:
+        ///   - backups: Where the member's own copies are kept.
+        ///   - account: Rows for privacy, sign-out and account deletion in the settings.
+        public init(
+            session: HouseholdSession, backups: any BackupStorage,
+            @ViewBuilder account: () -> some View
+        ) {
+            _backups = State(initialValue: BackupModel(session: session, storage: backups))
             _store = State(initialValue: session.store)
-            _selection = State(initialValue: .today)
+            _selection = State(initialValue: StartTab.saved.tab)
             self.session = session
             accountSection = AnyView(account())
         }
@@ -90,6 +97,11 @@
                 }
             }
             .modifier(ReminderScheduling(store: store))
+            .environment(backups)
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await backups?.backUpIfDue()
+            }
         }
     }
 
@@ -111,17 +123,26 @@
         }
     }
 
+    extension View {
+        /// For a sheet over the tabs: failures appear in it while it is open.
+        func showsSessionFailures(of session: HouseholdSession?) -> some View {
+            modifier(SessionFailureAlert(session: session, isInSheet: true))
+                .onAppear { session?.sheetShowsFailures = true }
+                .onDisappear { session?.sheetShowsFailures = false }
+        }
+    }
+
     /// Tells the member when the server refused a change; the screens already show its version.
     struct SessionFailureAlert: ViewModifier {
         let session: HouseholdSession?
-        var isInFamilySheet = false
+        var isInSheet = false
 
         func body(content: Content) -> some View {
             content.alert(
                 "Değişiklik kaydedilemedi",
                 isPresented: Binding(
                     get: {
-                        session?.failure != nil && session?.isFamilyPresented == isInFamilySheet
+                        session?.failure != nil && session?.sheetShowsFailures == isInSheet
                     },
                     set: { if !$0 { session?.failure = nil } })
             ) {

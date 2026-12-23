@@ -56,7 +56,7 @@ struct RootView: View {
             }
             .task { await PaymentReminders.cancelAll() }
         case .household(let session):
-            MainTabs(session: session) { AccountSection(root: root) }
+            MainTabs(session: session, backups: root.backups) { AccountSection(root: root) }
                 // A different household starts with fresh tabs.
                 .id(ObjectIdentifier(session))
         }
@@ -81,7 +81,7 @@ private struct AccountMenu: ToolbarContent {
     }
 }
 
-/// The same actions as rows of the family sheet.
+/// The same actions as rows of the settings.
 private struct AccountSection: View {
     let root: RootModel
     @State private var deletion: DeleteAccountModel?

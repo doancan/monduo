@@ -13,7 +13,7 @@ public struct UndoToast: View {
     public var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.monduoAccentText)
                 .accessibilityHidden(true)
             Text(title)
                 .font(.subheadline.weight(.semibold))
