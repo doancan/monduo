@@ -11113,6 +11113,23 @@
           }
         }
       }
+    },
+    "Klavyeyi kapat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide keyboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klavyeyi kapat"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

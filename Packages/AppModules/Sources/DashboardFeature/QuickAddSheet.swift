@@ -102,24 +102,32 @@
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Vazgeç", role: .cancel) { dismiss() }
                     }
-                    ToolbarItemGroup(placement: .keyboard) {
-                        // The number pad has no return key.
-                        if focus != nil {
-                            Spacer()
-                            Button("Tamam") { focus = nil }
-                        }
-                    }
                 }
                 .safeAreaInset(edge: .bottom) {
                     if kind != .stock {
-                        Button(action: save) {
-                            Text(saveTitle)
-                                .frame(maxWidth: .infinity)
-                                .prominentButtonLabel()
+                        HStack(spacing: 8) {
+                            Button(action: save) {
+                                Text(saveTitle)
+                                    .frame(maxWidth: .infinity)
+                                    .prominentButtonLabel()
+                            }
+                            .buttonStyle(.glassProminent)
+                            .disabled(!canSave)
+                            // The number pad has no return key.
+                            if focus != nil {
+                                Button {
+                                    focus = nil
+                                } label: {
+                                    Label(
+                                        "Klavyeyi kapat",
+                                        systemImage: "keyboard.chevron.compact.down"
+                                    )
+                                    .labelStyle(.iconOnly)
+                                }
+                                .buttonStyle(.glass)
+                            }
                         }
-                        .buttonStyle(.glassProminent)
                         .controlSize(.large)
-                        .disabled(!canSave)
                         .padding(.horizontal)
                         .padding(.bottom, 8)
                     }

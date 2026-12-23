@@ -9,8 +9,6 @@
         @Environment(HouseholdStore.self) private var store
         @Binding var selection: MainTabs.Tab
         @State private var query = ""
-        /// The field stays on screen; this only tracks whether it is being edited.
-        @State private var isSearchPresented = false
         @State private var editing: StockItem?
         @State private var editingExpense: Expense?
 
@@ -53,7 +51,6 @@
                                     suggestion in
                                     Button {
                                         query = suggestion
-                                        isSearchPresented = true
                                     } label: {
                                         Label(suggestion, systemImage: "magnifyingglass")
                                     }
@@ -70,7 +67,7 @@
                 .navigationTitle("Ara")
                 .toolbar { QuickAddToolbarItem(store: store) }
                 .searchable(
-                    text: $query, isPresented: $isSearchPresented,
+                    text: $query,
                     placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Eşya, stok, harcama…"
                 )
@@ -192,13 +189,8 @@
                         Button {
                             editingExpense = expense
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                ExpenseRow(expense: expense)
-                                Text(expense.date.formatted(.dateTime.day().month(.wide).year()))
-                                    .font(.footnote)
-                                    .foregroundStyle(Color.monduoSecondaryText)
-                            }
-                            .contentShape(.rect)
+                            ExpenseRow(expense: expense, showsDate: true)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Düzenler")

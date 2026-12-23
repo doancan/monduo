@@ -89,6 +89,8 @@
     struct ExpenseRow: View {
         @Environment(HouseholdStore.self) private var store
         let expense: Expense
+        /// For lists that are not grouped by day.
+        var showsDate = false
 
         var body: some View {
             RowStack {
@@ -105,6 +107,11 @@
                     }
                     .font(.subheadline)
                     .foregroundStyle(Color.monduoSecondaryText)
+                    if showsDate {
+                        Text(expense.date.formatted(.dateTime.day().month(.wide).year()))
+                            .font(.footnote)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                    }
                 }
                 Spacer()
                 Text(expense.amount.spentLira)
