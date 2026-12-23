@@ -3,11 +3,11 @@ import CryptoKit
 import Foundation
 import Observation
 
-/// Passwordless sign-in: with Apple, or with a code sent to an email address.
+/// Passwordless sign-in: with Apple and, where offered, with a code sent to an email address.
 @Observable
 public final class SignInModel {
     public enum Step: Equatable {
-        /// Choosing between Apple and email.
+        /// Choosing how to sign in.
         case welcome
         case email
         case code(EmailAddress)
@@ -37,6 +37,9 @@ public final class SignInModel {
 
     public var isCodeComplete: Bool { (try? OneTimeCode(code)) != nil }
 
+    /// Whether an emailed code is offered next to Apple.
+    public let offersEmail: Bool
+
     private let auth: any AuthService
     private let now: () -> Date
     private let onSignedIn: (UserID) -> Void
@@ -44,13 +47,15 @@ public final class SignInModel {
     private var appleNonce: String?
 
     /// - Parameters:
+    ///   - offersEmail: Whether a code by email is offered next to Apple.
     ///   - now: The current time; injected so the resend countdown is testable.
     ///   - onSignedIn: Called once after a successful verification.
     public init(
-        auth: any AuthService, now: @escaping () -> Date = Date.init,
+        auth: any AuthService, offersEmail: Bool, now: @escaping () -> Date = Date.init,
         onSignedIn: @escaping (UserID) -> Void
     ) {
         self.auth = auth
+        self.offersEmail = offersEmail
         self.now = now
         self.onSignedIn = onSignedIn
     }
@@ -134,6 +139,7 @@ public final class SignInModel {
     }
 
     public func chooseEmail() {
+        guard offersEmail else { return }
         error = nil
         step = .email
     }

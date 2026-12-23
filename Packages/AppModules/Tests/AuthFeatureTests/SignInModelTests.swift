@@ -70,8 +70,12 @@ struct SignInModelTests {
     let service = FakeAuthService()
     let clock = ManualClock()
 
-    func makeModel(onSignedIn: @escaping (UserID) -> Void = { _ in }) -> SignInModel {
-        SignInModel(auth: service, now: { [clock] in clock.now }, onSignedIn: onSignedIn)
+    func makeModel(
+        offersEmail: Bool = true, onSignedIn: @escaping (UserID) -> Void = { _ in }
+    ) -> SignInModel {
+        SignInModel(
+            auth: service, offersEmail: offersEmail, now: { [clock] in clock.now },
+            onSignedIn: onSignedIn)
     }
 
     func modelAtCodeStep(onSignedIn: @escaping (UserID) -> Void = { _ in }) async -> SignInModel {
@@ -85,6 +89,14 @@ struct SignInModelTests {
 
     @Test func startsByOfferingBothWays() {
         #expect(makeModel().step == .welcome)
+    }
+
+    @Test func emailCannotBeChosenWhenItIsNotOffered() {
+        let model = makeModel(offersEmail: false)
+
+        model.chooseEmail()
+
+        #expect(model.step == .welcome)
     }
 
     @Test func goingBackFromEmailKeepsTheAddress() async {

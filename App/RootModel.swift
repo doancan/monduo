@@ -161,7 +161,9 @@ final class RootModel {
         // The next user must not send or receive anything through the old session.
         if let session = screen.session { Task { await session.close() } }
         screen = .signIn(
-            SignInModel(auth: services.auth) { [weak self] user in
+            SignInModel(
+                auth: services.auth, offersEmail: AppConfiguration.offersEmailSignIn
+            ) { [weak self] user in
                 Task { await self?.didSignIn(user) }
             })
     }

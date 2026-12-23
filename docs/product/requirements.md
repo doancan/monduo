@@ -15,7 +15,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | ID | Gereksinim | Kabul kriteri (Given/When/Then) | Öncelik | Durum | Spec |
 |----|------------|-------------------------------|---------|-------|------|
 | FR-001 | E-posta ile tek kullanımlık kodla giriş | **Given** geçerli e-posta **When** kod istenir ve doğru kod girilir **Then** oturum açılır; yanlış/süresi dolmuş kodda genel hata gösterilir, hesabın varlığı sızdırılmaz | MVP | Geliştiriliyor | — |
-| FR-002 | Sign in with Apple ile giriş | **Given** Apple kimliği **When** kullanıcı onaylar **Then** oturum açılır; e-posta gizleme (relay) desteklenir | MVP | Geliştiriliyor | — |
+| FR-002 | Sign in with Apple ile giriş | **Given** Apple kimliği **When** kullanıcı onaylar **Then** oturum açılır; e-posta gizleme (relay) desteklenir | MVP | Tamamlandı | — |
 | FR-003 | Ev oluşturma | **Given** evi olmayan oturumlu kullanıcı **When** 1–60 karakter ad girer **Then** ev oluşur ve kullanıcı Sahip olur; boş ad reddedilir | MVP | Tamamlandı | — |
 | FR-004 | Üye davet etme | **Given** Sahip/Yönetici **When** davet oluşturur **Then** tek kullanımlık, 72 saat geçerli kod/link üretilir; Üye rolü davet oluşturamaz | MVP | Tamamlandı | — |
 | FR-005 | Daveti kabul etme | **Given** geçerli davet **When** oturumlu kullanıcı kabul eder **Then** eve Üye olarak eklenir; kullanılmış/süresi dolmuş/bilinmeyen kod aynı genel hatayı verir | MVP | Tamamlandı | — |
@@ -125,7 +125,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | A-007 | Offline okuma + yazma kuyruğu; metinde LWW (sunucu zamanı), stokta delta | Marketteki zayıf sinyal | Yüksek | Onaylandı |
 | A-008 | Tek geliştirici, son tarih yok, beta ≤ 50 $/ay, MVP'de ödeme yok | Ürün sahibi kararı | Orta | Onaylandı |
 | A-009 | Başarı: 15 hanelik TestFlight betası, 6. haftada metrikler (vision.md) | Ürün sahibi kararı | Orta | Onaylandı |
-| A-010 | İlk sürümde giriş e-posta OTP ile; Sign in with Apple, Apple Developer Team ID gelince ilk dilimde | Apple girişi imzalı build + Apple Developer hesabı ister | Düşük | Onaylandı |
+| A-010 | 1.0'da giriş yalnızca Apple ile; e-posta kodu her adrese ulaşınca açılır ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)) | Ücretsiz e-posta planı yalnızca doğrulanmış adreslere gönderiyor | Orta | Onaylandı |
 | A-011 | Görünürlük üç seviyeli (Ortak / Eşimle / Kişisel); A-005'i genişletir; finans defteri ADR-0009 | Prototip incelemesi | Yüksek | Onaylandı |
 
 ## Açık sorular

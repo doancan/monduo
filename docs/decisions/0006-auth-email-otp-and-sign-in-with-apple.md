@@ -1,6 +1,6 @@
 # 0006. Kimlik doğrulama: e-posta OTP + Sign in with Apple (Supabase Auth)
 
-- **Durum:** Kabul
+- **Durum:** Kabul; 1.0 mağaza derlemesinde e-posta girişi kapalı ([ADR-0011](0011-apple-only-sign-in-for-1-0.md))
 - **Tarih:** 2026-11-20
 
 ## Bağlam

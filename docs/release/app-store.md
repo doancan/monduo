@@ -12,7 +12,7 @@ güncellenir; burada yalnızca 1.0'da gerçekten çalışan özellikler yazılı
 | Birincil dil | Türkçe; ikinci dil İngilizce (Birleşik Krallık) |
 | Kategori | Verimlilik; ikincil: Finans |
 | Fiyat | Ücretsiz, uygulama içi satın alma yok |
-| Ülkeler | Türkiye ile başlanır; AB ülkeleri eklenirse DSA tacir beyanı gerekir |
+| Ülkeler | Türkiye ile başlanır; DSA tacir durumu AB dışında da beyan edilir |
 | Gizlilik politikası | tr `https://monduoapp.com/gizlilik`, en `https://monduoapp.com/en/privacy` |
 | Destek | tr `https://monduoapp.com/destek`, en `https://monduoapp.com/en/support` |
 | Telif | 2026 Doğancan Kalıpçılar |
@@ -109,7 +109,7 @@ Takip (tracking): **Hayır**. Aşağıdakilerin hepsi "kullanıcıyla ilişkili"
 
 | App Store Connect başlığı | Veri |
 |---|---|
-| İletişim bilgileri › E-posta adresi | Giriş |
+| İletişim bilgileri › E-posta adresi | Hesap (Apple ile girişte gelir) |
 | İletişim bilgileri › Ad | Evde görünen ad |
 | Tanımlayıcılar › Kullanıcı kimliği | Hesap |
 | Finansal bilgiler › Diğer finansal bilgiler | Harcama, gelir, bütçe kayıtları |
@@ -120,7 +120,8 @@ Toplanmayanlar: konum, kişiler, fotoğraf, kullanım verisi, tanılama, reklam 
 ## Yaş derecelendirmesi
 
 Bütün içerik sorularına **Yok**; sınırsız web erişimi, mesajlaşma, reklam, kumar, sağlık içeriği
-**Hayır**. Liste ve harcamalar yalnızca davetle girilen evin üyelerine görünür, herkese açık içerik
+**Hayır**. Konum paylaşımı (Shared Location) ve flört/ilişki (Dating and Relationships): **Hayır**. Sosyal medya özelliği
+(Social Media): **Hayır**; akış, takipçi, sohbet ya da herkese açık paylaşım yoktur. Liste ve harcamalar yalnızca davetle girilen evin üyelerine görünür, herkese açık içerik
 yoktur. Beklenen sonuç: **4+**.
 
 ## Diğer beyanlar
@@ -134,8 +135,8 @@ yoktur. Beklenen sonuç: **4+**.
 ```text
 Monduo is a shared household organiser: shopping list, supplies and a manually kept budget.
 
-Signing in: tap "Sign in with Apple". No demo account is needed; a new account can create a home in
-a few seconds and sees every feature. E-mail sign-in sends a six-digit code instead of a password.
+Signing in: tap "Continue with Apple", the only way to sign in. No demo account is needed; a new account can create a home in
+a few seconds and sees every feature. The name shown to other members is optional.
 
 Family sharing: Today > family button > Invite a member creates a code. A second account can join
 with "Join with an invite code" on the first screen.
@@ -144,12 +145,17 @@ Account deletion: Today > family button > Delete Account.
 
 The app does not connect to banks, process payments or give financial advice. Notifications are
 optional, local, and only announce payment days that the user entered.
+
+External services: Supabase (accounts and data, hosted in the EU), Apple (sign-in). No analytics, ads or AI.
+The app works the same in every region; amounts are in Turkish lira.
 ```
 
 ## Göndermeden önce
 
-- [ ] Apple ile giriş ve hesap silme gerçek bir iPhone'da denendi (FR-002). İnceleme notu buna dayanır.
-- [ ] E-posta kodu, hesapta doğrulanmamış bir adrese de ulaşıyor; ulaşmıyorsa e-posta girişi gizli.
+- [x] Apple ile giriş ve hesap silme gerçek bir iPhone'da, canlı sunucuyla denendi (FR-002, 2026-12-23). İnceleme notu buna dayanır.
+- [x] E-posta girişi mağaza derlemesinde gizli ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)).
+- [x] Güncel destek ve gizlilik sayfaları yayında.
 - [x] iOS 26 simülatöründe ekranlar görüldü (ADR-0007).
+- [ ] Gerçek iPhone'da çekilmiş kısa ekran kaydı inceleme notuna eklendi (giriş, ev kurma, hesap silme).
 - [ ] TestFlight derlemesi canlı sunucuyla açıldı.
-- [ ] AB'de yayınlanacaksa DSA tacir beyanı verildi.
+- [ ] DSA tacir durumu beyan edildi (AB'de yayınlanmasa da yeni uygulama göndermek için gerekir).

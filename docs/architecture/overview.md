@@ -64,6 +64,8 @@ bunun yerine `MainTabs` ekranlarını örnek veriyle açar.
 
 ### Giriş (e-posta OTP)
 
+Yalnızca Debug derlemesinde sunulur; mağaza derlemesi Apple ile giriş kullanır ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)).
+
 ```mermaid
 sequenceDiagram
   participant U as Kullanıcı

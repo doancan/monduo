@@ -26,7 +26,6 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
-    TARGETED_DEVICE_FAMILY: "1"
 targets:
   Monduo:
     type: application
@@ -53,10 +52,20 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     postBuildScripts:
-      - name: Require HTTPS in release builds
+      - name: Check backend settings of release builds
         script: |
           if [ "$CONFIGURATION" = "Release" ]; then
             /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$SCRIPT_INPUT_FILE_0" || true
+            # Otherwise the archive would ship an app that cannot reach the server.
+            url="$(/usr/libexec/PlistBuddy -c "Print :MonduoSupabaseURL" "$SCRIPT_INPUT_FILE_0")"
+            key="$(/usr/libexec/PlistBuddy -c "Print :MonduoSupabasePublishableKey" "$SCRIPT_INPUT_FILE_0")"
+            case "$url" in
+              https://?*) ;;
+              *) echo "error: Release needs an https MONDUO_SUPABASE_URL in Config/Local.xcconfig, found '$url'"; exit 1 ;;
+            esac
+            if [ -z "$key" ]; then
+              echo "error: Release needs MONDUO_SUPABASE_PUBLISHABLE_KEY in Config/Local.xcconfig"; exit 1
+            fi
           fi
         inputFiles:
           - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
@@ -68,6 +77,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Monduo
+        # iPhone only. Set on the target: XcodeGen gives iOS targets "1,2", which overrides the project level.
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: $(MONDUO_BUNDLE_ID)
         DEVELOPMENT_TEAM: $(MONDUO_DEVELOPMENT_TEAM)
         CODE_SIGN_STYLE: Automatic
