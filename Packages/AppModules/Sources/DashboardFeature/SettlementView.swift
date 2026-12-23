@@ -174,7 +174,6 @@
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
-                            .accessibilityLabel("Tutar")
                     }
                 } header: {
                     Text("\(transfer.from.name) → \(transfer.to.name)")

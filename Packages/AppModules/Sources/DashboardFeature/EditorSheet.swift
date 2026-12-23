@@ -165,7 +165,6 @@
                     LabeledContent("Yeri") {
                         TextField("Yeri (ör. Mutfak)", text: $place)
                             .multilineTextAlignment(.trailing)
-                            .accessibilityLabel("Yeri")
                             .textInput(.sentence)
                     }
                 } footer: {
@@ -239,8 +238,7 @@
                         .accessibilityLabel("Eşya adı").textInput(.sentence)
                     LabeledContent("Oda") {
                         TextField("Oda", text: $room)
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityLabel("Oda").textInput(.sentence)
+                            .multilineTextAlignment(.trailing).textInput(.sentence)
                     }
                     TextField(
                         "Tam yeri (ör. TV ünitesi › 2. çekmece)", text: $place, axis: .vertical
