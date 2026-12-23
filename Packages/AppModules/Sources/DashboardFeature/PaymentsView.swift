@@ -1,0 +1,133 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Everything that has to be paid in the next month in one list, whatever kind of record it
+    /// comes from. Overdue payments stay on top until they are marked.
+    struct PaymentsView: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            let overdue = store.payments.filter { $0.isOverdue(on: .now) }
+            let upcoming = store.payments.filter { !$0.isOverdue(on: .now) }
+            List {
+                Group {
+                    if store.payments.isEmpty {
+                        ContentUnavailableView(
+                            "Yaklaşan ödeme yok", systemImage: "checkmark.circle",
+                            description: Text(
+                                "Ekstre, fatura ve aboneliklerinizi aşağıdaki listelerden ekleyin.")
+                        )
+                    }
+                    if !overdue.isEmpty {
+                        Section("Gecikenler") {
+                            ForEach(overdue) { PaymentRow(payment: $0) }
+                        }
+                    }
+                    if !upcoming.isEmpty {
+                        Section {
+                            ForEach(upcoming) { PaymentRow(payment: $0) }
+                        } header: {
+                            Text("Önümüzdeki 31 gün")
+                        } footer: {
+                            Text("Ödediğinizi sola kaydırıp işaretleyin.")
+                        }
+                    }
+                    PaymentListsSection()
+                }
+                .monduoRow()
+            }
+            .monduoScreen()
+            .navigationTitle("Ödemeler")
+        }
+    }
+
+    /// One payment; opens the record it stands for.
+    struct PaymentRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let payment: UpcomingPayment
+        @State private var editing: CardStatement?
+        @State private var paying: UpcomingPayment?
+
+        var body: some View {
+            Group {
+                if let bill = store.subscriptions.first(where: { $0.id == payment.id }) {
+                    NavigationLink {
+                        SubscriptionDetail(subscription: bill)
+                    } label: {
+                        label
+                    }
+                } else {
+                    Button {
+                        editing = store.statements.first { $0.id == payment.id }
+                    } label: {
+                        label.contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .swipeActions {
+                if store.canBePaid(payment) {
+                    Button("Ödendi", systemImage: "checkmark", action: pay)
+                        .tint(Color.monduoAccentText)
+                }
+            }
+            .sheet(item: $editing) { StatementEditor(statement: $0) }
+            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
+        }
+
+        private var label: some View {
+            FinanceRow(
+                symbol: payment.symbol, title: payment.title, detail: payment.dueText(on: .now),
+                amount: payment.amount, isWarning: payment.isOverdue(on: .now))
+        }
+
+        private func pay() {
+            guard store.accounts(payableBy: store.me).isEmpty else {
+                paying = payment
+                return
+            }
+            withAnimation { store.markPaid(payment) }
+        }
+    }
+
+    /// The lists behind the payments, where records are added and changed.
+    private struct PaymentListsSection: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            Section("Kayıtlar") {
+                NavigationLink {
+                    StatementsView()
+                } label: {
+                    FinanceRow(
+                        symbol: "creditcard", title: String(localized: "Kart ekstreleri"),
+                        detail: String(localized: "\(store.statements.count) bekleyen ekstre"),
+                        amount: store.statements.reduce(0) { $0 + $1.amount })
+                }
+                NavigationLink {
+                    InstallmentsView()
+                } label: {
+                    FinanceRow(
+                        symbol: "square.stack.3d.up", title: String(localized: "Taksitler"),
+                        detail: String(
+                            localized:
+                                "\(store.activeInstallments.count) aktif · bu ay ödenecek"),
+                        amount: store.installmentsThisMonth)
+                }
+                NavigationLink {
+                    SubscriptionsView()
+                } label: {
+                    FinanceRow(
+                        symbol: "arrow.triangle.2.circlepath",
+                        title: String(localized: "Abonelikler"),
+                        detail: String(
+                            localized:
+                                "\(store.subscriptions.count) düzenli ödeme, faturalar dahil"),
+                        amount: store.subscriptionsMonthly)
+                }
+            }
+        }
+    }
+#endif

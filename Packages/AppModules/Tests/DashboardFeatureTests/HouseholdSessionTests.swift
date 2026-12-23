@@ -613,6 +613,53 @@ struct BillTests {
         #expect(!new.isOverdue(on: try date(11, 12)))
     }
 
+    @Test func aBillOnAWeekendKeepsItsDay() throws {
+        let calendar = Calendar.current
+        func date(_ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: day)))
+        }
+        // 12 December 2026 is a Saturday; only paydays move to the Friday before.
+        let bill = Subscription(
+            name: "iCloud+", amount: 80, day: 12, symbol: "icloud", since: try date(1))
+        #expect(bill.due(on: try date(11)) == (try date(12)))
+        #expect(!bill.isOverdue(on: try date(12)))
+        #expect(bill.isOverdue(on: try date(13)))
+        #expect(HouseholdStore.nextOccurrence(of: 12, after: try date(1)) == (try date(11)))
+    }
+
+    @Test func statementsAndBillsArePaidFromOneList() throws {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.addAccount(name: "Vadesiz", kind: .bank, balance: 10_000, isPersonal: false)
+        let calendar = Calendar.current
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: .now))
+        let later = try #require(calendar.date(byAdding: .day, value: 20, to: .now))
+        store.subscriptions = [
+            Subscription(
+                name: "İnternet", amount: 400, day: calendar.component(.day, from: tomorrow),
+                symbol: "wifi"),
+            Subscription(
+                name: "Netflix", amount: 200, day: calendar.component(.day, from: later),
+                symbol: "play.tv", lastPaid: calendar.date(byAdding: .month, value: -1, to: later)),
+        ]
+        store.statements = [CardStatement(bank: "Banka", amount: 3_000, due: .now)]
+        #expect(store.payments.map(\.amount) == [3_000, 400, 200])
+        // Too far ahead: a second tap must not pay the next month.
+        #expect(store.payments.map(store.canBePaid) == [true, true, false])
+
+        for payment in store.payments { store.markPaid(payment, from: store.accounts[0].id) }
+        #expect(store.statements.isEmpty)
+        #expect(store.cashOnHand == 6_600)
+        // Paying a card statement is not new spending.
+        #expect(store.expenses.map(\.title) == ["İnternet"])
+    }
+
+    @Test func theSampleListsItsOwnBillsAndStatements() {
+        let store = HouseholdStore.sample()
+        let known = Set(store.subscriptions.map(\.id) + store.statements.map(\.id))
+        #expect(!store.payments.isEmpty)
+        #expect(store.payments.allSatisfy { known.contains($0.id) })
+    }
+
     @Test func payingABillAddedAfterItsDayPaysTheOneShown() throws {
         let store = HouseholdStore(HouseholdSessionTests.household())
         let calendar = Calendar.current

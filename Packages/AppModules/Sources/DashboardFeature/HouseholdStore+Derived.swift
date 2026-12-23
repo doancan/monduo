@@ -10,6 +10,7 @@ extension HouseholdStore {
     func recalculate(now: Date = .now) {
         guard !isLoading else { return }
         recalculateBalances()
+        recalculatePayments(now: now)
         // The sample's totals are made up and richer than its few records.
         guard !isSample else { return }
         let calendar = Calendar.current
@@ -74,7 +75,8 @@ extension HouseholdStore {
         recalculateTimeline(now: now)
     }
 
-    private func recalculateTimeline(now: Date) {
+    /// Bills and card statements of the next month, overdue ones first.
+    private func recalculatePayments(now: Date) {
         let horizon = now.addingTimeInterval(60 * 60 * 24 * 31)
         let bills = subscriptions.map {
             UpcomingPayment(
@@ -90,6 +92,9 @@ extension HouseholdStore {
                 symbol: "creditcard")
         }
         payments = (bills + cards).filter { $0.due <= horizon }.sorted { $0.due < $1.due }
+    }
+
+    private func recalculateTimeline(now: Date) {
         reminders = expiringWarranties.compactMap { item in
             item.warrantyEnds.map {
                 Reminder(

@@ -121,6 +121,7 @@
         let title: String
         let detail: String
         let amount: Decimal
+        var isWarning = false
 
         var body: some View {
             HStack(spacing: 12) {
@@ -129,7 +130,8 @@
                     Text(title)
                     Text(detail)
                         .font(.subheadline)
-                        .foregroundStyle(Color.monduoSecondaryText)
+                        .foregroundStyle(
+                            isWarning ? Color.monduoWarning : Color.monduoSecondaryText)
                 }
                 Spacer(minLength: 8)
                 Text(amount.lira)

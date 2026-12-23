@@ -67,12 +67,15 @@
                                             symbol: subscription.symbol, tint: .monduoAccentText)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(subscription.name)
-                                            Text(renewalText(subscription))
-                                                .font(.subheadline)
-                                                .foregroundStyle(
-                                                    subscription.isOverdue(on: .now)
-                                                        ? Color.monduoWarning
-                                                        : Color.monduoSecondaryText)
+                                            Text(
+                                                UpcomingPayment.dueText(
+                                                    subscription.due(on: .now), on: .now)
+                                            )
+                                            .font(.subheadline)
+                                            .foregroundStyle(
+                                                subscription.isOverdue(on: .now)
+                                                    ? Color.monduoWarning
+                                                    : Color.monduoSecondaryText)
                                         }
                                         Spacer(minLength: 8)
                                         Text(subscription.amount.lira)
@@ -97,23 +100,6 @@
             .sheet(isPresented: $isAddPresented) {
                 AddSubscriptionSheet()
             }
-        }
-
-        private func renewalText(_ subscription: Subscription) -> String {
-            let due = subscription.due(on: .now)
-            let day = due.formatted(.dateTime.day().month(.wide))
-            let days =
-                Calendar.current.dateComponents(
-                    [.day], from: Calendar.current.startOfDay(for: .now), to: due
-                ).day ?? 0
-            let when =
-                switch days {
-                case ..<0: String(localized: "Gecikti")
-                case 0: String(localized: "Bugün")
-                case 1: String(localized: "Yarın")
-                default: String(localized: "\(days) gün sonra")
-                }
-            return "\(when) · \(day)"
         }
     }
 

@@ -167,12 +167,6 @@
                     spent: 1_540, limit: 3_500),
             ]
 
-            store.payments = [
-                UpcomingPayment(title: "Doğalgaz", amount: 1_870, due: days(3), symbol: "flame"),
-                UpcomingPayment(title: "İnternet", amount: 449, due: days(5), symbol: "wifi"),
-                UpcomingPayment(title: "Netflix", amount: 229.99, due: days(9), symbol: "play.tv"),
-            ]
-
             store.incomes = [
                 IncomeSource(member: elif, title: "Maaş", amount: 30_000, day: 15),
                 IncomeSource(member: can, title: "Maaş", amount: 22_000, day: 1),
