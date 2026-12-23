@@ -3,86 +3,56 @@
     import DesignSystem
     import SwiftUI
 
-    /// Who paid what for shared spending this period, and the transfers that even it out.
+    /// Who paid what for shared spending, and the transfers that even it out.
     struct SettlementView: View {
         @Environment(HouseholdStore.self) private var store
-        @State private var isSettled = false
+        @State private var paying: HouseholdStore.Transfer?
 
         var body: some View {
             List {
                 Group {
-                    if !store.settlements.isEmpty, !isSettled {
+                    if store.settlements.isEmpty {
+                        ContentUnavailableView(
+                            "Hesaplar denk", systemImage: "checkmark.seal",
+                            description: Text("Kimse kimseye borçlu değil."))
+                    } else {
                         Section {
                             ForEach(store.settlements) { transfer in
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("\(transfer.from.name) → \(transfer.to.name)")
-                                        .font(.headline)
-                                    Text(transfer.amount.lira)
-                                        .font(.largeTitle.weight(.bold))
-                                        .monospacedDigit()
-                                        .moneyPrivacy(store.hidesAmounts)
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("\(transfer.from.name) → \(transfer.to.name)")
+                                            .font(.headline)
+                                        Text(transfer.amount.lira)
+                                            .font(.largeTitle.weight(.bold))
+                                            .monospacedDigit()
+                                            .moneyPrivacy(store.hidesAmounts)
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                    Button {
+                                        paying = transfer
+                                    } label: {
+                                        Label("Hesaplaştık", systemImage: "checkmark.circle")
+                                            .frame(maxWidth: .infinity)
+                                            .prominentButtonLabel()
+                                    }
+                                    .buttonStyle(.glassProminent)
                                 }
                                 .padding(.vertical, 6)
-                                .accessibilityElement(children: .combine)
-                            }
-                            // Real households cannot record the transfer yet.
-                            if store.isSample {
-                                Button {
-                                    withAnimation { isSettled = true }
-                                } label: {
-                                    Label("Hesaplaştık", systemImage: "checkmark.circle")
-                                        .frame(maxWidth: .infinity)
-                                        .prominentButtonLabel()
-                                }
-                                .buttonStyle(.glassProminent)
                             }
                         } footer: {
-                            Text("Ödenince bu ayın ortak harcamaları eşitlenir.")
+                            Text(
+                                "Ödemeyi kaydedince borçtan düşülür; harcama sayılmaz. Ödenmeyen kısım sonraki aya devreder."
+                            )
                         }
-                    } else {
-                        ContentUnavailableView(
-                            "Hesaplar denk", systemImage: "checkmark.seal",
-                            description: Text("Bu ay kimse kimseye borçlu değil."))
                     }
 
                     Section {
-                        ForEach(store.balances) { balance in
-                            HStack(spacing: 12) {
-                                MemberAvatar(member: balance.member)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(balance.member.name)
-                                    Text(
-                                        "Payı %\(Int((store.share(of: balance.member) * 100).rounded())) · \(balance.owes.lira)"
-                                    )
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.monduoSecondaryText)
-                                    .moneyPrivacy(store.hidesAmounts)
-                                }
-                                Spacer(minLength: 8)
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Group {
-                                        Text("\(balance.paid.lira) ödedi")
-                                            .monospacedDigit()
-                                        Text(
-                                            balance.net >= 0
-                                                ? "+\(balance.net.lira)" : "−\((-balance.net).lira)"
-                                        )
-                                        .font(.subheadline)
-                                        .monospacedDigit()
-                                        .foregroundStyle(
-                                            balance.net >= 0
-                                                ? Color.monduoIncome : Color.monduoWarning)
-                                    }
-                                    .moneyPrivacy(store.hidesAmounts)
-                                }
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
+                        ForEach(store.balances) { balanceRow($0) }
                     } header: {
-                        Text("Bu ay ortak harcamalar")
+                        Text("Ortak harcamalar")
                     } footer: {
                         Text(
-                            "Bölüşüm: \(store.splitRule.localizedTitle). Kişisel kayıtlar hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+                            "Bölüşüm: \(store.splitRule.localizedTitle). Aralık 2026'dan beri. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
                         )
                     }
                 }
@@ -90,6 +60,86 @@
             }
             .monduoScreen()
             .navigationTitle("Hesaplaşma")
+            .sheet(item: $paying) { SettlementSheet(transfer: $0) }
+        }
+
+        private func balanceRow(_ balance: HouseholdStore.Balance) -> some View {
+            HStack(spacing: 12) {
+                MemberAvatar(member: balance.member)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(balance.member.name)
+                    Group {
+                        Text(
+                            "Payı %\(Int((store.share(of: balance.member) * 100).rounded())) · \(balance.owes.lira)"
+                        )
+                        if balance.settled > 0 {
+                            Text("\(balance.settled.lira) geri ödedi")
+                        } else if balance.settled < 0 {
+                            Text("\((-balance.settled).lira) geri aldı")
+                        }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.monduoSecondaryText)
+                    .moneyPrivacy(store.hidesAmounts)
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Group {
+                        Text("\(balance.paid.lira) ödedi")
+                            .monospacedDigit()
+                        Text(
+                            balance.net >= 0
+                                ? "+\(balance.net.lira)" : "−\((-balance.net).lira)"
+                        )
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(
+                            balance.net >= 0 ? Color.monduoIncome : Color.monduoWarning)
+                    }
+                    .moneyPrivacy(store.hidesAmounts)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// Records what was paid back: all of it, or a part.
+    private struct SettlementSheet: View {
+        @Environment(HouseholdStore.self) private var store
+        let transfer: HouseholdStore.Transfer
+        @State private var amount: Decimal?
+
+        init(transfer: HouseholdStore.Transfer) {
+            self.transfer = transfer
+            _amount = State(initialValue: Decimal(kurus: transfer.amount.kurus))
+        }
+
+        private var isPayable: Bool {
+            guard let amount else { return false }
+            return amount > 0 && amount.kurus <= transfer.amount.kurus
+        }
+
+        var body: some View {
+            EditorSheet(
+                title: String(localized: "Hesaplaştık"), canSave: isPayable,
+                save: { store.settle(transfer, amount: amount ?? 0) }
+            ) {
+                Section {
+                    LabeledContent("Tutar") {
+                        TextField("₺0", value: $amount, format: .lira)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .accessibilityLabel("Tutar")
+                    }
+                } header: {
+                    Text("\(transfer.from.name) → \(transfer.to.name)")
+                } footer: {
+                    Text(
+                        "Borç \(transfer.amount.lira). Daha azını yazarsanız kalanı açık kalır."
+                    )
+                }
+            }
         }
     }
 #endif

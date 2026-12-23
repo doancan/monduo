@@ -5,7 +5,7 @@ import Foundation
 public enum HouseholdChange: Codable, Equatable, Sendable {
     public enum Table: String, Codable, Sendable {
         case shopping, stock, belongings, categories, expenses, installments, subscriptions,
-            statements, goals, incomes, accounts, transfers
+            statements, goals, incomes, accounts, transfers, settlements
     }
 
     /// The signed-in member's own name.
@@ -18,6 +18,9 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
     case saveStatement(StatementRecord)
     /// Kept apart from saving: somebody editing the statement must not open it again.
     case payStatement(UUID, on: CalendarDay, from: UUID? = nil)
+    /// Takes a payment back.
+    case reopenStatement(UUID)
+    case saveSettlement(SettlementRecord)
     case saveGoal(GoalRecord)
     case saveIncome(IncomeRecord)
     case saveAccount(AccountRecord)
@@ -39,6 +42,12 @@ extension HouseholdChange {
     public var withFewerLinks: [HouseholdChange] {
         switch self {
         case .saveExpense(var record):
+            var unbilled: [HouseholdChange] = []
+            if record.subscriptionId != nil {
+                var withoutBill = record
+                withoutBill.subscriptionId = nil
+                unbilled = [.saveExpense(withoutBill)]
+            }
             var withoutAccount = record
             withoutAccount.accountId = nil
             record.categoryId = nil
@@ -46,7 +55,8 @@ extension HouseholdChange {
             record.accountId = nil
             record.paidBy = nil
             record.installmentPlanId = nil
-            return [
+            record.subscriptionId = nil
+            return unbilled + [
                 .saveExpense(uncategorized), .saveExpense(withoutAccount), .saveExpense(record),
             ]
         case .payStatement(let id, let day, .some):
@@ -94,7 +104,24 @@ extension HouseholdSnapshot {
             .map(HouseholdChange.saveSubscription)
         changes += Self.saved(statements.map(\.unpaid), old.statements.map(\.unpaid))
             .map(HouseholdChange.saveStatement)
-        changes += Self.saved(statements, old.statements).compactMap { statement in
+        // Open again, or open and unknown here: a refresh may have dropped the paid one.
+        let openBefore = Set(old.statements.filter { $0.paidOn == nil }.map(\.id))
+        changes += statements.filter { $0.paidOn == nil && !openBefore.contains($0.id) }
+            .map { .reopenStatement($0.id) }
+
+        // The server clears the links to a deleted account itself; rewriting the records for that
+        // alone could undo what another member changed in them.
+        let gone = Set(old.accounts.map(\.id)).subtracting(accounts.map(\.id))
+        func kept(_ account: UUID?) -> UUID? { account.flatMap { gone.contains($0) ? nil : $0 } }
+
+        changes += Self.saved(
+            statements,
+            old.statements.map {
+                var copy = $0
+                copy.paidAccountId = kept(copy.paidAccountId)
+                return copy
+            }
+        ).compactMap { statement in
             statement.paidOn.map {
                 .payStatement(statement.id, on: $0, from: statement.paidAccountId)
             }
@@ -103,8 +130,24 @@ extension HouseholdSnapshot {
         changes += Self.saved(incomes, old.incomes).map(HouseholdChange.saveIncome)
         changes += Self.saved(installments, old.installments)
             .map(HouseholdChange.saveInstallment)
-        changes += Self.saved(expenses, old.expenses).map(HouseholdChange.saveExpense)
-        changes += Self.saved(transfers, old.transfers).map(HouseholdChange.saveTransfer)
+        changes += Self.saved(
+            expenses.map(\.asSent),
+            old.expenses.map {
+                var copy = $0.asSent
+                copy.accountId = kept(copy.accountId)
+                return copy
+            }
+        ).map(HouseholdChange.saveExpense)
+        changes += Self.saved(
+            transfers,
+            old.transfers.map {
+                var copy = $0
+                copy.fromAccountId = kept(copy.fromAccountId)
+                copy.toAccountId = kept(copy.toAccountId)
+                return copy
+            }
+        ).map(HouseholdChange.saveTransfer)
+        changes += Self.saved(settlements, old.settlements).map(HouseholdChange.saveSettlement)
 
         let quantities = Dictionary(
             old.stock.map { ($0.id, $0.quantity) }, uniquingKeysWith: { first, _ in first })
@@ -141,6 +184,7 @@ extension HouseholdSnapshot {
         changes += Self.removed(.goals, goals, old.goals)
         changes += Self.removed(.incomes, incomes, old.incomes)
         changes += Self.removed(.transfers, transfers, old.transfers)
+        changes += Self.removed(.settlements, settlements, old.settlements)
         changes += Self.removed(.accounts, accounts, old.accounts)
         changes += Self.removed(.categories, categories, old.categories)
         return changes
@@ -176,6 +220,16 @@ extension AccountRecord {
     fileprivate var uncounted: AccountRecord {
         var copy = self
         copy.balanceKurus = 0
+        copy.countedDays = nil
+        return copy
+    }
+}
+
+extension ExpenseRecord {
+    /// Without what the server assigns.
+    fileprivate var asSent: ExpenseRecord {
+        var copy = self
+        copy.fromSharedMoney = nil
         return copy
     }
 }

@@ -94,6 +94,10 @@ struct Expense: Identifiable, Hashable {
     var createdAt: Date = .now
     /// The account it was paid from; nil by credit card, which is paid with the statement.
     var accountID: Account.ID?
+    /// The bill it paid.
+    var subscriptionID: Subscription.ID?
+    /// It came from a shared account that has since been deleted, or the server says so.
+    var isSharedMoney = false
     var isPersonal: Bool { visibility == .personal }
 }
 
@@ -346,12 +350,24 @@ struct SavingsGoal: Identifiable, Hashable {
     var ratio: Double {
         target > 0 ? NSDecimalNumber(decimal: saved / target).doubleValue : 0
     }
+    var isPastDeadline: Bool { deadline < Calendar.current.startOfDay(for: .now) }
+    /// Nothing once the date has passed: a new one has to be chosen first.
     var monthlyNeeded: Decimal {
+        guard !isPastDeadline else { return 0 }
         // Round partial months up so the monthly amount is never understated.
         let days = Calendar.current.dateComponents([.day], from: .now, to: deadline).day ?? 30
         let months = max(1, Int((Double(days) / 30.44).rounded(.up)))
         return max(0, target - saved) / Decimal(months)
     }
+}
+
+/// Money one member paid another to even out shared spending. Not spending.
+struct SettlementPayment: Identifiable, Hashable {
+    var id = UUID()
+    var from: Member
+    var to: Member
+    var amount: Decimal
+    var date: Date
 }
 
 struct UpcomingPayment: Identifiable, Hashable {

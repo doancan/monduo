@@ -36,6 +36,8 @@ final class HouseholdStore {
     var incomes: [IncomeSource] = []
     var accounts: [Account] = []
     var transfers: [AccountTransfer] = [] { didSet { recalculate() } }
+    /// Money members paid each other to even out; see `balances`.
+    var settlementPayments: [SettlementPayment] = []
     /// The total entered in version 1.0, shown until the server has turned it into an account.
     var cashFromFirstVersion: Decimal = 0
     /// Kept aside so "safe to spend" never reaches zero exactly on payday.
@@ -249,8 +251,12 @@ final class HouseholdStore {
     func deleteWithUndo(_ expense: Expense) {
         guard let expense = expenses.first(where: { $0.id == expense.id }) else { return }
         let plan = installments.first { $0.id == expense.planID }
+        let bill = subscriptions.first { $0.id == expense.subscriptionID }
         delete(expense)
         offerUndo(String(localized: "Harcama silindi")) { store in
+            if let bill, let index = store.subscriptions.firstIndex(where: { $0.id == bill.id }) {
+                store.subscriptions[index].lastPaid = bill.lastPaid
+            }
             if let plan { store.installments.append(plan) }
             store.expenses.append(expense)
             store.expenses.sort { $0.date > $1.date }
@@ -267,12 +273,26 @@ final class HouseholdStore {
         }
     }
 
-    /// Deletes a record, and the instalment plan it started.
+    /// Deletes a record and the instalment plan it started; a bill it paid is open again.
     func delete(_ expense: Expense) {
-        guard expenses.contains(where: { $0.id == expense.id }) else { return }
+        guard let expense = expenses.first(where: { $0.id == expense.id }) else { return }
         if let plan = expense.planID { installments.removeAll { $0.id == plan } }
         expenses.removeAll { $0.id == expense.id }
         if !expense.isPersonal { addSampleSpending(-expense.amount, to: expense.category) }
+        reopenBill(paidBy: expense)
+    }
+
+    /// Only the latest payment of a bill says how far it is paid.
+    private func reopenBill(paidBy expense: Expense) {
+        guard let bill = expense.subscriptionID,
+            !expenses.contains(where: { $0.subscriptionID == bill && $0.date > expense.date }),
+            let index = subscriptions.firstIndex(where: { $0.id == bill }),
+            let lastPaid = subscriptions[index].lastPaid
+        else { return }
+        let calendar = Calendar.current
+        let previous = calendar.date(byAdding: .month, value: -1, to: lastPaid)
+        let added = calendar.startOfDay(for: subscriptions[index].since)
+        subscriptions[index].lastPaid = previous.flatMap { $0 < added ? nil : $0 }
     }
 
     /// The sample's category totals are made up, so they are adjusted instead of recalculated.
@@ -338,8 +358,8 @@ final class HouseholdStore {
 
     /// Spending per day of the month, from the 1st.
     var dailySpending: [Double] = []
-    /// Shared spending of this month, with the shares of earlier instalment purchases.
-    var sharedThisMonth: [Expense] = []
+    /// Shared spending the settlement counts, with the shares of earlier instalment purchases.
+    var settlementExpenses: [Expense] = []
 
     /// Cumulative spending from the 1st of the month to today.
     var cumulativeSpending: [SpendPoint] {
@@ -476,8 +496,10 @@ final class HouseholdStore {
                     title: String(localized: "\(statement.bank) ekstresi"), amount: statement.amount
                 ))
         }
-        let billsDue = subscriptions.filter { subscription in
-            subscription.due(on: now) < nextDate
+        // An overdue bill comes round again, possibly before the next income.
+        let billsDue = subscriptions.flatMap { bill in
+            let next = bill.isOverdue(on: now) ? [bill.nextRenewal(on: now)] : []
+            return ([bill.due(on: now)] + next).filter { $0 < nextDate }.map { _ in bill }
         }
         if !billsDue.isEmpty {
             lines.append(
@@ -485,7 +507,9 @@ final class HouseholdStore {
                     title: String(localized: "\(billsDue.count) fatura ve abonelik"),
                     amount: billsDue.reduce(0) { $0 + $1.amount }))
         }
-        let goalShare = goals.reduce(Decimal(0)) { $0 + $1.monthlyNeeded }
+        // What was already moved to savings this month left the cash; it is not set aside twice.
+        let goalShare = max(
+            0, goals.reduce(0) { $0 + $1.monthlyNeeded } - movedToSavings(inMonthOf: now))
         if goalShare > 0 {
             lines.append(
                 .init(title: String(localized: "Birikim hedefleri (bu ay)"), amount: goalShare))
@@ -505,6 +529,22 @@ final class HouseholdStore {
     }
 
     var adults: [Member] { members.filter(\.isAdult) }
+
+    /// Net of this month's transfers from spendable money into savings.
+    private func movedToSavings(inMonthOf now: Date) -> Decimal {
+        let month = Installment.monthIndex(now)
+        let moved = transfers.filter { Installment.monthIndex($0.date) == month }.reduce(
+            Decimal(0)
+        ) { total, transfer in
+            guard let from = account(transfer.from), let to = account(transfer.to) else {
+                return total
+            }
+            if from.isSpendable, to.kind == .savings { return total + transfer.amount }
+            if from.kind == .savings, to.isSpendable { return total - transfer.amount }
+            return total
+        }
+        return max(0, moved)
+    }
 
     /// Each adult's share of shared spending under the household's split rule.
     func share(of member: Member) -> Double {
@@ -526,20 +566,48 @@ final class HouseholdStore {
         let member: Member
         let paid: Decimal
         let owes: Decimal
-        var net: Decimal { paid - owes }
+        /// Settlement payments made minus those received.
+        let settled: Decimal
+        var net: Decimal { paid - owes + settled }
     }
 
-    /// Shared and partners-only spending this period: who paid what, who owes what.
+    /// Where everybody stands on shared and partners-only spending since the settlement started:
+    /// what is not paid back stays open from month to month.
     var balances: [Balance] {
-        // Somebody who has left can no longer pay or be paid.
-        let shared = (isSample ? expenses : sharedThisMonth).filter {
-            $0.visibility != .personal && $0.paidBy != .former
+        // Somebody who has left can no longer pay or be paid, and household money is nobody's.
+        let shared = (isSample ? expenses : settlementExpenses).filter {
+            $0.visibility != .personal && $0.paidBy != .former && !isHouseholdMoney($0)
         }
         let total = shared.reduce(Decimal(0)) { $0 + $1.amount }
+        let adults = adults
+        let payments = settlementPayments.filter {
+            adults.contains($0.from) && adults.contains($0.to)
+        }
         return adults.map { member in
             let paid = shared.filter { $0.paidBy == member }.reduce(Decimal(0)) { $0 + $1.amount }
             let owes = total * Decimal(share(of: member))
-            return Balance(member: member, paid: paid, owes: owes)
+            let settled = payments.reduce(Decimal(0)) {
+                $0 + ($1.from == member ? $1.amount : 0) - ($1.to == member ? $1.amount : 0)
+            }
+            return Balance(member: member, paid: paid, owes: owes, settled: settled)
+        }
+    }
+
+    private func isHouseholdMoney(_ expense: Expense) -> Bool {
+        guard let id = expense.accountID else { return expense.isSharedMoney }
+        // An account missing here is somebody else's personal one.
+        return account(id).map { !$0.isPersonal } ?? false
+    }
+
+    /// Records that `transfer` was paid, fully or in part.
+    func settle(_ transfer: Transfer, amount: Decimal, now: Date = .now) {
+        let amount = Decimal(kurus: min(amount, transfer.amount).kurus)
+        guard amount > 0 else { return }
+        let payment = SettlementPayment(
+            from: transfer.from, to: transfer.to, amount: amount, date: now)
+        settlementPayments.insert(payment, at: 0)
+        offerUndo(String(localized: "Ödeme kaydedildi")) { store in
+            store.settlementPayments.removeAll { $0.id == payment.id }
         }
     }
 
@@ -689,13 +757,14 @@ final class HouseholdStore {
     func addExpense(
         title: String, amount: Decimal, category: String, visibility: Visibility = .household,
         paidBy: Member? = nil, date: Date = .now, planID: Installment.ID? = nil,
-        from account: Account.ID? = nil
+        from account: Account.ID? = nil, bill: Subscription.ID? = nil
     ) {
         // Nobody else can have paid for what only I may see.
         let payer = visibility == .personal ? me : paidBy ?? me
         let expense = Expense(
             title: title, category: category, amount: amount, date: date, paidBy: payer,
-            visibility: visibility, planID: planID, ownerID: me.id, accountID: account)
+            visibility: visibility, planID: planID, ownerID: me.id, accountID: account,
+            subscriptionID: bill)
         expenses.insert(expense, at: 0)
         if visibility != .personal { addSampleSpending(amount, to: category) }
         let name = category.localizedIfBuiltIn
@@ -728,6 +797,8 @@ final class HouseholdStore {
         var new = expense
         // Nobody else can have paid for what only I may see.
         if new.isPersonal { new.paidBy = me }
+        // Another source was chosen, e.g. the card.
+        if new.accountID != old.accountID { new.isSharedMoney = false }
         if let plan = installments.firstIndex(where: { $0.id == old.planID }) {
             // The first share and its date follow from the purchase.
             new.amount = old.amount
@@ -854,7 +925,7 @@ final class HouseholdStore {
         subscriptions[index].amount = amount
         addExpense(
             title: before.name, amount: amount, category: existingCategory("Faturalar"),
-            from: account)
+            from: account, bill: before.id)
         offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
             added?.revert(store)
             if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {
