@@ -80,4 +80,37 @@ struct FasterEntryTests {
         store.addExpense(title: "Kitap", amount: 10, category: "Market", visibility: .personal)
         #expect(try #require(store.undo).message.contains(Decimal(700).lira) == false)
     }
+
+    // MARK: One receipt, several categories
+
+    @Test func aReceiptIsSplitIntoCategories() {
+        store.addSplitExpense(
+            title: "Migros", total: 500, category: "Market",
+            parts: [
+                .init(category: "Temizlik", amount: 120), .init(category: "Bebek", amount: 80),
+            ],
+            from: AccountTests.bank)
+        #expect(Set(store.expenses.map(\.category)) == ["Market", "Temizlik", "Bebek"])
+        #expect(store.expenses.first { $0.category == "Market" }?.amount == 300)
+        #expect(store.expenses.allSatisfy { $0.title == "Migros" })
+        #expect(store.cashOnHand == 500)
+
+        store.undoLast()
+        #expect(store.expenses.isEmpty)
+        #expect(store.cashOnHand == 1_000)
+    }
+
+    @Test func partsNeverExceedTheReceipt() {
+        store.addSplitExpense(
+            title: "Migros", total: 100, category: "Market",
+            parts: [.init(category: "Temizlik", amount: 120)])
+        #expect(store.expenses.isEmpty)
+    }
+
+    @Test func aReceiptFullyGivenAwayLeavesNothingInTheFirstCategory() {
+        store.addSplitExpense(
+            title: "Migros", total: 100, category: "Market",
+            parts: [.init(category: "Temizlik", amount: 100)])
+        #expect(store.expenses.map(\.category) == ["Temizlik"])
+    }
 }

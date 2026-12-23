@@ -31,6 +31,8 @@
         @State private var visibility = Visibility.household
         @State private var date = Date.now
         @State private var installmentCount = 1
+        /// Amounts of this receipt that belong to other categories.
+        @State private var parts: [HouseholdStore.ReceiptPart] = []
         @State private var account: Account.ID?
         @State private var isRefund = false
         @State private var cardLast4: String?
@@ -42,7 +44,7 @@
         private var canSave: Bool {
             switch kind {
             case .shopping: !name.trimmingCharacters(in: .whitespaces).isEmpty
-            case .expense: (amount ?? 0) > 0
+            case .expense: (amount ?? 0) > 0 && (!isSplit || rest >= 0)
             case .stock: false
             }
         }
@@ -139,6 +141,10 @@
                 + store.categories.filter { $0.name != Self.usualCategory }
         }
 
+        private var canSplit: Bool { installmentCount == 1 && !isRefund }
+        private var isSplit: Bool { canSplit && !parts.isEmpty }
+        private var rest: Decimal { parts.reduce(amount ?? 0) { $0 - ($1.amount ?? 0) } }
+
         /// Every count shops offer, and whatever the bank's message said.
         private var instalmentOptions: [Int] {
             Set(2...12).union(installmentCount > 1 ? [installmentCount] : []).sorted()
@@ -217,6 +223,8 @@
                 .scrollIndicators(.hidden)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
+
+            if canSplit { splitSection }
 
             if !store.recentMerchants.isEmpty {
                 Section("Son harcamalar") {
@@ -305,6 +313,47 @@
             }
         }
 
+        private var splitSection: some View {
+            Section {
+                ForEach($parts) { $part in
+                    HStack {
+                        Picker("Kategori", selection: $part.category) {
+                            ForEach(store.categories) { item in
+                                Text(item.name.localizedIfBuiltIn).tag(item.name)
+                            }
+                        }
+                        .labelsHidden()
+                        Spacer(minLength: 8)
+                        TextField("₺0", value: $part.amount, format: .currency(code: "TRY"))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .accessibilityLabel("\(part.category.localizedIfBuiltIn) tutarı")
+                    }
+                }
+                .onDelete { parts.remove(atOffsets: $0) }
+                Button("Fişi kategorilere böl", systemImage: "square.split.2x1") {
+                    let used = Set(parts.map(\.category)).union([category])
+                    let next = store.categories.first { !used.contains($0.name) }
+                    withAnimation { parts.append(.init(category: next?.name ?? category)) }
+                }
+                .monduoAction()
+            } footer: {
+                if isSplit {
+                    let name = category.localizedIfBuiltIn
+                    if rest >= 0 {
+                        Text("\(name) kategorisine kalan: \(rest.lira)")
+                    } else {
+                        Label(
+                            "Parçaların toplamı fişi \((-rest).lira) aşıyor.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .foregroundStyle(Color.monduoWarning)
+                    }
+                }
+            }
+        }
+
         private var expenseFooter: String {
             var parts = [visibility.explanation]
             if installmentCount > 1, !isRefund, let amount, amount > 0 {
@@ -365,9 +414,15 @@
                             ?? String(localized: "Kart"), category: category,
                         visibility: visibility, paidBy: payer, date: date)
                 } else {
-                    store.addExpense(
-                        title: title, amount: total, category: category, visibility: visibility,
-                        paidBy: payer, date: date, from: account)
+                    if isSplit {
+                        store.addSplitExpense(
+                            title: title, total: total, category: category, parts: parts,
+                            visibility: visibility, paidBy: payer, date: date, from: account)
+                    } else {
+                        store.addExpense(
+                            title: title, amount: total, category: category, visibility: visibility,
+                            paidBy: payer, date: date, from: account)
+                    }
                     if !store.accounts.isEmpty { PaymentSource.remember(account) }
                 }
             case .stock:

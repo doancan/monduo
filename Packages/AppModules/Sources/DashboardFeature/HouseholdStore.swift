@@ -734,6 +734,42 @@ final class HouseholdStore {
         if !new.isPersonal { addSampleSpending(new.amount, to: new.category) }
     }
 
+    /// Part of a receipt that belongs to another category.
+    struct ReceiptPart: Identifiable, Equatable {
+        let id = UUID()
+        var category: String
+        var amount: Decimal?
+
+        init(category: String, amount: Decimal? = nil) {
+            self.category = category
+            self.amount = amount
+        }
+    }
+
+    /// Records one receipt as an expense per category; what the parts leave stays in `category`.
+    func addSplitExpense(
+        title: String, total: Decimal, category: String, parts: [ReceiptPart],
+        visibility: Visibility = .household, paidBy: Member? = nil, date: Date = .now,
+        from account: Account.ID? = nil
+    ) {
+        let parts = parts.compactMap { part in part.amount.map { (part.category, $0) } }
+            .filter { $0.1 > 0 }
+        let rest = total - parts.reduce(0) { $0 + $1.1 }
+        guard rest >= 0 else { return }
+        var steps: [Undo] = []
+        for (category, amount) in parts + (rest > 0 ? [(category, rest)] : []) {
+            addExpense(
+                title: title, amount: amount, category: category, visibility: visibility,
+                paidBy: paidBy, date: date, from: account)
+            if let undo { steps.append(undo) }
+        }
+        guard steps.count > 1 else { return }
+        let name = title.localizedIfBuiltIn
+        offerUndo(String(localized: "\(name) \(steps.count) kategoriye bölündü")) { [steps] store in
+            for step in steps { step.revert(store) }
+        }
+    }
+
     /// Records a purchase in instalments: only the first share counts in this period (FR-074).
     func addInstallmentPurchase(
         title: String, total: Decimal, count: Int, card: String, category: String,
