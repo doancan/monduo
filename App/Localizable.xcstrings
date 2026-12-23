@@ -3197,6 +3197,23 @@
         }
       }
     },
+    "Evinizin kayıtlarını açmak için": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To open the records of your home"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evinizin kayıtlarını açmak için"
+          }
+        }
+      }
+    },
     "Eğlence": {
       "extractionState": "manual",
       "localizations": {
@@ -3363,6 +3380,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eşyayı düzenle"
+          }
+        }
+      }
+    },
+    "Face ID ile kilitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock with Face ID"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile kilitle"
           }
         }
       }
@@ -4693,6 +4727,23 @@
         }
       }
     },
+    "Kilidi aç": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidi aç"
+          }
+        }
+      }
+    },
     "Kimin": {
       "extractionState": "manual",
       "localizations": {
@@ -5169,6 +5220,23 @@
         }
       }
     },
+    "Monduo kilitli": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo is locked"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo kilitli"
+          }
+        }
+      }
+    },
     "Monduo verileri": {
       "extractionState": "manual",
       "localizations": {
@@ -5199,6 +5267,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: %@"
+          }
+        }
+      }
+    },
+    "Monduo'yu açarken ya da bir dakikadan uzun ayrılıp dönünce Face ID veya iPhone'un parolası istenir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID or the iPhone passcode is needed to open Monduo, and again after more than a minute away."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo'yu açarken ya da bir dakikadan uzun ayrılıp dönünce Face ID veya iPhone'un parolası istenir."
           }
         }
       }
@@ -6711,23 +6796,6 @@
         }
       }
     },
-    "Türkçe ve İngilizce arasında iPhone Ayarları'nda, Monduo'nun Dil satırından geçersiniz.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch between Turkish and English in iPhone Settings, under Language on Monduo's page."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Türkçe ve İngilizce arasında iPhone Ayarları'nda, Monduo'nun Dil satırından geçersiniz."
-          }
-        }
-      }
-    },
     "Ulaşım": {
       "extractionState": "manual",
       "localizations": {
@@ -7098,6 +7166,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni abonelik"
+          }
+        }
+      }
+    },
+    "Yeni dil, Monduo'yu kapatıp yeniden açınca geçerli olur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new language applies once you close Monduo and open it again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni dil, Monduo'yu kapatıp yeniden açınca geçerli olur."
           }
         }
       }
@@ -7476,19 +7561,19 @@
         }
       }
     },
-    "iPhone'un Ayarlar uygulamasını açar": {
+    "iPhone'un dili": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens the iPhone's Settings app"
+            "value": "iPhone language"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone'un Ayarlar uygulamasını açar"
+            "value": "iPhone'un dili"
           }
         }
       }
@@ -8118,6 +8203,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ödeyen"
+          }
+        }
+      }
+    },
+    "Önce iPhone Ayarları'nda bir parola belirleyin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a passcode in iPhone Settings first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce iPhone Ayarları'nda bir parola belirleyin."
           }
         }
       }

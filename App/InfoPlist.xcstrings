@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "tr",
+  "strings": {
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So that nobody but you sees your records when Monduo is opened."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo'yu açarken kayıtlarınızı sizden başkasının görmemesi için."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

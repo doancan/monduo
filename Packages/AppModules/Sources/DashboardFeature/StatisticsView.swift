@@ -54,6 +54,7 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                             }
                         }
+                        .redrawnOnThemeChange()
                         .chartYAxis(.hidden)
                         .frame(height: 170)
                         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

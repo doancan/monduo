@@ -13,6 +13,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
   - Çevrimdışı kullanım (FR-044, [ADR-0010](decisions/0010-household-snapshot-and-change-queue.md)).
   - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
+  - Ayarlar: beş tema, açık/koyu görünüm, dil, açılış ekranı, Face ID kilidi, iCloud yedeği ([ADR-0012](decisions/0012-member-owned-icloud-backup.md)).
 - **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
 - **Testler:** 164 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
@@ -27,7 +28,6 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
   gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
-  - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda.
   - Gizli tutulan bölümler (TD-008).
 - **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-006…TD-008).
 
@@ -48,7 +48,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 1. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
-2. iCloud yedeği ve TD-007.
+2. iCloud yedeğini iCloud'a girişli gerçek bir iPhone'da denemek; TD-007.
 
 **iOS 26:** beş sekme 26.4 simülatöründe açık ve koyu görünümde görüldü, ana akış canlı sunucuyla
 dolaşıldı (ADR-0007).
@@ -73,6 +73,7 @@ Simülatör: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 Tamamı [decisions/](decisions/) klasöründe; son beşi:
 
 - [0011 — 1.0'da yalnızca Apple ile giriş](decisions/0011-apple-only-sign-in-for-1-0.md)
+- [0012 — Kullanıcının kendi iCloud'unda yedek, tema ve uygulama dili](decisions/0012-member-owned-icloud-backup.md)
 - [0010 — Anlık görüntü ve değişiklik kuyruğu](decisions/0010-household-snapshot-and-change-queue.md)
 - [0009 — Ev finansı defter modeli](decisions/0009-household-finance-ledger-model.md)
 - [0008 — Paket testleri `xcodebuild` ile](decisions/0008-run-package-tests-through-xcodebuild.md)

@@ -23,6 +23,7 @@
                         AppearanceSection()
                         GeneralSection()
                         HideAmountsSection()
+                        AppLockSection()
                         if !store.isSample { ReminderSection() }
                         DataSection(session: session, backups: backups)
                         if let accountSection { accountSection }
@@ -110,14 +111,8 @@
 
     private struct GeneralSection: View {
         @AppStorage(StartTab.settingKey) private var startTab = StartTab.today
-        @Environment(\.openURL) private var openURL
-
-        /// The language the app runs in, by its own name.
-        private var language: String {
-            let code = Bundle.main.preferredLocalizations.first ?? "tr"
-            let name = Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
-            return name.capitalized(with: Locale(identifier: code))
-        }
+        @State private var language = AppLanguage.saved(domain: Bundle.main.bundleIdentifier)
+        @State private var isRestartNeeded = false
 
         var body: some View {
             Section {
@@ -126,33 +121,28 @@
                 } label: {
                     Label("Açılış ekranı", systemImage: "rectangle.topthird.inset.filled")
                 }
+                .redrawnOnThemeChange()
                 NavigationLink {
                     CategoriesView()
                 } label: {
                     Label("Bütçe ve kategoriler", systemImage: "slider.horizontal.3")
                 }
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                Picker(selection: $language) {
+                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
                 } label: {
-                    LabeledContent {
-                        HStack(spacing: 6) {
-                            Text(language)
-                            Image(systemName: "arrow.up.forward")
-                                .font(.caption)
-                                .accessibilityHidden(true)
-                        }
-                    } label: {
-                        Label("Dil", systemImage: "globe")
-                    }
+                    Label("Dil", systemImage: "globe")
                 }
-                .foregroundStyle(Color.monduoPrimaryText)
-                .accessibilityHint("iPhone'un Ayarlar uygulamasını açar")
+                .redrawnOnThemeChange()
+                .onChange(of: language) {
+                    language.save()
+                    isRestartNeeded = true
+                }
             } header: {
                 Text("Genel")
             } footer: {
-                Text(
-                    "Türkçe ve İngilizce arasında iPhone Ayarları'nda, Monduo'nun Dil satırından geçersiniz."
-                )
+                if isRestartNeeded {
+                    Text("Yeni dil, Monduo'yu kapatıp yeniden açınca geçerli olur.")
+                }
             }
         }
     }

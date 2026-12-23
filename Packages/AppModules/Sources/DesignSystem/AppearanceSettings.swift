@@ -66,6 +66,13 @@ public final class AppearanceSettings {
 extension View {
     /// Applies the chosen theme and mode to everything below, sheets included.
     public func monduoAppearance() -> some View { modifier(AppliedAppearance()) }
+
+    /// For charts and menu pickers: they keep the colours they were first drawn with, so they are
+    /// built again when the theme changes. The tint is set here because an open sheet does not
+    /// receive a new one from the screen below.
+    public func redrawnOnThemeChange() -> some View {
+        tint(Color.monduoAccentText).id(AppearanceSettings.shared.theme)
+    }
 }
 
 private struct AppliedAppearance: ViewModifier {

@@ -43,6 +43,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground
+        NSFaceIDUsageDescription: Monduo'yu açarken kayıtlarınızı sizden başkasının görmemesi için.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # The language row in the system's settings for the app, also with one language on the phone.
         UIPrefersShowingLanguageSettings: true

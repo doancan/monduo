@@ -57,6 +57,7 @@ struct RootView: View {
             .task { await PaymentReminders.cancelAll() }
         case .household(let session):
             MainTabs(session: session, backups: root.backups) { AccountSection(root: root) }
+                .locksWithFaceID()
                 // A different household starts with fresh tabs.
                 .id(ObjectIdentifier(session))
         }

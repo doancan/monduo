@@ -374,6 +374,7 @@
                     .symbolSize(60)
                 }
             }
+            .redrawnOnThemeChange()
             .chartXSelection(value: $selectedDay)
             .chartLegend(.hidden)
             .chartYAxis {
