@@ -46,7 +46,9 @@ public struct PaymentReminders {
                 date: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date))
         }
         let upcoming = payments.compactMap {
-            plan($0.id, $0.title, String(localized: "Ödeme günü yarın."), $0.due, daysBefore: 1)
+            plan(
+                $0.id, $0.title, String(localized: "Ödeme günü yarın."), $0.following ?? $0.due,
+                daysBefore: 1)
         }
         let warranties = reminders.compactMap {
             plan(

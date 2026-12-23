@@ -79,7 +79,8 @@ extension HouseholdStore {
         let bills = subscriptions.map {
             UpcomingPayment(
                 id: $0.id, title: $0.name, amount: $0.amount, due: $0.due(on: now),
-                symbol: $0.symbol
+                symbol: $0.symbol,
+                following: $0.isOverdue(on: now) ? $0.nextRenewal(on: now) : nil
             )
         }
         let cards = statements.map {

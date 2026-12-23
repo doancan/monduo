@@ -438,7 +438,7 @@ struct DerivedNumbersTests {
                     startedOn: CalendarDay(.now))
             ]
         }
-        let due = store.subscriptions[0].openRenewal(on: .now)
+        let due = store.subscriptions[0].due(on: .now)
         store.markPaid(store.subscriptions[0])
         #expect(
             store.subscriptions[0].nextRenewal(on: .now) > due.addingTimeInterval(60 * 60 * 24 * 20)
@@ -573,14 +573,14 @@ struct BillTests {
         // Due on Tuesday 22 December, paid a day later.
         let today = try date(2026, 12, 23)
         var bill = Subscription(name: "Elektrik", amount: 900, day: 22, symbol: "bolt")
-        #expect(bill.openRenewal(on: today) == (try date(2026, 12, 22)))
-        bill.lastPaid = bill.openRenewal(on: today)
+        #expect(bill.due(on: today) == (try date(2026, 12, 22)))
+        bill.lastPaid = bill.due(on: today)
         #expect(bill.nextRenewal(on: today) == (try date(2027, 1, 22)))
         #expect(!bill.canBePaid(on: today))
 
         // Paid two days early: the same bill can not be paid again.
         var early = Subscription(name: "İnternet", amount: 449, day: 25, symbol: "wifi")
-        early.lastPaid = early.openRenewal(on: today)
+        early.lastPaid = early.due(on: today)
         #expect(early.lastPaid == (try date(2026, 12, 25)))
         #expect(early.nextRenewal(on: today) == (try date(2027, 1, 25)))
         #expect(!early.canBePaid(on: today))
@@ -613,6 +613,23 @@ struct BillTests {
         #expect(!new.isOverdue(on: try date(11, 12)))
     }
 
+    @Test func payingABillAddedAfterItsDayPaysTheOneShown() throws {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        let calendar = Calendar.current
+        let recently = try #require(calendar.date(byAdding: .day, value: -3, to: .now))
+        store.subscriptions = [
+            Subscription(
+                name: "Su", amount: 90, day: calendar.component(.day, from: recently),
+                symbol: "drop", since: .now)
+        ]
+        let shown = store.subscriptions[0].due(on: .now)
+        #expect(shown > .now)
+        store.markPaid(store.subscriptions[0])
+        #expect(store.subscriptions[0].due(on: .now) > shown)
+        store.markPaid(store.subscriptions[0])
+        #expect(store.expenses.filter { $0.title == "Su" }.count == 1)
+    }
+
     @Test func anOverdueBillIsStillTakenOffWhatIsSafeToSpend() throws {
         let store = HouseholdStore(HouseholdSessionTests.household())
         store.safetyBuffer = 0
@@ -625,7 +642,11 @@ struct BillTests {
                 symbol: "bolt")
         ]
         #expect(store.payments.map(\.title) == ["Elektrik"])
-        #expect(try #require(store.payments.first).due < calendar.startOfDay(for: .now))
+        let overdue = try #require(store.payments.first)
+        #expect(overdue.isOverdue(on: .now))
+        #expect(store.upcoming.map(\.detail) == [String(localized: "Gecikti")])
+        // The next one is still announced.
+        #expect(PaymentReminders.plans(payments: [overdue], reminders: []).count == 1)
         #expect(store.safeToSpend.available == 9_100)
         store.markPaid(store.subscriptions[0], from: store.accounts[0].id)
         #expect(store.cashOnHand == 9_100)
