@@ -324,6 +324,57 @@
         }
       }
     },
+    "%@ yedeği geri yüklensin mi?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the backup from %@?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yedeği geri yüklensin mi?"
+          }
+        }
+      }
+    },
+    "%@ yedeği için işlemler": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for the backup from %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yedeği için işlemler"
+          }
+        }
+      }
+    },
+    "%@ yedeği silinsin mi?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the backup from %@?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yedeği silinsin mi?"
+          }
+        }
+      }
+    },
     "%@ · %@ ödedi": {
       "extractionState": "manual",
       "localizations": {
@@ -693,6 +744,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld kayıt geri yüklendi."
+          }
+        }
+      }
+    },
+    "%lld kayıt sırada. İnternete bağlanınca eklenecek.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records waiting: %lld. They will be added when you are online."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kayıt sırada. İnternete bağlanınca eklenecek."
           }
         }
       }
@@ -1286,6 +1354,23 @@
         }
       }
     },
+    "Alışveriş sekmesini açar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the Shopping tab"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alışveriş sekmesini açar"
+          }
+        }
+      }
+    },
     "Alışveriş, harcama ya da stok ekle": {
       "extractionState": "manual",
       "localizations": {
@@ -1770,6 +1855,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağış"
+          }
+        }
+      }
+    },
+    "Başka bir evden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From another home"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir evden"
           }
         }
       }
@@ -2292,40 +2394,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu yedek Monduo'nun daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip tekrar deneyin."
-          }
-        }
-      }
-    },
-    "Bu yedek geri yüklensin mi?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore this backup?"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu yedek geri yüklensin mi?"
-          }
-        }
-      }
-    },
-    "Bu yedek silinsin mi?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete this backup?"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu yedek silinsin mi?"
           }
         }
       }
@@ -3061,23 +3129,6 @@
         }
       }
     },
-    "Evde olmayan kayıtlar eklenir ve evdeki herkes görür. Mevcut kayıtlar değişmez.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Records your home does not have are added, and shared ones are visible to everyone in it. Existing records stay as they are."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evde olmayan kayıtlar eklenir ve evdeki herkes görür. Mevcut kayıtlar değişmez."
-          }
-        }
-      }
-    },
     "Evdeki herkes görür, ortak bütçeye yazılır.": {
       "extractionState": "manual",
       "localizations": {
@@ -3176,6 +3227,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evinizde arayın"
+          }
+        }
+      }
+    },
+    "Evinizde olmayan kayıtlar eklenir; ortak olanları evdeki herkes görür. Mevcut kayıtlar değişmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records your home does not have are added; shared ones are visible to everyone in it. Existing records stay as they are."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evinizde olmayan kayıtlar eklenir; ortak olanları evdeki herkes görür. Mevcut kayıtlar değişmez."
           }
         }
       }
@@ -3958,6 +4026,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür."
+          }
+        }
+      }
+    },
+    "Harcama silindi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expense deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harcama silindi"
           }
         }
       }
@@ -5067,6 +5152,23 @@
         }
       }
     },
+    "Listeyi yenile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeyi yenile"
+          }
+        }
+      }
+    },
     "Maaş": {
       "extractionState": "manual",
       "localizations": {
@@ -5233,23 +5335,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monduo kilitli"
-          }
-        }
-      }
-    },
-    "Monduo verileri": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monduo data"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monduo verileri"
           }
         }
       }
@@ -5934,6 +6019,23 @@
         }
       }
     },
+    "Siliniyor…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siliniyor…"
+          }
+        }
+      }
+    },
     "Silinsin mi?": {
       "extractionState": "manual",
       "localizations": {
@@ -6032,6 +6134,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son harcamalar"
+          }
+        }
+      }
+    },
+    "Son yedek alınamadı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last backup failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son yedek alınamadı"
           }
         }
       }
@@ -6847,6 +6966,23 @@
         }
       }
     },
+    "Veriler hazırlanamadı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data could not be prepared"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veriler hazırlanamadı"
+          }
+        }
+      }
+    },
     "Verilerimi dışa aktar": {
       "extractionState": "manual",
       "localizations": {
@@ -7034,6 +7170,23 @@
         }
       }
     },
+    "Yedek geri yüklenemedi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup was not restored"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek geri yüklenemedi"
+          }
+        }
+      }
+    },
     "Yedek iCloud'a kaydedildi.": {
       "extractionState": "manual",
       "localizations": {
@@ -7068,19 +7221,36 @@
         }
       }
     },
-    "Yedek işlemleri": {
+    "Yedek silindi.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Backup actions"
+            "value": "Backup deleted."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yedek işlemleri"
+            "value": "Yedek silindi."
+          }
+        }
+      }
+    },
+    "Yedek silinemedi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup was not deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek silinemedi"
           }
         }
       }
@@ -8458,6 +8628,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "İlk ürünü ekle"
+          }
+        }
+      }
+    },
+    "İnternete bağlanınca tekrar deneyin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again when you are online."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnternete bağlanınca tekrar deneyin."
           }
         }
       }

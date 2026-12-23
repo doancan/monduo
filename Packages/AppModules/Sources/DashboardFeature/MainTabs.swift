@@ -54,32 +54,12 @@
                 }
                 SwiftUI.Tab("Ara", systemImage: "magnifyingglass", value: Tab.search, role: .search)
                 {
-                    SearchView()
+                    SearchView(selection: $selection)
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            .overlay(alignment: .bottom) {
-                // Above the tab bar, in thumb reach and clear of the navigation bar.
-                if let last = store.lastAdded {
-                    UndoToast(
-                        title: store.hidesAmounts
-                            ? String(localized: "\(last.category.localizedIfBuiltIn) eklendi")
-                            : String(
-                                localized:
-                                    "\(last.amount.lira) \(last.category.localizedIfBuiltIn) eklendi"
-                            )
-                    ) {
-                        withAnimation { store.undoLastAdded() }
-                    }
-                    .padding(.bottom, 96)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .task(id: last.id) {
-                        do { try await Task.sleep(for: .seconds(5)) } catch { return }
-                        withAnimation { store.lastAdded = nil }
-                    }
-                }
-            }
-            .animation(.snappy, value: store.lastAdded?.id)
+            // Above the tab bar, in thumb reach and clear of the navigation bar.
+            .overlay(alignment: .bottom) { UndoOverlay(store: store) }
             .sheet(isPresented: $store.isQuickAddPresented) {
                 QuickAddSheet()
                     .presentationDetents([.medium, .large])
@@ -120,6 +100,48 @@
                 guard !store.isSample else { return }
                 await PaymentReminders.replace(with: plans)
             }
+        }
+    }
+
+    /// Offers to take back the expense that was just added or deleted.
+    private struct UndoOverlay: View {
+        let store: HouseholdStore
+        @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+
+        private var id: UUID? { store.lastDeleted?.id ?? store.lastAdded?.id }
+
+        private var title: String {
+            if store.lastDeleted != nil { return String(localized: "Harcama silindi") }
+            guard let last = store.lastAdded else { return "" }
+            let category = last.category.localizedIfBuiltIn
+            return store.hidesAmounts
+                ? String(localized: "\(category) eklendi")
+                : String(localized: "\(last.amount.lira) \(category) eklendi")
+        }
+
+        var body: some View {
+            VStack {
+                if let id {
+                    UndoToast(title: title) { withAnimation { undo() } }
+                        .padding(.bottom, 96)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .task(id: id) {
+                            AccessibilityNotification.Announcement(title).post()
+                            // Finding the button takes longer without seeing it.
+                            guard !isVoiceOverOn else { return }
+                            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                            withAnimation {
+                                store.lastAdded = nil
+                                store.lastDeleted = nil
+                            }
+                        }
+                }
+            }
+            .animation(.snappy, value: id)
+        }
+
+        private func undo() {
+            if store.lastDeleted != nil { store.undoLastDeleted() } else { store.undoLastAdded() }
         }
     }
 

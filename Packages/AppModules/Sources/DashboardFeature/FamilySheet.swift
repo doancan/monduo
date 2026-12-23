@@ -83,7 +83,7 @@
                 }
                 .sheet(isPresented: $isInvitePresented) {
                     InviteSheet()
-                        .presentationDetents([.medium])
+                        .presentationDetents([.medium, .large])
                 }
                 .onAppear { name = store.me.name == HouseholdStore.unnamed ? "" : store.me.name }
                 // Also when the sheet is swiped away.
@@ -159,54 +159,59 @@
 
         var body: some View {
             NavigationStack {
-                VStack(spacing: 20) {
-                    if let invite {
-                        Text("Bu kodu eve katılacak kişiyle paylaşın.")
+                ScrollView {
+                    VStack(spacing: 20) {
+                        if let invite {
+                            Text("Bu kodu eve katılacak kişiyle paylaşın.")
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(Color.monduoSecondaryText)
+                            Text(invite.grouped)
+                                .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
+                                .minimumScaleFactor(0.6)
+                                .lineLimit(1)
+                                .textSelection(.enabled)
+                                .accessibilityLabel(
+                                    "Davet kodu \(invite.code.map(String.init).joined(separator: " "))"
+                                )
+                            Text(
+                                session == nil
+                                    ? "Örnek kod; henüz kimse bu kodla katılamaz."
+                                    : "72 saat geçerli · tek kullanımlık. Yeni kod oluşturunca eskisi çalışmaz."
+                            )
+                            .font(.footnote)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(Color.monduoSecondaryText)
-                        Text(invite.grouped)
-                            .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                            .textSelection(.enabled)
-                            .accessibilityLabel(
-                                "Davet kodu \(invite.code.map(String.init).joined(separator: " "))")
-                        Text(
-                            session == nil
-                                ? "Örnek kod; henüz kimse bu kodla katılamaz."
-                                : "72 saat geçerli · tek kullanımlık. Yeni kod oluşturunca eskisi çalışmaz."
-                        )
-                        .font(.footnote)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(Color.monduoSecondaryText)
-                        ShareLink(
-                            item:
-                                String(
-                                    localized:
-                                        "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: \(invite.grouped)"
-                                )
-                        ) {
-                            Label("Kodu paylaş", systemImage: "square.and.arrow.up")
-                                .frame(maxWidth: .infinity)
-                                .prominentButtonLabel()
+                            ShareLink(
+                                item:
+                                    String(
+                                        localized:
+                                            "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: \(invite.grouped)"
+                                    )
+                            ) {
+                                Label("Kodu paylaş", systemImage: "square.and.arrow.up")
+                                    .frame(maxWidth: .infinity)
+                                    .prominentButtonLabel()
+                            }
+                            .buttonStyle(.glassProminent)
+                            .controlSize(.large)
+                        } else if let error {
+                            ContentUnavailableView {
+                                Label("Kod oluşturulamadı", systemImage: "wifi.exclamationmark")
+                            } description: {
+                                Text(error.userMessage)
+                            } actions: {
+                                Button("Tekrar dene") { Task { await create() } }
+                                    .monduoAction()
+                            }
+                        } else {
+                            ProgressView("Kod hazırlanıyor…")
                         }
-                        .buttonStyle(.glassProminent)
-                        .controlSize(.large)
-                    } else if let error {
-                        ContentUnavailableView {
-                            Label("Kod oluşturulamadı", systemImage: "wifi.exclamationmark")
-                        } description: {
-                            Text(error.userMessage)
-                        } actions: {
-                            Button("Tekrar dene") { Task { await create() } }
-                                .monduoAction()
-                        }
-                    } else {
-                        ProgressView("Kod hazırlanıyor…")
                     }
+                    .padding()
+                    .frame(maxWidth: .infinity)
                 }
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
+                .defaultScrollAnchor(.center, for: .alignment)
                 .navigationTitle("Üye davet et")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

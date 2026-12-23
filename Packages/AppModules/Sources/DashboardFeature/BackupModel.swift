@@ -5,21 +5,36 @@ import Observation
 /// The member's own copies of the household: made on request or once a day, and put back from here.
 @Observable
 final class BackupModel {
-    enum Activity: Equatable {
-        case saving, restoring, deleting
+    enum Action: Equatable {
+        case save
+        case restore(BackupFile)
+        case delete(BackupFile)
     }
 
     enum Outcome: Equatable {
-        case saved
+        case saved, deleted
         /// How many records came back; zero when the household already had everything.
         case restored(Int)
+        /// The connection was lost: this many records are sent later.
+        case waiting(Int)
+    }
+
+    struct Failure: Equatable {
+        let action: Action
+        let error: BackupError
+
+        /// The same file will not become readable by trying again.
+        var canRetry: Bool { error != .unreadable && error != .newerVersion }
     }
 
     /// `nil` until iCloud has answered.
     private(set) var files: [BackupFile]?
-    private(set) var activity: Activity?
+    /// Why the list could not be read.
+    private(set) var listError: BackupError?
+    private(set) var running: Action?
     private(set) var outcome: Outcome?
-    private(set) var error: BackupError?
+    /// Stays until something else is done, so that a failed daily backup is seen.
+    private(set) var failure: Failure?
 
     /// Makes a copy once a day when the app is opened.
     var isAutomatic: Bool {
@@ -49,52 +64,39 @@ final class BackupModel {
     func load() async {
         do {
             files = try await storage.files()
-            error = nil
+            listError = nil
         } catch {
-            self.error = error
+            listError = error
         }
     }
 
-    func backUp() async {
-        await perform(.saving) { () async throws(BackupError) in
-            try await save()
-            return .saved
-        }
-    }
+    func backUp() async { await perform(.save) }
 
-    /// Runs when the app is opened. Quiet: a problem shows in the settings, and the next opening
-    /// tries again.
+    /// Runs when the app is opened. A problem shows in the settings, and the next opening tries
+    /// again.
     func backUpIfDue() async {
-        guard isAutomatic, activity == nil else { return }
+        guard isAutomatic, running == nil else { return }
         let name = name.text(on: today())
         do {
             guard try await !storage.files().contains(where: { $0.name == name }) else { return }
         } catch {
-            self.error = error
+            failure = Failure(action: .save, error: error)
             return
         }
         await backUp()
         outcome = nil
     }
 
-    func restore(_ file: BackupFile) async {
-        await perform(.restoring) { () async throws(BackupError) in
-            let backup = try HouseholdBackup(decoding: await storage.read(file))
-            do throws(RepositoryError) {
-                return .restored(try await session.restore(backup.household))
-            } catch {
-                throw error == .offline ? .offline : .failed
-            }
-        }
+    func restore(_ file: BackupFile) async { await perform(.restore(file)) }
+
+    func delete(_ file: BackupFile) async { await perform(.delete(file)) }
+
+    func retry() async {
+        if let failure { await perform(failure.action) }
     }
 
-    func delete(_ file: BackupFile) async {
-        await perform(.deleting) { () async throws(BackupError) in
-            try await storage.delete(file)
-            files?.removeAll { $0 == file }
-            return nil
-        }
-    }
+    /// Restoring it adds the records of a home the member was in before.
+    func isFromAnotherHome(_ file: BackupFile) -> Bool { !name.matches(file) }
 
     private var name: BackupName { BackupName(household: session.householdID) }
 
@@ -115,14 +117,36 @@ final class BackupModel {
         }
     }
 
-    private func perform(
-        _ activity: Activity, _ work: () async throws(BackupError) -> Outcome?
-    ) async {
-        guard self.activity == nil else { return }
-        self.activity = activity
-        defer { self.activity = nil }
+    private func putBack(_ file: BackupFile) async throws(BackupError) -> Outcome {
+        let backup = try HouseholdBackup(decoding: await storage.read(file))
+        do throws(RepositoryError) {
+            let result = try await session.restore(backup.household)
+            return result.isWaiting ? .waiting(result.records) : .restored(result.records)
+        } catch {
+            throw error == .offline ? .offline : .failed
+        }
+    }
+
+    private func perform(_ action: Action) async {
+        guard running == nil else { return }
+        running = action
+        defer { running = nil }
         outcome = nil
-        error = nil
-        do { outcome = try await work() } catch { self.error = error }
+        failure = nil
+        do throws(BackupError) {
+            switch action {
+            case .save:
+                try await save()
+                outcome = .saved
+            case .restore(let file):
+                outcome = try await putBack(file)
+            case .delete(let file):
+                try await storage.delete(file)
+                files?.removeAll { $0 == file }
+                outcome = .deleted
+            }
+        } catch {
+            failure = Failure(action: action, error: error)
+        }
     }
 }

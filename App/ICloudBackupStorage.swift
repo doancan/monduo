@@ -74,9 +74,10 @@ private enum ICloudFileQuery {
         query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
         query.predicate = NSPredicate(format: "%K LIKE '*.json'", NSMetadataItemFSNameKey)
         let finished = NotificationCenter.default.notifications(
-            named: .NSMetadataQueryDidFinishGathering, object: query)
+            named: .NSMetadataQueryDidFinishGathering)
         guard query.start() else { return [] }
-        for await _ in finished.map({ _ in () }) { break }
+        // Another query may finish first.
+        for await _ in finished.map({ _ in () }) where !query.isGathering { break }
         query.stop()
         return query.results.compactMap { result in
             guard let item = result as? NSMetadataItem,

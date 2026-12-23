@@ -17,6 +17,7 @@
         private static let usualCategory = "Market"
 
         @Environment(HouseholdStore.self) private var store
+        @Environment(\.dynamicTypeSize) private var typeSize
         @Environment(\.dismiss) private var dismiss
         @AppStorage("quickAdd.lastKind") private var lastKind = Kind.expense.rawValue
         @State private var kind = Kind.expense
@@ -153,7 +154,11 @@
                     .multilineTextAlignment(.center)
                     .focused($isAmountFocused)
                     .accessibilityLabel("Tutar")
-                HStack(spacing: 8) {
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.flexible(), spacing: 8),
+                        count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 8
+                ) {
                     ForEach(store.quickAmounts, id: \.self) { preset in
                         Button(
                             preset.formatted(.currency(code: "TRY").precision(.fractionLength(0)))

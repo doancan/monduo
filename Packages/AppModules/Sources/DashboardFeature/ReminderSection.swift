@@ -7,6 +7,7 @@
         @AppStorage(PaymentReminders.settingKey) private var isOn = false
         @State private var isDenied = false
         @Environment(\.openURL) private var openURL
+        @Environment(\.scenePhase) private var scenePhase
 
         var body: some View {
             Section {
@@ -35,6 +36,11 @@
                 Text(
                     "Fatura, abonelik ve ekstreler bir gün, biten garantiler bir hafta önce hatırlatılır. Hatırlatmalar yalnızca bu telefonda kurulur."
                 )
+            }
+            // Permission can be taken back in the system's settings at any time.
+            .task(id: scenePhase) {
+                guard scenePhase == .active, isOn else { return }
+                isDenied = await PaymentReminders.isDenied()
             }
         }
     }

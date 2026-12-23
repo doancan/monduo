@@ -29,6 +29,8 @@ public final class HouseholdSession {
     @ObservationIgnored private var unsent: [HouseholdChange]
     /// Grows with every queued change, to recognise answers that are older than one.
     @ObservationIgnored private var revision = 0
+    /// How many changes the server refused since the start.
+    @ObservationIgnored private var refusals = 0
     @ObservationIgnored private var sending: Task<Void, Never>?
     @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var pendingCollection: Task<Void, Never>?
@@ -188,6 +190,7 @@ public final class HouseholdSession {
                     return false
                 }
                 refusal = error
+                refusals += 1
             }
             finish(1)
         }
@@ -279,25 +282,36 @@ public final class HouseholdSession {
         return snapshot
     }
 
-    /// Adds what the household is missing from a backup, and says how many records that were.
+    struct Restored: Equatable {
+        let records: Int
+        /// The connection was lost on the way; the queue sends the rest later.
+        let isWaiting: Bool
+    }
+
+    /// Adds what the household is missing from a backup.
     ///
     /// Compares with everything on the server, not with the store: that holds only recent expenses,
     /// and the older ones would look missing and be written over.
-    func restore(_ backup: HouseholdSnapshot) async throws(RepositoryError) -> Int {
+    func restore(_ backup: HouseholdSnapshot) async throws(RepositoryError) -> Restored {
         guard await sendPending() else { throw .offline }
         await refresh()
         guard !isOffline, !isClosed else { throw .offline }
         let complete = try await completeSnapshot()
         let restored = complete.restoring(backup)
         let changes = restored.changes(from: complete)
-        guard !changes.isEmpty else { return 0 }
+        guard !changes.isEmpty else { return Restored(records: 0, isWaiting: false) }
+        let refusedBefore = refusals
         // From here on the queue takes care of it, also after a lost connection or a restart.
         unsent += changes
         revision += 1
         await persist()
         await send()
+        let isWaiting = !unsent.isEmpty
         await refresh()
-        return restored.recordCount - complete.recordCount
+        let refused = refusals - refusedBefore
+        return Restored(
+            records: max(0, restored.recordCount - complete.recordCount - refused),
+            isWaiting: isWaiting)
     }
 
     private func manage(_ action: () async throws(RepositoryError) -> Void) async {

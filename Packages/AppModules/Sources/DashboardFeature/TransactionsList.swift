@@ -79,7 +79,7 @@
                                 ExpenseRow(expense: expense)
                                     .swipeActions {
                                         Button("Sil", systemImage: "trash", role: .destructive) {
-                                            withAnimation { store.delete(expense) }
+                                            withAnimation { store.deleteWithUndo(expense) }
                                         }
                                         if store.canMakePersonal(expense) {
                                             Button("Kişisel yap", systemImage: "lock") {

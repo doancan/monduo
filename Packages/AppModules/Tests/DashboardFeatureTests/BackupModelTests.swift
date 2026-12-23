@@ -85,14 +85,15 @@ struct BackupModelTests {
         await server.fail(with: .offline)
         let model = makeModel()
         await model.restore(file)
-        #expect(model.error == .offline)
+        #expect(model.failure?.error == .offline)
     }
 
     @Test func aFileOfALaterVersionIsRefused() async throws {
         try await storage.save(Data(#"{"version": 99}"#.utf8), as: "Monduo-new.json")
         let model = makeModel()
         await model.restore(BackupFile(name: "Monduo-new.json", savedAt: .now))
-        #expect(model.error == .newerVersion)
+        #expect(model.failure?.error == .newerVersion)
+        #expect(model.failure?.canRetry == false)
         #expect(await server.received.isEmpty)
     }
 
@@ -121,7 +122,32 @@ struct BackupModelTests {
         await storage.fail(with: .unavailable)
         let model = makeModel()
         await model.load()
-        #expect(model.error == .unavailable)
+        #expect(model.listError == .unavailable)
         #expect(model.files == nil)
+    }
+
+    @Test func aFailedDailyBackupStaysVisibleUntilItIsRepeated() async {
+        let model = makeModel()
+        model.isAutomatic = true
+        await storage.fail(with: .failed)
+        await model.backUpIfDue()
+        await storage.fail(with: nil)
+        await model.load()
+        #expect(model.failure?.action == .save)
+        await model.retry()
+        #expect(model.failure == nil)
+        #expect(model.outcome == .saved)
+    }
+
+    @Test func refusedRecordsAreNotCountedAsRestored() async throws {
+        let lost = Self.expense("Silinen")
+        var backup = Self.home
+        backup.expenses = [lost, Self.expense("Kira")]
+        await server.refuse { change in
+            if case .saveExpense(let record) = change { record.id == lost.id } else { false }
+        }
+        let model = makeModel()
+        await model.restore(try await store(backup))
+        #expect(model.outcome == .restored(1))
     }
 }

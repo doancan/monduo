@@ -209,6 +209,33 @@ final class HouseholdStore {
     /// The bill `lastAdded` paid, as it was before, and what left the account for it.
     private var payment: (bill: Subscription, cash: Decimal)?
 
+    /// An expense just deleted by hand, with the plan that went along; it can be brought back.
+    struct Deletion: Identifiable {
+        let expense: Expense
+        let plan: Installment?
+        var id: UUID { expense.id }
+    }
+    var lastDeleted: Deletion?
+
+    func deleteWithUndo(_ expense: Expense) {
+        guard expenses.contains(where: { $0.id == expense.id }) else { return }
+        let plan = installments.first { $0.id == expense.planID }
+        delete(expense)
+        lastAdded = nil
+        lastDeleted = Deletion(expense: expense, plan: plan)
+    }
+
+    func undoLastDeleted() {
+        guard let last = lastDeleted else { return }
+        if let plan = last.plan { installments.append(plan) }
+        expenses.append(last.expense)
+        expenses.sort { $0.date > $1.date }
+        if !last.expense.isPersonal {
+            addSampleSpending(last.expense.amount, to: last.expense.category)
+        }
+        lastDeleted = nil
+    }
+
     func undoLastAdded() {
         guard let last = lastAdded else { return }
         delete(last)

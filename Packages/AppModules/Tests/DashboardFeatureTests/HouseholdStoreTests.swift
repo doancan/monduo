@@ -46,6 +46,19 @@ struct HouseholdStoreTests {
         #expect(store.spentThisMonth == 0)
     }
 
+    @Test func aDeletedInstalmentPurchaseCanBeBroughtBackWhole() throws {
+        let store = makeStore()
+        store.addInstallmentPurchase(
+            title: "Mikser", total: 1_000, count: 3, card: "Kart", category: "Market",
+            visibility: .household, paidBy: nil, date: .now)
+        let before = store.snapshot
+        store.deleteWithUndo(try #require(store.expenses.first))
+        #expect(store.installments.isEmpty)
+        store.undoLastDeleted()
+        #expect(store.snapshot == before)
+        #expect(store.lastDeleted == nil)
+    }
+
     @Test func deletingAPlanDeletesItsShareOfTheSpending() {
         let store = makeStore()
         store.addInstallmentPurchase(

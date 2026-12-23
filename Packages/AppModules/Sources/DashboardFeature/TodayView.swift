@@ -17,7 +17,8 @@
 
         private var columns: [GridItem] {
             let count = typeSize.isAccessibilitySize ? 1 : 2
-            return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+            return Array(
+                repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
         }
 
         private var stockDetail: String {
@@ -55,7 +56,7 @@
                                 }
                             }
                         }
-                        BudgetCard()
+                        BudgetCard { selection = .budget }
                             .onTapGesture { selection = .budget }
 
                         LazyVGrid(columns: columns, spacing: 12) {
@@ -167,17 +168,24 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @State private var selectedDay: Date?
+        let open: () -> Void
 
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 8) {
                         // Side by side when it fits; stacked in large text so no word breaks.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { title }
-                            VStack(alignment: .leading, spacing: 8) { title }
+                        // A button, because VoiceOver and Voice Control do not find a tap on the card.
+                        Button(action: open) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8) { title }
+                                VStack(alignment: .leading, spacing: 8) { title }
+                            }
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
                         }
-                        .frame(minHeight: 44, alignment: .leading)
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Bütçe sekmesini açar")
                         .layoutPriority(1)
                         Spacer(minLength: 0)
                         hideAmountsButton
@@ -212,7 +220,6 @@
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityHint("Bütçe sekmesini açar")
         }
 
         @ViewBuilder

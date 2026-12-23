@@ -174,17 +174,64 @@
                         NavigationLink {
                             BackupView(model: backups)
                         } label: {
-                            Label("iCloud yedeği", systemImage: "icloud")
+                            Label {
+                                Text("iCloud yedeği")
+                                if backups.failure?.action == .save {
+                                    Text("Son yedek alınamadı")
+                                        .font(.footnote)
+                                        .foregroundStyle(Color.monduoExpense)
+                                }
+                            } icon: {
+                                Image(systemName: "icloud")
+                            }
                         }
                     }
-                    ShareLink(
-                        item: HouseholdExport { try await session.completeSnapshot() },
-                        preview: SharePreview("Monduo verileri")
-                    ) {
-                        Label("Verilerimi dışa aktar", systemImage: "square.and.arrow.up")
-                    }
-                    .monduoAction()
+                    ExportButton(session: session)
                 }
+            }
+        }
+    }
+
+    /// Collects everything first, so that a missing connection is said before the save dialog opens.
+    private struct ExportButton: View {
+        let session: HouseholdSession
+        @State private var isPreparing = false
+        @State private var hasFailed = false
+        @State private var export: HouseholdExport?
+
+        var body: some View {
+            Button {
+                Task { await prepare() }
+            } label: {
+                HStack {
+                    Label("Verilerimi dışa aktar", systemImage: "square.and.arrow.up")
+                    Spacer()
+                    if isPreparing { ProgressView() }
+                }
+            }
+            .monduoAction()
+            .disabled(isPreparing)
+            .fileExporter(
+                isPresented: Binding(get: { export != nil }, set: { if !$0 { export = nil } }),
+                item: export, contentTypes: [.json], defaultFilename: HouseholdExport.fileName
+            ) { result in
+                if case .failure = result { hasFailed = true }
+            }
+            .alert("Veriler hazırlanamadı", isPresented: $hasFailed) {
+                Button("Tamam", role: .cancel) {}
+            } message: {
+                Text("İnternete bağlanınca tekrar deneyin.")
+            }
+        }
+
+        private func prepare() async {
+            isPreparing = true
+            defer { isPreparing = false }
+            do {
+                let household = try await session.completeSnapshot()
+                export = HouseholdExport(data: try HouseholdBackup(household).encoded())
+            } catch {
+                hasFailed = true
             }
         }
     }
