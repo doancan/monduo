@@ -16,8 +16,15 @@ görmediği bugünkü hareketler yüzünden bir sonraki eşitlemede yanlış son
 - **Borç devreder.** Hesaplaşma, Aralık 2026'dan bu yana tüm ortak harcamaları, taksit paylarını ve
   ödemeleri sayar; öncesi uygulama dışında kapanmış kabul edilir. 400 günden eski, hesaplaşmaya giren
   giderler anlık görüntüde kalmaya devam eder; ayrı bir devir kaydı ya da özet yoktur.
-- **Ortak hesaptan ödenen gider kimsenin borcu değildir.** Sunucu bunu `from_shared_money` ile
-  saklar, böylece hesap silinince borç doğmaz.
+- **Gider, o gün evde olanlar arasında bölünür.** Harcama ya da kayıt gününden geç olanı esas alınır;
+  katılma günü dahildir, ödeyen her zaman katılır. Katılma tarihi bilinmeyen üye hep evdeymiş sayılır.
+- **Ortak hesaptan ödenen gider kimsenin borcu değildir.** Bu, ödeme anında hesabın görünürlüğüne göre
+  belirlenir ve `from_shared_money` ile saklanır. Hesap sonradan silinse, kişisel ya da ortak yapılsa
+  da eski borçlar değişmez. Yedekten dönen kayıt işaretini yanında getirir; işareti olmayan eski
+  kayıtlarda hesabın görünürlüğü esas alınır.
+- **Birikim iki kez ayrılmaz.** Transferi hedefe bağlayan bir kayıt yoktur; bu ay birikime aktarılan
+  para, tarihi en yakın hedeflerin birikenine işlenmiş kabul edilir. Hedefe işlenmeyen bir transfer
+  bu yüzden harcanabilir parayı olduğundan az gösterebilir, fazla göstermez.
 - **Bakiye düzeltme:** anlık görüntü her hesap için son günlerde sunucunun saydığı günlük net tutarı
   (`counted_days`) ve ödenmiş ekstreleri (`paid_statements`) taşır. Telefon, göremediği bugünkü
   hareketleri yeni başlangıç tutarında hesaba katar.

@@ -118,7 +118,7 @@ enum HouseholdWire {
         ],
         "expenses": [
             "id", "title", "category_id", "amount_kurus", "spent_on", "visibility",
-            "installment_plan_id", "paid_by", "account_id", "subscription_id",
+            "installment_plan_id", "paid_by", "account_id", "subscription_id", "from_shared_money",
         ],
         "subscriptions": [
             "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on", "month",
@@ -160,6 +160,8 @@ enum HouseholdWire {
             [String: AnyJSON].self, from: encoder.encode(record))
         var row: [String: AnyJSON] = ["household_id": .string(household.uuidString.lowercased())]
         for column in columns[table] ?? [] { row[column] = encoded[column] ?? .null }
+        // Takes no null, and records queued by an earlier version do not have it.
+        if row["from_shared_money"] == .null { row["from_shared_money"] = .bool(false) }
         return row
     }
 

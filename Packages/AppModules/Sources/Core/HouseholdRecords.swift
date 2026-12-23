@@ -124,7 +124,8 @@ public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
     /// The bill this expense paid.
     public var subscriptionId: UUID?
     /// It was paid from a shared account, so nobody owes anybody for it, also after that account is
-    /// deleted. Assigned by the server and never sent; missing means no.
+    /// deleted. Decided when it is paid; the server keeps it while the account stays the same.
+    /// Missing in records of earlier versions.
     public var fromSharedMoney: Bool?
 
     public init(

@@ -46,13 +46,43 @@
                         }
                     }
 
+                    if !store.settlementPayments.isEmpty {
+                        Section("Kaydedilen ödemeler") {
+                            ForEach(store.settlementPayments) { payment in
+                                RowStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(payment.from.name) → \(payment.to.name)")
+                                        Text(
+                                            payment.date.formatted(
+                                                date: .abbreviated, time: .omitted)
+                                        )
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                    }
+                                    Spacer(minLength: 8)
+                                    Text(payment.amount.lira)
+                                        .monospacedDigit()
+                                        .moneyPrivacy(store.hidesAmounts)
+                                }
+                                .accessibilityElement(children: .combine)
+                                .swipeActions {
+                                    Button("Sil", systemImage: "trash", role: .destructive) {
+                                        withAnimation { store.deleteWithUndo(payment) }
+                                    }
+                                    // The app's tint would hide what it does.
+                                    .tint(.red)
+                                }
+                            }
+                        }
+                    }
+
                     Section {
                         ForEach(store.balances) { balanceRow($0) }
                     } header: {
                         Text("Ortak harcamalar")
                     } footer: {
                         Text(
-                            "Bölüşüm: \(store.splitRule.localizedTitle). Aralık 2026'dan beri. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+                            "Bölüşüm: \(store.splitRule.localizedTitle). Aralık 2026'dan beri; sonradan katılan, katılmadan önceki harcamalara ortak olmaz. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
                         )
                     }
                 }
@@ -118,8 +148,11 @@
 
         private var isPayable: Bool {
             guard let amount else { return false }
-            return amount > 0 && amount.kurus <= transfer.amount.kurus
+            return amount > 0 && amount.kurus <= owed.kurus
         }
+
+        /// Now, not when the sheet opened: the other member may record the same payment meanwhile.
+        private var owed: Decimal { store.owed(transfer) }
 
         var body: some View {
             EditorSheet(
@@ -137,9 +170,11 @@
                 } header: {
                     Text("\(transfer.from.name) → \(transfer.to.name)")
                 } footer: {
-                    Text(
-                        "Borç \(transfer.amount.lira). Daha azını yazarsanız kalanı açık kalır."
-                    )
+                    if owed > 0 {
+                        Text("Borç \(owed.lira). Daha azını yazarsanız kalanı açık kalır.")
+                    } else {
+                        Text("Bu borç bu arada kapandı; yeniden kaydetmeniz gerekmez.")
+                    }
                 }
             }
         }

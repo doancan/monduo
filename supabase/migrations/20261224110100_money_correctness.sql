@@ -11,9 +11,12 @@ alter table public.expenses
 grant insert (subscription_id), update (subscription_id) on table public.expenses to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
--- Household money is nobody's debt, also after its account is deleted. Assigned by the server.
+-- Household money is nobody's debt, also after its account is deleted or changes hands. Decided by
+-- the account when it is paid; without an account, a restored record brings its own mark.
 -- ---------------------------------------------------------------------------------------------
 alter table public.expenses add column from_shared_money boolean not null default false;
+grant insert (from_shared_money), update (from_shared_money)
+    on table public.expenses to authenticated;
 
 update public.expenses e set from_shared_money = true
 from public.accounts a
@@ -26,12 +29,15 @@ security invoker
 set search_path = ''
 as $$
 begin
-    if new.account_id is not null then
+    if tg_op = 'UPDATE' and new.account_id is not distinct from old.account_id then
+        -- Assigned, not left alone: an upsert has already passed through the insert below.
+        new.from_shared_money := old.from_shared_money;
+    elsif new.account_id is not null then
         -- An account the writer cannot see is somebody else's personal one: keep what is stored.
         new.from_shared_money := coalesce(
             (select a.visibility = 'household' from public.accounts a where a.id = new.account_id),
             new.from_shared_money);
-    elsif tg_op = 'UPDATE' and old.account_id is not null then
+    elsif tg_op = 'UPDATE' then
         -- Taken off by a member; when the account itself is gone, it is no longer found.
         if exists (select 1 from public.accounts a where a.id = old.account_id) then
             new.from_shared_money := false;

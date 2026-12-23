@@ -150,14 +150,16 @@ extension HouseholdSnapshot {
         changes += Self.saved(incomes, old.incomes).map(HouseholdChange.saveIncome)
         changes += Self.saved(installments, old.installments)
             .map(HouseholdChange.saveInstallment)
-        changes += Self.saved(
-            expenses.map(\.asSent),
-            old.expenses.map {
-                var copy = $0.asSent
-                copy.accountId = kept(copy.accountId)
-                return copy
-            }
-        ).map(HouseholdChange.saveExpense)
+        let edited = Set(
+            Self.saved(
+                expenses.map(\.withoutMark),
+                old.expenses.map {
+                    var copy = $0.withoutMark
+                    copy.accountId = kept(copy.accountId)
+                    return copy
+                }
+            ).map(\.id))
+        changes += expenses.filter { edited.contains($0.id) }.map(HouseholdChange.saveExpense)
         changes += Self.saved(
             transfers,
             old.transfers.map {
@@ -246,8 +248,8 @@ extension AccountRecord {
 }
 
 extension ExpenseRecord {
-    /// Without what the server assigns.
-    fileprivate var asSent: ExpenseRecord {
+    /// The mark follows from the account, so on its own it is no change worth sending.
+    fileprivate var withoutMark: ExpenseRecord {
         var copy = self
         copy.fromSharedMoney = nil
         return copy

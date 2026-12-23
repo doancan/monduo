@@ -161,20 +161,24 @@
                             .moneyPrivacy(store.hidesAmounts)
                     }
                     .monospacedDigit()
-                    Section {
-                        if subscription.canBePaid(on: .now) {
-                            Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
-                                paying = subscription
+                    // A yearly bill that was never paid here is simply not due yet.
+                    let canBePaid = subscription.canBePaid(on: .now)
+                    if canBePaid || subscription.lastPaid != nil {
+                        Section {
+                            if canBePaid {
+                                Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
+                                    paying = subscription
+                                }
+                                .monduoAction()
+                            } else {
+                                Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.monduoSecondaryText)
                             }
-                            .monduoAction()
-                        } else {
-                            Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(Color.monduoSecondaryText)
+                        } footer: {
+                            Text(
+                                "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
+                            )
                         }
-                    } footer: {
-                        Text(
-                            "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
-                        )
                     }
                     Section {
                         Button("Bu ödemeyi sil", systemImage: "trash", role: .destructive) {

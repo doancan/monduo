@@ -81,7 +81,12 @@ extension HouseholdSnapshot {
         let plans = Set(result.installments.map(\.id))
         let openings = Dictionary(
             result.accounts.map { ($0.id, $0.openedOn) }, uniquingKeysWith: { first, _ in first })
+        let shared = Set(backup.accounts.filter { $0.visibility != .personal }.map(\.id))
         result.expenses.addMissing(backup.expenses, newID: newID) {
+            // Read before the link goes: earlier versions kept no mark.
+            if $0.fromSharedMoney == nil, let account = $0.accountId, shared.contains(account) {
+                $0.fromSharedMoney = true
+            }
             $0.categoryId = $0.categoryId.flatMap { categoryIDs[$0] }
             let spentOn = $0.spentOn
             $0.accountId = $0.accountId.map(newID).flatMap { id in

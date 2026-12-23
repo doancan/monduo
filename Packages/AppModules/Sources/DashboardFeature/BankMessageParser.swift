@@ -45,14 +45,7 @@ enum BankMessageParser {
         // Bank SMS text is ASCII upper case ("MIGROS"); Turkish casing would turn I into ı.
         .map { String($0.1).capitalized(with: Locale(identifier: "en_US_POSIX")) }
 
-        var date: Date?
-        if let match = message.firstMatch(of: /(\d{2})([.\/-])(\d{2})([.\/-])(\d{2,4})/),
-            match.2 == match.4,
-            let day = Int(match.1), let month = Int(match.3), var year = Int(match.5)
-        {
-            if year < 100 { year += 2000 }
-            date = Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
-        }
+        let date = date(in: message)
 
         // Whole words of the merchant only: "SOKAK" must not match the SOK market.
         let words = Set(
@@ -77,9 +70,33 @@ enum BankMessageParser {
     private static func isAboutSomethingElse(_ key: String) -> Bool {
         func has(_ words: [String]) -> Bool { words.contains(where: key.contains) }
         guard !has(["isyerin"]) else { return false }
-        if has(["kampanya", "ve uzeri"]) { return true }
         if has(["gelmistir", "gelen havale", "gelen eft", "gelen fast"]) { return true }
+        // "250,00 TL harcama yapilmistir": done, unlike "500 TL harcama yapana 50 TL puan".
+        let isDone = key.contains(
+            /(?:tl|try)\s+(?:tutarinda\w*\s+)?(?:harcama|alisveris|islem)\w*\s+(?:yapilmis|yapildi|gerceklesti|gerceklesmis|onaylan)/
+        )
+        if isDone { return false }
+        if has(["kampanya", "ve uzeri"]) { return true }
         return has(["son odeme tarihi", "ekstre borc"])
+    }
+
+    /// The first day written as 05.12.2026, 05-12-26 or 2026-12-05. Part of a longer run of digits
+    /// and separators, such as a phone number, is none.
+    private static func date(in message: String) -> Date? {
+        for match in message.matches(of: /\d+(?:[.\/-]\d+)+/) {
+            let marks = Set(match.0.filter { !$0.isNumber })
+            let parts = match.0.split { !$0.isNumber }
+            guard marks.count == 1, parts.count == 3, parts[1].count == 2 else { continue }
+            let isYearFirst = parts[0].count == 4
+            let (year, day) = isYearFirst ? (parts[0], parts[2]) : (parts[2], parts[0])
+            guard day.count == 2, year.count == 4 || (year.count == 2 && !isYearFirst),
+                let day = Int(day), let month = Int(parts[1]), let year = Int(year)
+            else { continue }
+            let wanted = DateComponents(
+                year: year < 100 ? year + 2000 : year, month: month, day: day)
+            if wanted.isValidDate(in: .current) { return Calendar.current.date(from: wanted) }
+        }
+        return nil
     }
 
     /// The first TL amount that is not a limit or balance ("Kullanılabilir limitiniz 18.420,00 TL").

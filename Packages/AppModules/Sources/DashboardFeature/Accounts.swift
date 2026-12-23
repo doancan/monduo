@@ -191,8 +191,6 @@ extension HouseholdStore {
         accounts.removeAll { $0.id == account.id }
         isLoading = true
         for index in expenses.indices where expenses[index].accountID == account.id {
-            // As the server keeps it: household money stays household money.
-            expenses[index].isSharedMoney = !account.isPersonal
             expenses[index].accountID = nil
         }
         for index in transfers.indices {

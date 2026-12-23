@@ -11720,6 +11720,74 @@
           }
         }
       }
+    },
+    "Kaydedilen ödemeler": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded payments"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilen ödemeler"
+          }
+        }
+      }
+    },
+    "Ödeme silindi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödeme silindi"
+          }
+        }
+      }
+    },
+    "Bu borç bu arada kapandı; yeniden kaydetmeniz gerekmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This debt has been settled in the meantime. You don't need to record it again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu borç bu arada kapandı; yeniden kaydetmeniz gerekmez."
+          }
+        }
+      }
+    },
+    "Bölüşüm: %@. Aralık 2026'dan beri; sonradan katılan, katılmadan önceki harcamalara ortak olmaz. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split: %@. Since December 2026; someone who joins later does not share what was spent before. Personal records and what was paid from a shared account are left out. You can change the split in Plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölüşüm: %@. Aralık 2026'dan beri; sonradan katılan, katılmadan önceki harcamalara ortak olmaz. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -20,11 +20,16 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         public var userId: UUID
         public var role: HouseholdRole
         public var displayName: String?
+        /// Missing in caches and backups of earlier versions.
+        public var joinedAt: Date?
 
-        public init(userId: UUID, role: HouseholdRole, displayName: String?) {
+        public init(
+            userId: UUID, role: HouseholdRole, displayName: String?, joinedAt: Date? = nil
+        ) {
             self.userId = userId
             self.role = role
             self.displayName = displayName
+            self.joinedAt = joinedAt
         }
     }
 

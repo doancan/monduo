@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(29);
 
 insert into auth.users (id, email, aud, role) values
     ('11111111-1111-4111-8111-111111111111', 'alice@example.test', 'authenticated', 'authenticated'),
@@ -133,8 +133,35 @@ select is((select from_shared_money from public.expenses where title = 'Kira'), 
 update public.expenses set account_id = null where title = 'Kira';
 select is((select from_shared_money from public.expenses where title = 'Kira'), false,
     'moved to the card by a member');
-select throws_ok($$ update public.expenses set from_shared_money = true $$, '42501', null,
-    'the mark is assigned by the server');
+update public.expenses set from_shared_money = false where title = 'Elektrik';
+select is((select from_shared_money from public.expenses where title = 'Elektrik'), true,
+    'a member cannot change the mark while the account stays the same');
+
+-- The app saves with an upsert, which proposes an insert first.
+update public.accounts set visibility = 'personal' where name = 'Banka';
+insert into public.expenses
+    (id, household_id, title, amount_kurus, spent_on, visibility, account_id, from_shared_money)
+values ('dddddddd-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', 'Elektrik',
+    41000, current_date, 'household', 'acacacac-0000-4000-8000-000000000001', false)
+on conflict (id) do update set amount_kurus = excluded.amount_kurus,
+    account_id = excluded.account_id, from_shared_money = excluded.from_shared_money;
+select is((select from_shared_money from public.expenses where title = 'Elektrik'), true,
+    'an account made personal rewrites no payment of before');
+insert into public.expenses
+    (id, household_id, title, amount_kurus, spent_on, visibility, account_id, from_shared_money)
+values ('dddddddd-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', 'Su',
+    100, current_date, 'household', 'acacacac-0000-4000-8000-000000000001', true);
+select is((select from_shared_money from public.expenses where title = 'Su'), false,
+    'a new payment follows the account as it is now');
+update public.accounts set visibility = 'household' where name = 'Banka';
+select is((select from_shared_money from public.expenses where title = 'Su'), false,
+    'an account made shared pays no debt of before');
+insert into public.expenses
+    (id, household_id, title, amount_kurus, spent_on, visibility, from_shared_money)
+values ('dddddddd-0000-4000-8000-000000000006', 'aaaaaaaa-0000-4000-8000-000000000001', 'Eski kira',
+    100, current_date, 'household', true);
+select is((select from_shared_money from public.expenses where title = 'Eski kira'), true,
+    'a restored record brings its mark');
 delete from public.accounts where name = 'Banka';
 select is((select from_shared_money from public.expenses where title = 'Elektrik'), true,
     'deleting the account keeps the mark');

@@ -76,4 +76,33 @@ struct BankMessageParserTests {
                 "KULLANILABİLİR \(word) 18.420,00 TL. OPET isyerinden 1.250,00 TL harcama."))
         #expect(result.amount == 1_250)
     }
+
+    @Test(arguments: [
+        "1234 ile biten kartinizdan MIGROS'ta 250,00 TL harcama yapilmistir. Kampanyalarimiz icin tiklayin.",
+        "Kartinizdan 250,00 TL tutarinda alisveris yapilmistir. Son odeme tarihi 05.01.2027.",
+        "250,00 TL tutarindaki isleminiz gerceklesti. 500 TL ve uzeri taksit kampanyasi",
+    ]) func aPurchaseWithAnAdvertisementIsStillOne(_ message: String) throws {
+        let result = try #require(BankMessageParser.parse(message))
+        #expect(result.amount == 250)
+    }
+
+    @Test(arguments: [
+        "500,00 TL ve uzeri harcama yapana 50,00 TL puan. Kampanya icin tiklayin",
+        "Hesabiniza 500,00 TL havale islemi gerceklesti, gelen havale tutari hesabinizda.",
+    ]) func anOfferOrIncomingMoneyIsNotAPurchase(_ message: String) {
+        #expect(BankMessageParser.parse(message) == nil)
+    }
+
+    @Test(arguments: [
+        ("2026-12-05 tarihinde", [2026, 12, 5]), ("05-12-2026 tarihinde", [2026, 12, 5]),
+        ("05/12/26 tarihinde", [2026, 12, 5]), ("0850-222-07-24", []), ("0212-22-07-24", []),
+        ("45.13.2026", []),
+    ]) func onlyARealDateIsRead(_ text: String, _ expected: [Int]) throws {
+        let result = try #require(
+            BankMessageParser.parse("\(text) MIGROS isyerinden 250,00 TL harcama"))
+        let parts = result.date.map {
+            Calendar.current.dateComponents([.year, .month, .day], from: $0)
+        }
+        #expect([parts?.year, parts?.month, parts?.day].compactMap(\.self) == expected)
+    }
 }

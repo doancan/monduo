@@ -27,9 +27,20 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
         struct Unreadable: Error {}
         var locale: Locale
 
+        /// The marks of the currency style, which can differ from those of plain numbers.
+        private var marks: (decimal: Character, grouping: Character) {
+            let shown = Decimal(1_234_567.5).formatted(
+                Decimal.FormatStyle.Currency(code: "TRY", locale: locale).presentation(.narrow)
+                    .precision(.fractionLength(1)))
+            let digits = shown.drop { !$0.isNumber }
+            let marks = digits.filter { !$0.isNumber && !$0.isWhitespace && !$0.isLetter }
+                .filter { !$0.isCurrencySymbol }
+            let decimal = marks.last ?? ","
+            return (decimal, marks.first.flatMap { $0 == decimal ? nil : $0 } ?? " ")
+        }
+
         /// Typing into "₺1.240" gives "₺1.2400", and deleting "₺1.24": the dot still only groups.
-        private func withoutGrouping(_ text: String) -> String {
-            let decimal = Character(locale.decimalSeparator ?? ",")
+        private func withoutGrouping(_ text: String, decimal: Character) -> String {
             let grouping: Character = decimal == "," ? "." : ","
             let whole = text.prefix { $0 != decimal }
             let rest = text.dropFirst(whole.count)
@@ -47,18 +58,21 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
             for symbol in ["₺", "TRY", "TL"] {
                 text = text.replacingOccurrences(of: symbol, with: "")
             }
-            text.removeAll(where: \.isWhitespace)
+            let (decimal, grouping) = marks
+            // Spaces and apostrophes only ever group.
+            text.removeAll { $0.isWhitespace || "'’".contains($0) }
+            if grouping != ".", grouping != "," { text.removeAll { $0 == grouping } }
             let isNegative = text.first == "-" || text.first == "−"
             if isNegative || text.first == "+" { text.removeFirst() }
 
-            if isShown { text = withoutGrouping(text) }
+            if isShown { text = withoutGrouping(text, decimal: decimal) }
 
             let separators = text.filter { $0 == "." || $0 == "," }
             var mark: Character?
             if let last = separators.last, separators.filter({ $0 == last }).count == 1 {
                 let fraction = text.reversed().prefix { $0 != last }.count
                 let isMixed = separators.contains { $0 != last }
-                if isMixed || String(last) == (locale.decimalSeparator ?? ",") || fraction != 3 {
+                if isMixed || last == decimal || fraction != 3 {
                     mark = last
                 }
             }

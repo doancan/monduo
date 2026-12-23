@@ -52,4 +52,22 @@ struct AmountFormatTests {
         let value = try #require(Decimal(string: text))
         #expect(try turkish.parseStrategy.parse(turkish.format(value)) == value)
     }
+
+    /// A region can group and point differently from its language, and money from numbers.
+    @Test(arguments: ["tr_TR", "en_US", "tr_CH", "en_CH", "en_IN", "de_CH", "fr_FR"])
+    func aShownAmountIsReadAndEditedInEveryRegion(_ region: String) throws {
+        let format = AmountFormat(locale: Locale(identifier: region))
+        for text in ["1250", "123456.5", "1234567", "12.5", "-1250"] {
+            let value = try #require(Decimal(string: text))
+            #expect(try format.parseStrategy.parse(format.format(value)) == value, "\(region)")
+        }
+        let shown = format.format(1_250)
+        let end = try #require(shown.lastIndex { $0.isNumber })
+        var longer = shown
+        longer.insert("0", at: shown.index(after: end))
+        #expect(try format.parseStrategy.parse(longer) == 12_500, "\(longer)")
+        var shorter = shown
+        shorter.remove(at: end)
+        #expect(try format.parseStrategy.parse(shorter) == 125, "\(shorter)")
+    }
 }

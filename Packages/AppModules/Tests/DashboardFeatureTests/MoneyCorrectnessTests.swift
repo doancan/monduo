@@ -32,9 +32,11 @@ struct MoneyCorrectnessTests {
         }
     }
 
-    /// One bill due today and a payday the day after tomorrow.
+    /// One bill due today and a payday soon after. Not on a weekend: that payday moves to the
+    /// Friday before, which can be today.
     func billStore() -> HouseholdStore {
         let store = HouseholdStore(AccountTests.household())
+        let payday = [2, 3, 4].map(day).first { !Calendar.current.isDateInWeekend($0) } ?? day(2)
         store.safetyBuffer = 0
         store.subscriptions = [
             Subscription(
@@ -44,7 +46,7 @@ struct MoneyCorrectnessTests {
         store.incomes = [
             IncomeSource(
                 member: store.me, title: "Maaş", amount: 1,
-                day: Calendar.current.component(.day, from: day(2)))
+                day: Calendar.current.component(.day, from: payday))
         ]
         return store
     }

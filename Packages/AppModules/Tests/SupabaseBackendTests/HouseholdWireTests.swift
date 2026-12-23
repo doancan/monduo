@@ -32,6 +32,7 @@ struct HouseholdWireTests {
         #expect(snapshot.expenses[0].categoryId == snapshot.categories[0].id)
         #expect(snapshot.shopping[0].inCartAt != nil)
         #expect(snapshot.shopping[0].createdAt != nil)
+        #expect(snapshot.members[0].joinedAt != nil)
     }
 
     @Test func aUserWithoutAHouseholdGetsNone() throws {
@@ -54,6 +55,21 @@ struct HouseholdWireTests {
         #expect(rows[0]["created_at"] == nil)
         #expect(rows[0]["category_id"] == .null)
         #expect(rows[0]["household_id"] == .string(household.uuidString.lowercased()))
+    }
+
+    /// The column takes no null; earlier versions queued records without it.
+    @Test(arguments: [(nil, false), (false, false), (true, true)] as [(Bool?, Bool)])
+    func whoseMoneyItWasIsAlwaysSent(_ mark: Bool?, _ expected: Bool) throws {
+        let expense = ExpenseRecord(
+            id: UUID(), title: "Kira", amountKurus: 100, spentOn: CalendarDay(.now),
+            visibility: .household, fromSharedMoney: mark)
+        let requests = try HouseholdWire.requests(
+            for: [.saveExpense(expense)], household: household, user: user)
+        guard case .upsert(let rows, _, _) = requests.first?.operation else {
+            Issue.record("Expected an upsert")
+            return
+        }
+        #expect(rows[0]["from_shared_money"] == .bool(expected))
     }
 
     @Test func theQuantityOfStockIsNeverWritten() throws {

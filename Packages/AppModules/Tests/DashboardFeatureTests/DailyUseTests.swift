@@ -38,9 +38,11 @@ struct DailyUseTests {
         (earlier.id, earlier.date, earlier.amount) = (UUID(), monthAgo, 410)
         store.expenses.append(earlier)
 
-        store.delete(store.expenses[0])
+        store.deleteWithUndo(store.expenses[0])
 
         #expect(store.subscriptions.first { $0.id == id }?.amount == 410)
+        store.undoLast()
+        #expect(store.subscriptions.first { $0.id == id }?.amount == 525)
     }
 
     @Test func onlyRecordedPaymentsCountAsPaid() {

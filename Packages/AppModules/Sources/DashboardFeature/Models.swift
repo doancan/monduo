@@ -9,6 +9,8 @@ struct Member: Identifiable, Hashable {
     var isAdult = true
     /// Position in the order of joining.
     var order = 0
+    /// Nil when unknown, which counts as always.
+    var joinedAt: Date?
     var initial: String { String(name.prefix(1)) }
 
     /// Stands in for somebody who has left; the shared records stay.
@@ -96,7 +98,8 @@ struct Expense: Identifiable, Hashable {
     var accountID: Account.ID?
     /// The bill it paid.
     var subscriptionID: Subscription.ID?
-    /// It came from a shared account that has since been deleted, or the server says so.
+    /// It was paid from an account that was shared at the time. Kept when the account changes hands
+    /// or goes, so that no old debt appears or disappears.
     var isSharedMoney = false
     var isPersonal: Bool { visibility == .personal }
 }
@@ -257,9 +260,11 @@ struct Subscription: Identifiable, Hashable {
     }
 
     /// Whether there is a payment to mark. Bills can be paid up to two weeks early; a late payment
-    /// is at most half a month late, so a second tap never pays the next one.
+    /// is at most half a month late, so a second tap never pays the next one. The first payment of
+    /// a monthly bill can be marked at any time; for a yearly one that would skip a whole year.
     func canBePaid(on today: Date) -> Bool {
-        lastPaid == nil || due(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
+        (lastPaid == nil && month == nil)
+            || due(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
     }
 
     /// The day of a bill can change by a few days, so "paid" covers what is due shortly after it.
@@ -267,6 +272,31 @@ struct Subscription: Identifiable, Hashable {
         guard let lastPaid else { return false }
         return date.timeIntervalSince(lastPaid)
             < (month == nil ? Self.nearlyAMonth : Self.nearlyAYear)
+    }
+
+    /// With the last payment moved to the new schedule, so that the next one is not taken as paid.
+    func rescheduled(day: Int, month: Int?) -> Subscription {
+        var copy = self
+        (copy.day, copy.month) = (day, month)
+        guard let lastPaid, let month, month != self.month else { return copy }
+        let calendar = Calendar.current
+        let candidates = [-1, 0, 1].compactMap { offset -> Date? in
+            calendar.date(byAdding: .year, value: offset, to: lastPaid)
+                .flatMap { calendar.dateInterval(of: .year, for: $0)?.start }
+                .flatMap { calendar.date(byAdding: .second, value: -1, to: $0) }
+                .map(copy.nextDay)
+        }
+        if self.month == nil {
+            // A monthly payment covers the yearly one only when both fall in the same month.
+            let end = calendar.dateInterval(of: .month, for: lastPaid)?.end ?? lastPaid
+            copy.lastPaid = candidates.last { $0 < end } ?? lastPaid
+        } else {
+            copy.lastPaid =
+                candidates.min {
+                    abs($0.timeIntervalSince(lastPaid)) < abs($1.timeIntervalSince(lastPaid))
+                } ?? lastPaid
+        }
+        return copy
     }
 
     private func nextDay(after date: Date) -> Date {
@@ -380,12 +410,15 @@ struct SavingsGoal: Identifiable, Hashable {
     }
     var isPastDeadline: Bool { deadline < Calendar.current.startOfDay(for: .now) }
     /// Nothing once the date has passed: a new one has to be chosen first.
-    var monthlyNeeded: Decimal {
+    var monthlyNeeded: Decimal { needed(contributed: 0) }
+
+    /// What this month still asks for when `contributed` of `saved` was put aside in it.
+    func needed(contributed: Decimal) -> Decimal {
         guard !isPastDeadline else { return 0 }
         // Round partial months up so the monthly amount is never understated.
         let days = Calendar.current.dateComponents([.day], from: .now, to: deadline).day ?? 30
         let months = max(1, Int((Double(days) / 30.44).rounded(.up)))
-        return max(0, target - saved) / Decimal(months)
+        return max(0, max(0, target - saved + contributed) / Decimal(months) - contributed)
     }
 }
 

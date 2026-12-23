@@ -78,6 +78,7 @@ extension HouseholdStore {
                     visibility: Visibility($0.visibility),
                     paidBy: member($0.paidBy), ownerID: $0.ownerId)
             }, \.installments)
+        let shared = Set(snapshot.accounts.filter { $0.visibility != .personal }.map(\.id))
         put(
             snapshot.expenses.map {
                 Expense(
@@ -88,7 +89,8 @@ extension HouseholdStore {
                     planID: $0.installmentPlanId, ownerID: $0.ownerId,
                     createdAt: $0.createdAt ?? $0.spentOn.date(calendar: calendar),
                     accountID: $0.accountId, subscriptionID: $0.subscriptionId,
-                    isSharedMoney: $0.fromSharedMoney ?? false)
+                    isSharedMoney: $0.fromSharedMoney
+                        ?? $0.accountId.map(shared.contains) ?? false)
             }, \.expenses)
         put(
             snapshot.subscriptions.map {
@@ -176,7 +178,7 @@ extension HouseholdStore {
             members: members.sorted { $0.order < $1.order }.map {
                 .init(
                     userId: $0.id, role: HouseholdRole(title: $0.role),
-                    displayName: $0.name == Self.unnamed ? nil : $0.name)
+                    displayName: $0.name == Self.unnamed ? nil : $0.name, joinedAt: $0.joinedAt)
             },
             shopping: shopping.map {
                 ShoppingRecord(
@@ -215,7 +217,7 @@ extension HouseholdStore {
                     visibility: $0.visibility.record, installmentPlanId: $0.planID,
                     paidBy: id($0.paidBy), ownerId: $0.ownerID, createdAt: $0.createdAt,
                     accountId: $0.accountID, subscriptionId: $0.subscriptionID,
-                    fromSharedMoney: $0.isSharedMoney ? true : nil)
+                    fromSharedMoney: $0.isSharedMoney)
             },
             installments: installments.map {
                 InstallmentRecord(
@@ -283,7 +285,8 @@ extension HouseholdStore {
         let everyone = snapshot.members.enumerated().map { index, record in
             Member(
                 id: record.userId, name: record.displayName ?? unnamed, role: record.role.title,
-                color: memberColors[index % memberColors.count], order: index)
+                color: memberColors[index % memberColors.count], order: index,
+                joinedAt: record.joinedAt)
         }
         let mine = everyone.filter { $0.id == snapshot.me }
         return mine + everyone.filter { $0.id != snapshot.me }
