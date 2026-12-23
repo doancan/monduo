@@ -31,24 +31,27 @@ struct RootView: View {
             NavigationStack { SignInView(model: model) }
                 .task { await PaymentReminders.cancelAll() }
         case .householdFailed(let error):
-            ContentUnavailableView {
-                Label {
-                    Text("root.householdFailed.title")
-                } icon: {
-                    Image(systemName: "house")
+            NavigationStack {
+                ContentUnavailableView {
+                    Label {
+                        Text("root.householdFailed.title")
+                    } icon: {
+                        Image(systemName: "house")
+                    }
+                } description: {
+                    Text(error.userMessage)
+                } actions: {
+                    Button {
+                        Task { await root.retryHousehold() }
+                    } label: {
+                        Text("action.retry", bundle: .designSystem)
+                            .prominentButtonLabel()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-            } description: {
-                Text(error.userMessage)
-            } actions: {
-                Button {
-                    Task { await root.retryHousehold() }
-                } label: {
-                    Text("action.retry", bundle: .designSystem)
-                        .prominentButtonLabel()
-                }
-                .buttonStyle(.borderedProminent)
+                .monduoScreen()
+                .toolbar { AccountMenu(root: root) }
             }
-            .monduoScreen()
         case .createHousehold(let model):
             NavigationStack {
                 CreateHouseholdView(model: model)

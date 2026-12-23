@@ -62,7 +62,13 @@ actor MemoryCache: HouseholdCache {
     private(set) var household: CachedHousehold?
 
     func load(for user: UserID) -> CachedHousehold? { household }
-    func save(_ household: CachedHousehold, for user: UserID) { self.household = household }
+    private var failsToSave = false
+
+    func failSaving(_ fails: Bool) { failsToSave = fails }
+    func save(_ household: CachedHousehold, for user: UserID) throws {
+        if failsToSave { throw CocoaError(.fileWriteOutOfSpace) }
+        self.household = household
+    }
     func clear() { household = nil }
 }
 

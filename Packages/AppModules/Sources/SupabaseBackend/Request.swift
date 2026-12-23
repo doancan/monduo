@@ -10,7 +10,16 @@ func authorizedRequest<T>(
 ) async throws(RepositoryError) -> T {
     do {
         _ = try await client.auth.session
-        return try await operation()
+        do {
+            return try await operation()
+        } catch let error as PostgrestError
+            where ErrorMapping.repositoryError(from: error) == .notAuthenticated
+        {
+            // The server rejected a token that still looks valid here, e.g. because the phone's
+            // clock is behind. Nothing was carried out, so a new token may try once more.
+            try await client.auth.refreshSession()
+            return try await operation()
+        }
     } catch {
         throw ErrorMapping.repositoryError(from: error)
     }

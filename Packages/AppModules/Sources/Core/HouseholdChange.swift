@@ -70,6 +70,26 @@ extension HouseholdChange {
     }
 }
 
+extension HouseholdChange {
+    /// The same change with other products in place of the given ones. Nil when nothing is left to
+    /// do: the product that takes over keeps its own details and is not deleted.
+    public func redirectingStock(_ twins: [UUID: UUID]) -> HouseholdChange? {
+        switch self {
+        case .saveStock(let record) where twins[record.id] != nil:
+            return nil
+        case .delete(.stock, let id) where twins[id] != nil:
+            return nil
+        case .moveStock(let id, let item, let delta):
+            return .moveStock(id: id, item: twins[item] ?? item, delta: delta)
+        case .addToList(var record):
+            record.stockItemId = record.stockItemId.map { twins[$0] ?? $0 }
+            return .addToList(record)
+        default:
+            return self
+        }
+    }
+}
+
 extension HouseholdSnapshot {
     /// The writes that turn `old` into this snapshot, ordered so that a record exists before
     /// another one refers to it.

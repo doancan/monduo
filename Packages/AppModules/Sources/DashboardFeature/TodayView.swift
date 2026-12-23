@@ -45,6 +45,14 @@
                                 ),
                                 symbol: "wifi.slash")
                         }
+                        if session?.cannotSave ?? false {
+                            Notice(
+                                text: String(
+                                    localized:
+                                        "Değişiklikler bu telefona kaydedilemiyor. Depolama alanı açın ve gönderilene kadar uygulamayı kapatmayın."
+                                ),
+                                symbol: "externaldrive.badge.exclamationmark")
+                        }
                         if !store.isSample,
                             !HouseholdStore.SetupStep.allCases.allSatisfy(store.isDone)
                         {

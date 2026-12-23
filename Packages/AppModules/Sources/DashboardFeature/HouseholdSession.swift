@@ -12,6 +12,8 @@ public final class HouseholdSession {
     let store: HouseholdStore
     /// The server could not be reached; changes wait on the device.
     private(set) var isOffline = false
+    /// The device could not store the queue: closing the app now would lose what is not sent.
+    private(set) var cannotSave = false
     /// A change the server refused; the screen shows its own version again.
     var failure: RepositoryError?
     /// A sheet is open that shows failures itself; an alert below it would stay hidden.
@@ -31,6 +33,8 @@ public final class HouseholdSession {
     @ObservationIgnored private var revision = 0
     /// How many changes the server refused since the start.
     @ObservationIgnored private var refusals = 0
+    /// Products of this phone that another phone added first, with the one to use instead.
+    @ObservationIgnored private var twins: [UUID: UUID] = [:]
     @ObservationIgnored private var sending: Task<Void, Never>?
     @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var pendingCollection: Task<Void, Never>?
@@ -62,6 +66,9 @@ public final class HouseholdSession {
     /// Sends what is waiting, then takes over what the others changed.
     public func refresh() async {
         store.follow()
+        // The day may have changed since, also without a connection.
+        store.recalculate()
+        if cannotSave { await persist() }
         guard await sendPending(), !isClosed else { return }
         let asked = revision
         do {
@@ -152,7 +159,7 @@ public final class HouseholdSession {
         while !unsent.isEmpty, !isClosed {
             let batch = unsent
             do {
-                try await data.apply(batch, to: store.householdID)
+                try await apply(batch)
                 finish(batch.count)
             } catch {
                 guard error.isRefusal else { return postpone(error) }
@@ -164,8 +171,7 @@ public final class HouseholdSession {
 
     /// Only a refusal is final. After anything else the queue waits for the next attempt.
     private func postpone(_ error: RepositoryError) {
-        // Without a session the sign-in screen appears, and the queue waits for the same user.
-        if error != .notAuthenticated { isOffline = true }
+        isOffline = true
     }
 
     /// The server refused something in the batch: everything else still has to arrive. False when
@@ -173,20 +179,31 @@ public final class HouseholdSession {
     private func sendAroundRefusals(_ batch: [HouseholdChange]) async -> Bool {
         do {
             // Everything is refused to someone who no longer belongs to the household.
-            guard try await data.snapshot() != nil else {
+            guard let snapshot = try await data.snapshot() else {
                 await end()
                 return false
             }
+            redirectTwins(in: batch, to: snapshot.stock)
         } catch {
             postpone(error)
             return false
         }
         let refusedBefore = refusals
         guard await sendInHalves(batch[...]) else { return false }
-        guard refusals > refusedBefore else { return true }
+        // Also after a redirection: the store still shows its own twin.
+        guard refusals > refusedBefore || !twins.isEmpty else { return true }
         let asked = revision
         if let snapshot = try? await data.snapshot() { take(snapshot, askedAt: asked) }
         return true
+    }
+
+    /// The household has a product once per unit. When two phones add the same one, the second
+    /// phone's movements and list entries go to the product that arrived first.
+    private func redirectTwins(in batch: [HouseholdChange], to stock: [StockRecord]) {
+        for case .saveStock(let mine) in batch where !stock.contains(where: { $0.id == mine.id }) {
+            twins[mine.id] =
+                stock.first { $0.name == mine.name && $0.unit == mine.unit }?.id
+        }
     }
 
     /// Narrows a refusal down to the changes that cause it, in order and in few requests.
@@ -197,7 +214,7 @@ public final class HouseholdSession {
                 if part.count == 1 {
                     try await applyAlone(part[part.startIndex])
                 } else {
-                    try await data.apply(Array(part), to: store.householdID)
+                    try await apply(Array(part))
                 }
             } catch {
                 guard error.isRefusal else {
@@ -217,14 +234,20 @@ public final class HouseholdSession {
         return true
     }
 
+    private func apply(_ changes: [HouseholdChange]) async throws(RepositoryError) {
+        let redirected = changes.compactMap { $0.redirectingStock(twins) }
+        guard !redirected.isEmpty else { return }
+        try await data.apply(redirected, to: store.householdID)
+    }
+
     private func applyAlone(_ change: HouseholdChange) async throws(RepositoryError) {
         do {
-            try await data.apply([change], to: store.householdID)
+            try await apply([change])
         } catch {
             guard error == .rejected else { throw error }
             for simpler in change.withFewerLinks {
                 do {
-                    return try await data.apply([simpler], to: store.householdID)
+                    return try await apply([simpler])
                 } catch {
                     guard error == .rejected else { throw error }
                 }
@@ -249,8 +272,14 @@ public final class HouseholdSession {
 
     private func persist() async {
         guard !isClosed else { return }
-        await cache.save(
-            CachedHousehold(snapshot: known, unsent: unsent, purchases: store.purchases), for: user)
+        do {
+            try await cache.save(
+                CachedHousehold(snapshot: known, unsent: unsent, purchases: store.purchases),
+                for: user)
+            cannotSave = false
+        } catch {
+            cannotSave = true
+        }
     }
 
     // MARK: Family

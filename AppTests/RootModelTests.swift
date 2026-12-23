@@ -81,9 +81,9 @@ struct RootModelTests {
         #expect(root.screen.session?.householdID == home.household.id)
     }
 
-    @Test func aHouseholdKnownOnTheDeviceOpensWithoutTheServer() async {
+    @Test func aHouseholdKnownOnTheDeviceOpensWithoutTheServer() async throws {
         let home = household()
-        await cache.save(CachedHousehold(snapshot: home, unsent: []), for: user)
+        try await cache.save(CachedHousehold(snapshot: home, unsent: []), for: user)
         let households = FakeHouseholdData(.failure(.offline))
         let root = makeRoot(auth: FakeAuth(user: user), households: households)
 
@@ -98,7 +98,7 @@ struct RootModelTests {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let cache = HouseholdFileCache(directory: directory)
         let waiting = CachedHousehold(snapshot: household(), unsent: [.rename("Elif")])
-        await cache.save(waiting, for: user)
+        try await cache.save(waiting, for: user)
         let path = directory.appending(path: "household.json").path
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
         let root = RootModel(
@@ -114,8 +114,9 @@ struct RootModelTests {
         #expect(try await cache.load(for: user)?.unsent == waiting.unsent)
     }
 
-    @Test func aHouseholdOfAnotherAccountIsNotOpened() async {
-        await cache.save(CachedHousehold(snapshot: household(), unsent: []), for: UserID(UUID()))
+    @Test func aHouseholdOfAnotherAccountIsNotOpened() async throws {
+        try await cache.save(
+            CachedHousehold(snapshot: household(), unsent: []), for: UserID(UUID()))
         let root = makeRoot(
             auth: FakeAuth(user: user), households: FakeHouseholdData(.success(nil)))
 
@@ -181,7 +182,7 @@ struct RootModelTests {
         let auth = FakeAuth(user: user)
         let data = FakeHouseholdData(.success(household()))
         let waiting = CachedHousehold(snapshot: household(), unsent: [.rename("Elif")])
-        await cache.save(waiting, for: user)
+        try await cache.save(waiting, for: user)
         await data.set(.failure(.offline))
         let root = makeRoot(auth: auth, households: data)
         await root.start()
@@ -204,5 +205,75 @@ struct RootModelTests {
 
         #expect(await auth.deletionCodes.count == 1)
         #expect(root.screen.isSignIn)
+    }
+
+    /// The session announces the sign-in and the sign-in screen reports it: one sign-in.
+    @Test func oneSignInLoadsTheHouseholdOnce() async throws {
+        let auth = FakeAuth(user: nil)
+        let data = FakeHouseholdData(.success(household()))
+        let root = makeRoot(auth: auth, households: data)
+        await root.start()
+        let listening = Task { await root.observeSession() }
+        await auth.emit(user)
+        await waitFor(root) { $0.session != nil }
+        let session = root.screen.session
+        await data.set(.failure(.offline))
+
+        await root.didSignIn(user)
+        listening.cancel()
+
+        #expect(await data.loads == 1)
+        #expect(root.screen.session === session)
+    }
+
+    @Test func anAnswerThatArrivesAfterSigningOutIsIgnored() async throws {
+        let data = FakeHouseholdData(.success(household()))
+        await data.slowDown()
+        let root = makeRoot(auth: FakeAuth(user: user), households: data)
+        let starting = Task { await root.start() }
+        while await data.loads == 0 { await Task.yield() }
+
+        await root.signOut()
+        await data.open()
+        await starting.value
+
+        #expect(root.screen.isSignIn)
+    }
+
+    /// Written by a newer version, or damaged: the app opens, and the file can still be recovered.
+    @Test func aDamagedCacheIsKeptAside() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let file = directory.appending(path: "household.json")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("damaged".utf8).write(to: file)
+        let cache = HouseholdFileCache(directory: directory)
+
+        #expect(try await cache.load(for: user) == nil)
+        try await cache.save(CachedHousehold(snapshot: household(), unsent: []), for: user)
+
+        let aside = directory.appending(path: "household-unreadable.json")
+        #expect(try Data(contentsOf: aside) == Data("damaged".utf8))
+    }
+
+    @Test func signingOutWithAnUnreadableCacheAsksFirst() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let cache = HouseholdFileCache(directory: directory)
+        try await cache.save(
+            CachedHousehold(snapshot: household(), unsent: [.rename("Elif")]), for: user)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0],
+            ofItemAtPath: directory.appending(path: "household.json").path)
+        let auth = FakeAuth(user: user)
+        let root = RootModel(
+            services: AppServices(
+                auth: auth, households: FakeHouseholds(),
+                householdData: FakeHouseholdData(.success(household())), cache: cache,
+                backups: NoBackups()))
+        await root.start()
+
+        await root.signOut()
+
+        #expect(root.asksToDiscardChanges)
+        #expect(await auth.signOutCount == 0)
     }
 }

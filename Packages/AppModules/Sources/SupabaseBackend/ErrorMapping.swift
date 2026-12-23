@@ -27,6 +27,10 @@ enum ErrorMapping {
             // Invalid data and broken constraints: sending the same again cannot work.
             case let code? where code.count == 5 && (code.hasPrefix("22") || code.hasPrefix("23")):
                 return .rejected
+            // Raised by a rule of ours, or a request the server cannot read: just as final. Anything
+            // unknown waits instead, e.g. a column that a coming migration adds.
+            case "P0001": return .rejected
+            case let code? where code.hasPrefix("PGRST1"): return .rejected
             case "PGRST301", "PGRST302", "PGRST303": return .notAuthenticated
             default:
                 logger.error(

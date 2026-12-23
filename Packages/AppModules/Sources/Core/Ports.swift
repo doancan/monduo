@@ -80,7 +80,8 @@ public protocol HouseholdCache: Sendable {
     /// Nil when nothing is stored for this user. Throws when there is something that cannot be read
     /// now, e.g. on a locked phone: it may hold unsent changes and must not be written over.
     func load(for user: UserID) async throws -> CachedHousehold?
-    func save(_ household: CachedHousehold, for user: UserID) async
+    /// Throws when nothing was written, e.g. because the phone is full.
+    func save(_ household: CachedHousehold, for user: UserID) async throws
     func clear() async
 }
 
