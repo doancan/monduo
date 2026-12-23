@@ -47,6 +47,16 @@ enum PickerNames {
         case "star": String(localized: "Yıldız")
         case "beach.umbrella": String(localized: "Plaj şemsiyesi")
         case "lifepreserver": String(localized: "Can simidi")
+        case "plus.circle": String(localized: "Artı")
+        case "play.tv": String(localized: "Yayın")
+        case "music.note": String(localized: "Nota")
+        case "newspaper": String(localized: "Gazete")
+        case "gamecontroller": String(localized: "Oyun kolu")
+        case "wifi": String(localized: "Wi-Fi")
+        case "phone": String(localized: "Telefon")
+        case "flame": String(localized: "Alev")
+        case "creditcard": String(localized: "Kart")
+        case "arrow.triangle.2.circlepath": String(localized: "Yenileme")
         default: String(localized: "Simge")
         }
     }

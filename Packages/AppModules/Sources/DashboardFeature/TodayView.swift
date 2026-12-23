@@ -14,6 +14,8 @@
         @State private var isFamilyPresented = false
         @State private var isBudgetPresented = false
         @State private var isSettingsPresented = false
+        @State private var isPaymentsPresented = false
+        @State private var isCategoriesPresented = false
 
         private var columns: [GridItem] {
             let count = typeSize.isAccessibilitySize ? 1 : 2
@@ -53,7 +55,7 @@
                                 ),
                                 symbol: "externaldrive.badge.exclamationmark")
                         }
-                        if !store.isSample,
+                        if !store.isSample, !store.isSetupCardDismissed,
                             !HouseholdStore.SetupStep.allCases.allSatisfy(store.isDone)
                         {
                             SetupCard { step in
@@ -100,7 +102,7 @@
                                                 "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
                                         )
                                     } ?? String(localized: "Ödeme yok")
-                            ) { selection = .budget }
+                            ) { isPaymentsPresented = true }
                             StatTile(
                                 symbol: "chart.bar.xaxis", tint: Color.monduoWarning,
                                 value: store.watchedCategories.first.map {
@@ -116,7 +118,7 @@
                                             "+\(store.watchedCategories.count - 1) kategori %80 üzerinde"
                                     )
                                     : String(localized: "Limitlere göre")
-                            ) { selection = .budget }
+                            ) { isCategoriesPresented = true }
                         }
 
                         if !store.lowStock.isEmpty { LowStockCard() }
@@ -153,6 +155,8 @@
                 .sheet(isPresented: $isBudgetPresented) {
                     BudgetEditor()
                 }
+                .navigationDestination(isPresented: $isPaymentsPresented) { PaymentsView() }
+                .navigationDestination(isPresented: $isCategoriesPresented) { CategoriesView() }
             }
         }
     }
@@ -490,18 +494,18 @@
             switch step {
             case .invite:
                 (
-                    String(localized: "Aileni davet et"),
-                    String(localized: "Liste ve bütçe herkesle paylaşılır")
+                    String(localized: "Ailenizi davet edin"),
+                    String(localized: "Liste ve bütçeyi ailenizle birlikte kullanın")
                 )
             case .list:
                 (
-                    String(localized: "İlk ürünü ekle"),
+                    String(localized: "İlk ürününüzü ekleyin"),
                     String(localized: "Alışveriş listesi evdeki herkese açık")
                 )
             case .budget:
                 (
-                    String(localized: "Aylık bütçeni belirle"),
-                    String(localized: "Harcadıkça ayın gidişatını görürsün")
+                    String(localized: "Aylık bütçenizi belirleyin"),
+                    String(localized: "Harcadıkça ayın gidişatını görürsünüz")
                 )
             }
         }
@@ -560,6 +564,14 @@
                         .buttonStyle(.plain)
                         .disabled(isDone)
                         .accessibilityValue(isDone ? "Tamamlandı" : "Yapılacak")
+                    }
+                    // Someone who lives alone has no one to invite; the card can go for good.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Yalnız yaşıyorsanız bu kart bir daha görünmez.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                        Button("Bu kartı kapat") { store.dismissSetupCard() }
+                            .monduoAction()
                     }
                 }
             }

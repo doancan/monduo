@@ -3,12 +3,16 @@
     import DesignSystem
     import SwiftUI
 
-    /// One search across the home: belongings (with where they are), stock, the list and spending.
+    /// One search across the home: belongings (with where they are), stock, bills, the list and
+    /// spending. Every result opens its own record, except the list, which lives on its tab.
     struct SearchView: View {
         @Environment(HouseholdStore.self) private var store
         @Binding var selection: MainTabs.Tab
         @State private var query = ""
+        /// The field stays on screen; this only tracks whether it is being edited.
+        @State private var isSearchPresented = false
         @State private var editing: StockItem?
+        @State private var editingExpense: Expense?
 
         /// The query is prepared once per search, not once per record.
         private func matcher() -> (String) -> Bool {
@@ -49,6 +53,7 @@
                                     suggestion in
                                     Button {
                                         query = suggestion
+                                        isSearchPresented = true
                                     } label: {
                                         Label(suggestion, systemImage: "magnifyingglass")
                                     }
@@ -64,10 +69,18 @@
                 .monduoScreen()
                 .navigationTitle("Ara")
                 .toolbar { QuickAddToolbarItem(store: store) }
-                .searchable(text: $query, prompt: "Eşya, stok, harcama…")
+                .searchable(
+                    text: $query, isPresented: $isSearchPresented,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Eşya, stok, harcama…"
+                )
                 .onSubmit(of: .search) { store.remember(search: query) }
                 .navigationDestination(for: Belonging.self) { BelongingDetailView(item: $0) }
+                .navigationDestination(for: Subscription.self) {
+                    SubscriptionDetail(subscription: $0)
+                }
                 .sheet(item: $editing) { StockEditor(item: $0) }
+                .sheet(item: $editingExpense) { ExpenseEditor(expense: $0) }
             }
         }
 
@@ -90,14 +103,24 @@
                     || ("garanti".matchesSearch(query) && $0.warrantyEnds != nil)
             }
             let stock = store.stock.filter { matches($0.name) }
+            let bills = store.subscriptions.filter { matches($0.name) }
             let list = store.shopping.filter { matches($0.name) }
             let expenses = store.expenses.filter {
                 matches($0.title) || matches($0.category)
                     || matches($0.category.localizedIfBuiltIn)
             }
 
-            if belongings.isEmpty && stock.isEmpty && list.isEmpty && expenses.isEmpty {
-                ContentUnavailableView.search(text: query)
+            if belongings.isEmpty && stock.isEmpty && bills.isEmpty && list.isEmpty
+                && expenses.isEmpty
+            {
+                // The phone keeps about 13 months, so "no record" needs that qualification.
+                ContentUnavailableView {
+                    Label("Sonuç yok", systemImage: "magnifyingglass")
+                } description: {
+                    Text(
+                        "“\(query)” için kayıt bulunamadı. Bu telefonda yaklaşık son 13 ayın kayıtları var; daha eski kayıtlar burada aranmaz."
+                    )
+                }
             }
             if !belongings.isEmpty {
                 Section("Eşyalar") {
@@ -132,6 +155,21 @@
                     }
                 }
             }
+            if !bills.isEmpty {
+                Section("Faturalar ve abonelikler") {
+                    ForEach(bills) { bill in
+                        NavigationLink(value: bill) {
+                            HStack {
+                                Text(bill.name)
+                                Spacer(minLength: 8)
+                                Text(bill.amount.lira)
+                                    .monospacedDigit()
+                                    .moneyPrivacy(store.hidesAmounts)
+                            }
+                        }
+                    }
+                }
+            }
             if !list.isEmpty {
                 Section("Alışveriş listesi") {
                     ForEach(list) { entry in
@@ -149,16 +187,28 @@
                 }
             }
             if !expenses.isEmpty {
-                Section("Harcamalar") {
+                Section {
                     ForEach(expenses) { expense in
                         Button {
-                            selection = .budget
+                            editingExpense = expense
                         } label: {
-                            AmountRow(expense.title.localizedIfBuiltIn, value: expense.amount.lira)
+                            VStack(alignment: .leading, spacing: 2) {
+                                ExpenseRow(expense: expense)
+                                Text(expense.date.formatted(.dateTime.day().month(.wide).year()))
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                            .contentShape(.rect)
                         }
-                        .foregroundStyle(Color.monduoPrimaryText)
-                        .accessibilityHint("Bütçe sekmesini açar")
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Düzenler")
                     }
+                } header: {
+                    Text("Harcamalar")
+                } footer: {
+                    Text(
+                        "Bu telefonda yaklaşık son 13 ayın harcamaları var. Daha eski harcamalar burada aranmaz."
+                    )
                 }
             }
         }

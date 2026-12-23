@@ -185,7 +185,7 @@
                                 item:
                                     String(
                                         localized:
-                                            "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: \(invite.grouped)"
+                                            "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl”ı seçip bu kodu gir: \(invite.grouped). Kod 72 saat geçerli."
                                     )
                             ) {
                                 Label("Kodu paylaş", systemImage: "square.and.arrow.up")
