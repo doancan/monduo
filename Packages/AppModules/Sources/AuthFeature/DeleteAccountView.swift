@@ -108,78 +108,48 @@ private struct DeleteAccountErrorLabel: View {
 
 private struct DeleteAccountActions: View {
     let model: DeleteAccountModel
+    @Environment(\.authorizationController) private var authorizationController
     @State private var isConfirming = false
 
     var body: some View {
-        VStack(spacing: 12) {
-            if model.needsApple {
-                Text("deleteAccount.apple.explanation", bundle: .module)
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.monduoSecondaryText)
-                AppleConfirmationButton(model: model)
-            } else {
-                Button(role: .destructive) {
-                    isConfirming = true
-                } label: {
-                    HStack(spacing: 8) {
-                        if model.isDeleting {
-                            ProgressView()
-                        }
-                        Text(
-                            model.isDeleting ? "deleteAccount.deleting" : "deleteAccount.action",
-                            bundle: .module)
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Color.monduoExpense)
-                    .frame(maxWidth: .infinity)
+        Button(role: .destructive) {
+            isConfirming = true
+        } label: {
+            HStack(spacing: 8) {
+                if model.isDeleting {
+                    ProgressView()
                 }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .disabled(model.isDeleting)
-                .confirmationDialog(
-                    Text("deleteAccount.confirm.title", bundle: .module),
-                    isPresented: $isConfirming, titleVisibility: .visible
-                ) {
-                    Button(role: .destructive) {
-                        Task { await model.delete() }
-                    } label: {
-                        Text("deleteAccount.action", bundle: .module)
-                    }
-                } message: {
-                    Text("deleteAccount.fact.final", bundle: .module)
-                }
+                Text(
+                    model.isDeleting ? "deleteAccount.deleting" : "deleteAccount.action",
+                    bundle: .module)
             }
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.monduoExpense)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .disabled(model.isDeleting)
+        .confirmationDialog(
+            Text("deleteAccount.confirm.title", bundle: .module),
+            isPresented: $isConfirming, titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                Task { await model.delete(confirmWithApple: appleAuthorizationCode) }
+            } label: {
+                Text("deleteAccount.action", bundle: .module)
+            }
+        } message: {
+            Text("deleteAccount.fact.final", bundle: .module)
         }
     }
-}
 
-private struct AppleConfirmationButton: View {
-    let model: DeleteAccountModel
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        SignInWithAppleButton(.continue) { _ in
-        } onCompletion: { result in
-            switch result {
-            case .success(let authorization):
-                let credential = authorization.credential as? ASAuthorizationAppleIDCredential
-                guard let code = credential?.authorizationCode else {
-                    model.appleConfirmationFailed()
-                    return
-                }
-                Task { await model.delete(appleAuthorizationCode: code) }
-            case .failure(let error):
-                // Closing the sheet is a choice, not an error.
-                if (error as? ASAuthorizationError)?.code != .canceled {
-                    model.appleConfirmationFailed()
-                }
-            }
-        }
-        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-        .id(colorScheme)
-        .frame(height: 50)
-        .clipShape(.capsule)
-        .disabled(model.isDeleting)
+    private func appleAuthorizationCode() async throws -> Data? {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        guard
+            case .appleID(let credential) = try await authorizationController.performRequest(
+                request)
+        else { return nil }
+        return credential.authorizationCode
     }
 }

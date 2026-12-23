@@ -18,23 +18,6 @@
         }
       }
     },
-    "deleteAccount.apple.explanation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your account uses Apple. Confirm with Apple once more to finish deleting it."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesabınız Apple ile açılmış. Silmeyi tamamlamak için Apple ile bir kez daha onaylayın."
-          }
-        }
-      }
-    },
     "deleteAccount.cancel": {
       "extractionState": "manual",
       "localizations": {

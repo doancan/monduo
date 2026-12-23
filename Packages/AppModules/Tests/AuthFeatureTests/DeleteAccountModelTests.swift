@@ -13,25 +13,36 @@ struct DeleteAccountModelTests {
         var deleted = false
         let model = DeleteAccountModel(auth: service) { deleted = true }
 
-        await model.delete()
+        await model.delete { nil }
 
         #expect(deleted)
         #expect(await service.deletionCodes == [nil])
     }
 
-    @Test func anAppleAccountIsConfirmedFirst() async {
+    @Test func anAppleAccountIsConfirmedAndDeletedInOneGo() async {
         await service.setDeletionResults([.failure(.appleConfirmationRequired), .success(())])
         var deleted = false
         let model = DeleteAccountModel(auth: service) { deleted = true }
 
-        await model.delete()
-        #expect(model.needsApple)
-        #expect(model.error == nil)
-        #expect(!deleted)
+        await model.delete { Data("code".utf8) }
 
-        await model.delete(appleAuthorizationCode: Data("code".utf8))
         #expect(deleted)
+        #expect(model.error == nil)
         #expect(await service.deletionCodes == [nil, "code"])
+    }
+
+    @Test func withoutApplesConfirmationTheAccountIsKeptAndTheMemberIsTold() async {
+        struct Closed: Error {}
+        await service.setDeletionResults([.failure(.appleConfirmationRequired)])
+        var deleted = false
+        let model = DeleteAccountModel(auth: service) { deleted = true }
+
+        await model.delete { throw Closed() }
+
+        #expect(!deleted)
+        #expect(!model.isDeleting)
+        #expect(model.error == .appleConfirmationFailed)
+        #expect(await service.deletionCodes == [nil])
     }
 
     @Test(arguments: [
@@ -42,7 +53,7 @@ struct DeleteAccountModelTests {
         var deleted = false
         let model = DeleteAccountModel(auth: service) { deleted = true }
 
-        await model.delete()
+        await model.delete { nil }
 
         #expect(model.error == error)
         #expect(!model.isDeleting)

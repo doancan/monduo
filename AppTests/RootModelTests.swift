@@ -178,7 +178,7 @@ struct RootModelTests {
         let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
         await root.start()
 
-        await root.makeDeleteAccountModel().delete()
+        await root.makeDeleteAccountModel().delete { nil }
 
         #expect(await auth.deletionCodes.count == 1)
         #expect(root.screen.isSignIn)
