@@ -9668,6 +9668,159 @@
           }
         }
       }
+    },
+    "kalan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kalan %@"
+          }
+        }
+      }
+    },
+    "limit %@ aşıldı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over the limit"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limit %@ aşıldı"
+          }
+        }
+      }
+    },
+    "Ödenen tutar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount paid"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödenen tutar"
+          }
+        }
+      }
+    },
+    "Bugünün tarihiyle harcamalara yazılır. Tutar, gelecek ayın tahmini olur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to expenses with today's date. The amount becomes next month's estimate."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün tarihiyle harcamalara yazılır. Tutar, gelecek ayın tahmini olur."
+          }
+        }
+      }
+    },
+    "%@ %lld kategoriye bölündü": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ split into %lld categories"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld kategoriye bölündü"
+          }
+        }
+      }
+    },
+    "Fişi kategorilere böl": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split into categories"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fişi kategorilere böl"
+          }
+        }
+      }
+    },
+    "%@ tutarı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ amount"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tutarı"
+          }
+        }
+      }
+    },
+    "%@ kategorisine kalan: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left for %@: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kategorisine kalan: %@"
+          }
+        }
+      }
+    },
+    "Parçaların toplamı fişi %@ aşıyor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The parts exceed the receipt by %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçaların toplamı fişi %@ aşıyor."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -6,6 +6,7 @@
     /// The frame every add and edit form shares: cancel, save, and delete for an existing record.
     struct EditorSheet<Fields: View>: View {
         let title: String
+        var saveTitle: LocalizedStringKey = "Kaydet"
         let canSave: Bool
         let save: () -> Void
         /// Present for an existing record only.
@@ -51,7 +52,7 @@
                             save()
                             dismiss()
                         } label: {
-                            Text("Kaydet").prominentButtonLabel()
+                            Text(saveTitle).prominentButtonLabel()
                         }
                         .buttonStyle(.glassProminent)
                         .disabled(!canSave)

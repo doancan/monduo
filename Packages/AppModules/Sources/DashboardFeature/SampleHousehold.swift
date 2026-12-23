@@ -1,4 +1,5 @@
 #if DEBUG
+    import Core
     import SwiftUI
 
     extension HouseholdStore {
@@ -224,7 +225,9 @@
             store.monthlyBudget = 25_000
             store.lastMonthSpent = 21_340
             store.lastMonthSamePeriodSpent = 16_150
-            store.usuals = ["Ekmek", "Süt", "Yumurta", "Muz", "Kahve"]
+            store.purchases = ["Ekmek", "Süt", "Yumurta", "Muz", "Kahve"].enumerated().map {
+                Purchase(name: $1, count: 9 - $0)
+            }
             store.recentSearches = ["Garanti", "AA pil", "Fatura"]
             store.dailySpending = [
                 620, 180, 1_240, 0, 950, 310, 2_150, 120, 0, 640, 480, 1_870, 365, 320, 2_190, 460,

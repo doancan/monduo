@@ -24,11 +24,15 @@
         @State private var name = ""
         @State private var amount: Decimal?
         @State private var category = usualCategory
+        /// Chosen by hand, so a known merchant must not change it.
+        @State private var didPickCategory = false
         @State private var merchant = ""
         @State private var payer: Member?
         @State private var visibility = Visibility.household
         @State private var date = Date.now
         @State private var installmentCount = 1
+        /// Amounts of this receipt that belong to other categories.
+        @State private var parts: [HouseholdStore.ReceiptPart] = []
         @State private var account: Account.ID?
         @State private var isRefund = false
         @State private var cardLast4: String?
@@ -40,7 +44,7 @@
         private var canSave: Bool {
             switch kind {
             case .shopping: !name.trimmingCharacters(in: .whitespaces).isEmpty
-            case .expense: (amount ?? 0) > 0
+            case .expense: (amount ?? 0) > 0 && (!isSplit || rest >= 0)
             case .stock: false
             }
         }
@@ -137,6 +141,10 @@
                 + store.categories.filter { $0.name != Self.usualCategory }
         }
 
+        private var canSplit: Bool { installmentCount == 1 && !isRefund }
+        private var isSplit: Bool { canSplit && !parts.isEmpty }
+        private var rest: Decimal { parts.reduce(amount ?? 0) { $0 - ($1.amount ?? 0) } }
+
         /// Every count shops offer, and whatever the bank's message said.
         private var instalmentOptions: [Int] {
             Set(2...12).union(installmentCount > 1 ? [installmentCount] : []).sorted()
@@ -200,6 +208,7 @@
                             let isOn = category == item.name
                             Button {
                                 category = item.name
+                                didPickCategory = true
                             } label: {
                                 Label(item.name.localizedIfBuiltIn, systemImage: item.symbol)
                                     .font(.subheadline.weight(isOn ? .semibold : .regular))
@@ -215,6 +224,8 @@
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
 
+            if canSplit { splitSection }
+
             if !store.recentMerchants.isEmpty {
                 Section("Son harcamalar") {
                     ScrollView(.horizontal) {
@@ -223,7 +234,8 @@
                                 Button {
                                     merchant = recent.title
                                     category = recent.category
-                                    amount = recent.amount
+                                    // What was typed is the real amount; the old one is a guess.
+                                    if amount == nil { amount = recent.amount }
                                 } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(recent.title).font(.subheadline.weight(.medium))
@@ -243,6 +255,11 @@
 
             Section {
                 TextField("İşyeri (isteğe bağlı)", text: $merchant)
+                    .onChange(of: merchant) {
+                        guard !didPickCategory, let usual = store.usualCategory(for: merchant)
+                        else { return }
+                        category = usual
+                    }
                 Picker("Ödeyen", selection: $payer) {
                     ForEach(store.adults) { member in
                         Text(
@@ -292,6 +309,47 @@
                             ? "Mesaj telefonunuzda okundu, hiçbir yere gönderilmedi\(cardLast4.map { ". " + String(localized: "Kart •••• \($0)") } ?? ""). Bilgileri kontrol edip ekleyin."
                             : "Bankanın harcama mesajını kopyalayıp yapıştırın: tutar, işyeri, tarih, kategori ve taksit kendiliğinden dolar."
                     )
+                }
+            }
+        }
+
+        private var splitSection: some View {
+            Section {
+                ForEach($parts) { $part in
+                    HStack {
+                        Picker("Kategori", selection: $part.category) {
+                            ForEach(store.categories) { item in
+                                Text(item.name.localizedIfBuiltIn).tag(item.name)
+                            }
+                        }
+                        .labelsHidden()
+                        Spacer(minLength: 8)
+                        TextField("₺0", value: $part.amount, format: .currency(code: "TRY"))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .accessibilityLabel("\(part.category.localizedIfBuiltIn) tutarı")
+                    }
+                }
+                .onDelete { parts.remove(atOffsets: $0) }
+                Button("Fişi kategorilere böl", systemImage: "square.split.2x1") {
+                    let used = Set(parts.map(\.category)).union([category])
+                    let next = store.categories.first { !used.contains($0.name) }
+                    withAnimation { parts.append(.init(category: next?.name ?? category)) }
+                }
+                .monduoAction()
+            } footer: {
+                if isSplit {
+                    let name = category.localizedIfBuiltIn
+                    if rest >= 0 {
+                        Text("\(name) kategorisine kalan: \(rest.lira)")
+                    } else {
+                        Label(
+                            "Parçaların toplamı fişi \((-rest).lira) aşıyor.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .foregroundStyle(Color.monduoWarning)
+                    }
                 }
             }
         }
@@ -356,9 +414,15 @@
                             ?? String(localized: "Kart"), category: category,
                         visibility: visibility, paidBy: payer, date: date)
                 } else {
-                    store.addExpense(
-                        title: title, amount: total, category: category, visibility: visibility,
-                        paidBy: payer, date: date, from: account)
+                    if isSplit {
+                        store.addSplitExpense(
+                            title: title, total: total, category: category, parts: parts,
+                            visibility: visibility, paidBy: payer, date: date, from: account)
+                    } else {
+                        store.addExpense(
+                            title: title, amount: total, category: category, visibility: visibility,
+                            paidBy: payer, date: date, from: account)
+                    }
                     if !store.accounts.isEmpty { PaymentSource.remember(account) }
                 }
             case .stock:
