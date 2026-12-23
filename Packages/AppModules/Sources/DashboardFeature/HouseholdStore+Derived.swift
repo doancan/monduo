@@ -78,7 +78,8 @@ extension HouseholdStore {
         let horizon = now.addingTimeInterval(60 * 60 * 24 * 31)
         let bills = subscriptions.map {
             UpcomingPayment(
-                id: $0.id, title: $0.name, amount: $0.amount, due: $0.nextRenewal, symbol: $0.symbol
+                id: $0.id, title: $0.name, amount: $0.amount, due: $0.due(on: now),
+                symbol: $0.symbol
             )
         }
         let cards = statements.map {

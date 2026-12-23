@@ -440,7 +440,9 @@ struct DerivedNumbersTests {
         }
         let due = store.subscriptions[0].openRenewal(on: .now)
         store.markPaid(store.subscriptions[0])
-        #expect(store.subscriptions[0].nextRenewal > due.addingTimeInterval(60 * 60 * 24 * 20))
+        #expect(
+            store.subscriptions[0].nextRenewal(on: .now) > due.addingTimeInterval(60 * 60 * 24 * 20)
+        )
         #expect(store.spentThisMonth == 449)
     }
 
@@ -586,6 +588,49 @@ struct BillTests {
         #expect(early.nextRenewal(on: today) == (try date(2027, 2, 25)))
     }
 
+    @Test func anUnpaidBillStaysUntilTheNextOneIsCloser() throws {
+        let calendar = Calendar.current
+        func date(_ month: Int, _ day: Int) throws -> Date {
+            try #require(
+                calendar.date(from: DateComponents(year: 2026, month: month, day: day)))
+        }
+        // Due on Tuesday 10 November.
+        var bill = Subscription(
+            name: "Elektrik", amount: 900, day: 10, symbol: "bolt", since: try date(9, 1))
+        #expect(bill.due(on: try date(11, 9)) == (try date(11, 10)))
+        #expect(bill.due(on: try date(11, 12)) == (try date(11, 10)))
+        #expect(bill.isOverdue(on: try date(11, 12)))
+        #expect(!bill.isOverdue(on: try date(11, 10)))
+        #expect(bill.due(on: try date(11, 28)) == (try date(12, 10)))
+
+        bill.lastPaid = try date(11, 10)
+        #expect(bill.due(on: try date(11, 12)) == (try date(12, 10)))
+
+        // Added after its day of this month: nothing was missed.
+        let new = Subscription(
+            name: "Su", amount: 90, day: 10, symbol: "drop", since: try date(11, 12))
+        #expect(new.due(on: try date(11, 12)) == (try date(12, 10)))
+        #expect(!new.isOverdue(on: try date(11, 12)))
+    }
+
+    @Test func anOverdueBillIsStillTakenOffWhatIsSafeToSpend() throws {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.safetyBuffer = 0
+        store.addAccount(name: "Vadesiz", kind: .bank, balance: 10_000, isPersonal: false)
+        let calendar = Calendar.current
+        let recently = try #require(calendar.date(byAdding: .day, value: -3, to: .now))
+        store.subscriptions = [
+            Subscription(
+                name: "Elektrik", amount: 900, day: calendar.component(.day, from: recently),
+                symbol: "bolt")
+        ]
+        #expect(store.payments.map(\.title) == ["Elektrik"])
+        #expect(try #require(store.payments.first).due < calendar.startOfDay(for: .now))
+        #expect(store.safeToSpend.available == 9_100)
+        store.markPaid(store.subscriptions[0], from: store.accounts[0].id)
+        #expect(store.cashOnHand == 9_100)
+    }
+
     @Test func payingABillTakesTheMoneyFromTheAccount() {
         let store = HouseholdStore(HouseholdSessionTests.household())
         store.addAccount(name: "Vadesiz", kind: .bank, balance: 10_000, isPersonal: false)
@@ -616,10 +661,10 @@ struct BillTests {
         store.save(
             Subscription(name: "Netflix", amount: 230, day: 12, symbol: "play.tv"),
             in: \.subscriptions)
-        let due = store.subscriptions[0].nextRenewal
+        let due = store.subscriptions[0].nextRenewal(on: .now)
         store.markPaid(store.subscriptions[0])
         store.undoLastAdded()
-        #expect(store.subscriptions[0].nextRenewal == due)
+        #expect(store.subscriptions[0].nextRenewal(on: .now) == due)
         #expect(store.expenses.isEmpty)
     }
 }

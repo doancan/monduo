@@ -55,8 +55,9 @@
                             ))
                     } else {
                         Section("Sıradaki yenilemeler") {
-                            ForEach(store.subscriptions.sorted { $0.nextRenewal < $1.nextRenewal })
-                            {
+                            ForEach(
+                                store.subscriptions.sorted { $0.due(on: .now) < $1.due(on: .now) }
+                            ) {
                                 subscription in
                                 NavigationLink {
                                     SubscriptionDetail(subscription: subscription)
@@ -68,7 +69,10 @@
                                             Text(subscription.name)
                                             Text(renewalText(subscription))
                                                 .font(.subheadline)
-                                                .foregroundStyle(Color.monduoSecondaryText)
+                                                .foregroundStyle(
+                                                    subscription.isOverdue(on: .now)
+                                                        ? Color.monduoWarning
+                                                        : Color.monduoSecondaryText)
                                         }
                                         Spacer(minLength: 8)
                                         Text(subscription.amount.lira)
@@ -96,18 +100,20 @@
         }
 
         private func renewalText(_ subscription: Subscription) -> String {
+            let due = subscription.due(on: .now)
+            let day = due.formatted(.dateTime.day().month(.wide))
             let days =
                 Calendar.current.dateComponents(
-                    [.day], from: Calendar.current.startOfDay(for: .now),
-                    to: subscription.nextRenewal
+                    [.day], from: Calendar.current.startOfDay(for: .now), to: due
                 ).day ?? 0
             let when =
                 switch days {
-                case ...0: String(localized: "Bugün")
+                case ..<0: String(localized: "Gecikti")
+                case 0: String(localized: "Bugün")
                 case 1: String(localized: "Yarın")
                 default: String(localized: "\(days) gün sonra")
                 }
-            return "\(when) · \(subscription.nextRenewal.formatted(.dateTime.day().month(.wide)))"
+            return "\(when) · \(day)"
         }
     }
 
@@ -147,8 +153,8 @@
                     }
                     Section {
                         LabeledContent(
-                            "Sonraki ödeme",
-                            value: subscription.nextRenewal.formatted(
+                            subscription.isOverdue(on: .now) ? "Gecikmiş ödeme" : "Sonraki ödeme",
+                            value: subscription.due(on: .now).formatted(
                                 .dateTime.day().month(.wide).weekday(.wide)))
                         LabeledContent(
                             "Ne zamandır",

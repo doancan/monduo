@@ -482,7 +482,7 @@ final class HouseholdStore {
                 ))
         }
         let billsDue = subscriptions.filter { subscription in
-            subscription.nextRenewal < nextDate
+            subscription.due(on: .now) < nextDate
         }
         if !billsDue.isEmpty {
             lines.append(

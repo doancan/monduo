@@ -206,7 +206,6 @@ struct Subscription: Identifiable, Hashable {
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
     var lastPaid: Date?
-    var nextRenewal: Date { nextRenewal(on: .now) }
 
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
@@ -228,6 +227,19 @@ struct Subscription: Identifiable, Hashable {
             start.timeIntervalSince(last) <= next.timeIntervalSince(start)
         else { return next }
         return last
+    }
+
+    /// The payment to show: an unpaid one stays until the next one is closer. What came before the
+    /// bill was added was never missed.
+    func due(on today: Date) -> Date {
+        let calendar = Calendar.current
+        let open = openRenewal(on: today)
+        let isMissed = open < calendar.startOfDay(for: today)
+        return isMissed && open < calendar.startOfDay(for: since) ? nextRenewal(on: today) : open
+    }
+
+    func isOverdue(on today: Date) -> Bool {
+        due(on: today) < Calendar.current.startOfDay(for: today)
     }
 
     /// Whether there is a payment to mark. Bills can be paid up to two weeks early; a late payment
