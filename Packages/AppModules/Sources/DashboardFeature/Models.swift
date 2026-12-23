@@ -9,6 +9,8 @@ struct Member: Identifiable, Hashable {
     var isAdult = true
     /// Position in the order of joining.
     var order = 0
+    /// Nil when unknown, which counts as always.
+    var joinedAt: Date?
     var initial: String { String(name.prefix(1)) }
 
     /// Stands in for somebody who has left; the shared records stay.
@@ -94,6 +96,11 @@ struct Expense: Identifiable, Hashable {
     var createdAt: Date = .now
     /// The account it was paid from; nil by credit card, which is paid with the statement.
     var accountID: Account.ID?
+    /// The bill it paid.
+    var subscriptionID: Subscription.ID?
+    /// It was paid from an account that was shared at the time. Kept when the account changes hands
+    /// or goes, so that no old debt appears or disappears.
+    var isSharedMoney = false
     var isPersonal: Bool { visibility == .personal }
 }
 
@@ -213,6 +220,8 @@ struct Subscription: Identifiable, Hashable {
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
     var lastPaid: Date?
+    /// 1…12 for a bill that comes once a year; every month otherwise.
+    var month: Int?
 
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
@@ -227,8 +236,9 @@ struct Subscription: Identifiable, Hashable {
     private func openRenewal(on today: Date) -> Date {
         let calendar = Calendar.current
         let next = nextRenewal(on: today)
-        let monthAgo = calendar.date(byAdding: .month, value: -1, to: today) ?? today
-        let last = nextDay(after: monthAgo)
+        let before =
+            calendar.date(byAdding: month == nil ? .month : .year, value: -1, to: today) ?? today
+        let last = nextDay(after: before)
         let start = calendar.startOfDay(for: today)
         guard last < start, !isPaid(last),
             start.timeIntervalSince(last) <= next.timeIntervalSince(start)
@@ -250,27 +260,69 @@ struct Subscription: Identifiable, Hashable {
     }
 
     /// Whether there is a payment to mark. Bills can be paid up to two weeks early; a late payment
-    /// is at most half a month late, so a second tap never pays the next one.
+    /// is at most half a month late, so a second tap never pays the next one. The first payment of
+    /// a monthly bill can be marked at any time; for a yearly one that would skip a whole year.
     func canBePaid(on today: Date) -> Bool {
-        lastPaid == nil || due(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
+        (lastPaid == nil && month == nil)
+            || due(on: today).timeIntervalSince(today) < 60 * 60 * 24 * 14
     }
 
     /// The day of a bill can change by a few days, so "paid" covers what is due shortly after it.
     private func isPaid(_ date: Date) -> Bool {
         guard let lastPaid else { return false }
-        return date.timeIntervalSince(lastPaid) < Self.nearlyAMonth
+        return date.timeIntervalSince(lastPaid)
+            < (month == nil ? Self.nearlyAMonth : Self.nearlyAYear)
+    }
+
+    /// With the last payment moved to the new schedule, so that the next one is not taken as paid.
+    func rescheduled(day: Int, month: Int?) -> Subscription {
+        var copy = self
+        (copy.day, copy.month) = (day, month)
+        guard let lastPaid, let month, month != self.month else { return copy }
+        let calendar = Calendar.current
+        let candidates = [-1, 0, 1].compactMap { offset -> Date? in
+            calendar.date(byAdding: .year, value: offset, to: lastPaid)
+                .flatMap { calendar.dateInterval(of: .year, for: $0)?.start }
+                .flatMap { calendar.date(byAdding: .second, value: -1, to: $0) }
+                .map(copy.nextDay)
+        }
+        // A monthly payment covers the yearly one only when both fall in the same month. A yearly
+        // one can move by a few months; further ahead it is the next payment.
+        let end =
+            self.month == nil
+            ? calendar.dateInterval(of: .month, for: lastPaid)?.end
+            : calendar.date(byAdding: .month, value: 4, to: lastPaid)
+        copy.lastPaid = candidates.last { $0 < end ?? lastPaid } ?? lastPaid
+        return copy
     }
 
     private func nextDay(after date: Date) -> Date {
-        HouseholdStore.nextOccurrence(of: day, after: date, isPayday: false)
+        guard let month else {
+            return HouseholdStore.nextOccurrence(of: day, after: date, isPayday: false)
+        }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        let year = calendar.component(.year, from: start)
+        return (year...year + 1)
+            .compactMap { year -> Date? in
+                guard
+                    let first = calendar.date(from: DateComponents(year: year, month: month)),
+                    let days = calendar.range(of: .day, in: .month, for: first)
+                else { return nil }
+                return calendar.date(byAdding: .day, value: min(day, days.count) - 1, to: first)
+            }
+            .first { $0 > start } ?? start
     }
 
     private static let nearlyAMonth: TimeInterval = 60 * 60 * 24 * 20
+    private static let nearlyAYear: TimeInterval = 60 * 60 * 24 * 240
+
+    /// Its part of a month, to compare and add up with the others.
+    var monthlyAmount: Decimal { month == nil ? amount : amount / 12 }
 
     var monthsActive: Int {
         max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
     }
-    var totalPaid: Decimal { amount * Decimal(monthsActive) }
 }
 
 /// A well-known service offered when adding a subscription (no brand logos: SF Symbols only).
@@ -353,12 +405,27 @@ struct SavingsGoal: Identifiable, Hashable {
     var ratio: Double {
         target > 0 ? NSDecimalNumber(decimal: saved / target).doubleValue : 0
     }
-    var monthlyNeeded: Decimal {
+    var isPastDeadline: Bool { deadline < Calendar.current.startOfDay(for: .now) }
+    /// Nothing once the date has passed: a new one has to be chosen first.
+    var monthlyNeeded: Decimal { needed(contributed: 0) }
+
+    /// What this month still asks for when `contributed` of `saved` was put aside in it.
+    func needed(contributed: Decimal) -> Decimal {
+        guard !isPastDeadline else { return 0 }
         // Round partial months up so the monthly amount is never understated.
         let days = Calendar.current.dateComponents([.day], from: .now, to: deadline).day ?? 30
         let months = max(1, Int((Double(days) / 30.44).rounded(.up)))
-        return max(0, target - saved) / Decimal(months)
+        return max(0, max(0, target - saved + contributed) / Decimal(months) - contributed)
     }
+}
+
+/// Money one member paid another to even out shared spending. Not spending.
+struct SettlementPayment: Identifiable, Hashable {
+    var id = UUID()
+    var from: Member
+    var to: Member
+    var amount: Decimal
+    var date: Date
 }
 
 struct UpcomingPayment: Identifiable, Hashable {

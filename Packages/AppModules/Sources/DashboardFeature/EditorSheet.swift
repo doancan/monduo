@@ -151,6 +151,7 @@
             ) {
                 Section {
                     TextField("Ürün adı", text: $name)
+                        .accessibilityLabel("Ürün adı")
                         .textInput(.sentence)
                     Stepper(value: $quantity, in: 0...999) {
                         LabeledContent("Evde olan", value: "\(quantity)").monospacedDigit()
@@ -162,6 +163,7 @@
                         LabeledContent("En az", value: "\(minimum)").monospacedDigit()
                     }
                     TextField("Yeri (ör. Mutfak)", text: $place)
+                        .accessibilityLabel("Yeri")
                         .textInput(.sentence)
                 } footer: {
                     if isDuplicate {
@@ -189,10 +191,14 @@
             // Somebody else may have used some of it while this form was open.
             let current = store.stock.first { $0.id == item?.id }?.quantity ?? 0
             let counted = item.map { max(0, current + quantity - $0.quantity) } ?? quantity
-            store.save(
-                StockItem(
-                    id: item?.id ?? UUID(), name: name.fitted(80), quantity: counted, unit: unit,
-                    minimum: minimum, place: place.fitted(60), symbol: symbol), in: \.stock)
+            let edited = StockItem(
+                id: item?.id ?? UUID(), name: name.fitted(80), quantity: counted, unit: unit,
+                minimum: minimum, place: place.fitted(60), symbol: symbol)
+            if item == nil {
+                withAnimation { store.addStock(edited) }
+            } else {
+                store.save(edited, in: \.stock)
+            }
         }
     }
 
@@ -226,11 +232,14 @@
                 delete: item.map { item in { store.delete(item, from: \.belongings) } }
             ) {
                 Section {
-                    TextField("Eşya adı", text: $name).textInput(.sentence)
-                    TextField("Oda", text: $room).textInput(.sentence)
+                    TextField("Eşya adı", text: $name)
+                        .accessibilityLabel("Eşya adı").textInput(.sentence)
+                    TextField("Oda", text: $room)
+                        .accessibilityLabel("Oda").textInput(.sentence)
                     TextField(
                         "Tam yeri (ör. TV ünitesi › 2. çekmece)", text: $place, axis: .vertical
                     )
+                    .accessibilityLabel("Tam yeri")
                     .textInput(.sentence)
                 } footer: {
                     Text("Aradığınızda nerede olduğu görünür.")
@@ -242,13 +251,15 @@
                             "Tarih", selection: $purchased, in: ...Date.now,
                             displayedComponents: .date)
                         AmountField(String(localized: "Fiyat"), amount: $price)
-                        TextField("Mağaza", text: $shop).textInput(.sentence)
+                        TextField("Mağaza", text: $shop)
+                            .accessibilityLabel("Mağaza").textInput(.sentence)
                     }
                     Toggle("Garanti", isOn: $hasWarranty.animation())
                     if hasWarranty {
                         DatePicker("Bitiş", selection: $warrantyEnds, displayedComponents: .date)
                     }
                     TextField("Bakım notu (isteğe bağlı)", text: $maintenance, axis: .vertical)
+                        .accessibilityLabel("Bakım notu")
                         .textInput(.sentence)
                 } footer: {
                     Text("Garantinin bitmesine bir ay kala Bugün ekranında görünür.")
@@ -311,9 +322,10 @@
                     Picker("Kimin", selection: $member) {
                         ForEach(store.adults) { Text($0.name).tag(Optional($0)) }
                     }
-                    TextField("Adı", text: $title).textInput(.sentence)
+                    TextField("Adı", text: $title)
+                        .accessibilityLabel("Adı").textInput(.sentence)
                     AmountField(String(localized: "Tutar"), amount: $amount)
-                    Stepper("Her ay \(day). gün", value: $day, in: 1...31)
+                    DayOfMonthPicker(day: $day)
                 } footer: {
                     Text(
                         "Evdeki herkes görür. Günde ne harcanabileceği bir sonraki gelire göre hesaplanır."
@@ -350,7 +362,8 @@
                 delete: statement.map { item in { store.delete(item, from: \.statements) } }
             ) {
                 Section {
-                    TextField("Banka ya da kart adı", text: $bank).textInput(.sentence)
+                    TextField("Banka ya da kart adı", text: $bank)
+                        .accessibilityLabel("Banka ya da kart adı").textInput(.sentence)
                     AmountField(String(localized: "Ekstre tutarı"), amount: $amount)
                     DatePicker("Son ödeme", selection: $due, displayedComponents: .date)
                 } footer: {
@@ -377,6 +390,7 @@
         @State private var name = ""
         @State private var target: Decimal?
         @State private var saved: Decimal?
+        @State private var added: Decimal?
         @State private var deadline =
             Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
         @State private var symbol = "star"
@@ -394,9 +408,13 @@
                 delete: goal.map { goal in { store.delete(goal, from: \.goals) } }
             ) {
                 Section {
-                    TextField("Hedef adı", text: $name).textInput(.sentence)
+                    TextField("Hedef adı", text: $name)
+                        .accessibilityLabel("Hedef adı").textInput(.sentence)
                     AmountField(String(localized: "Hedef tutar"), amount: $target)
                     AmountField(String(localized: "Biriken"), amount: $saved)
+                    if goal != nil {
+                        AmountField(String(localized: "Şimdi eklenen"), amount: $added)
+                    }
                     DatePicker("Tarih", selection: $deadline, displayedComponents: .date)
                 } footer: {
                     Text("Her ay ayrılması gereken tutar güvenle harcanabilir paradan düşülür.")
@@ -416,7 +434,8 @@
             store.save(
                 SavingsGoal(
                     id: goal?.id ?? UUID(), name: name.fitted(80), symbol: symbol,
-                    saved: max(0, saved ?? 0), target: target ?? 0, deadline: deadline), in: \.goals
+                    saved: max(0, (saved ?? 0) + (added ?? 0)), target: target ?? 0,
+                    deadline: deadline), in: \.goals
             )
         }
     }

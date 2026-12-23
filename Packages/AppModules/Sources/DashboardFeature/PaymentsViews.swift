@@ -24,7 +24,7 @@
                             Button {
                                 editing = statement
                             } label: {
-                                HStack(spacing: 12) {
+                                RowStack {
                                     IconBadge(symbol: "creditcard", tint: .monduoAccentText)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(statement.bank)
@@ -37,6 +37,7 @@
                                     Spacer(minLength: 8)
                                     Text(statement.amount.lira)
                                         .monospacedDigit()
+                                        .wholeAmount()
                                         .moneyPrivacy(store.hidesAmounts)
                                 }
                                 .contentShape(.rect)
@@ -61,7 +62,7 @@
                 .monduoRow()
             }
             .monduoScreen()
-            .navigationTitle("Kart ekstreleri")
+            .navigationTitle("Ekstreler")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ekstre ekle", systemImage: "plus") { isAddPresented = true }
@@ -106,7 +107,7 @@
                         Section("Aktif taksitler") {
                             ForEach(store.activeInstallments) { installment in
                                 VStack(alignment: .leading, spacing: 8) {
-                                    HStack {
+                                    RowStack {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(installment.title)
                                             Text(
@@ -116,9 +117,10 @@
                                             .foregroundStyle(Color.monduoSecondaryText)
                                         }
                                         Spacer(minLength: 8)
-                                        VStack(alignment: .trailing, spacing: 2) {
+                                        RowColumn {
                                             Text("\(installment.monthly.lira) / ay")
                                                 .monospacedDigit()
+                                                .wholeAmount()
                                             Text(
                                                 "\(installment.paidCount)/\(installment.totalCount) taksit"
                                             )

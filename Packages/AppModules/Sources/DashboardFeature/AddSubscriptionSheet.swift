@@ -15,6 +15,8 @@
         @State private var name: String
         @State private var amount: Decimal?
         @State private var day: Int
+        /// Nil for a bill that comes every month.
+        @State private var month: Int?
         @State private var symbol: String
 
         private static let symbols = [
@@ -29,6 +31,7 @@
             _amount = State(initialValue: editing?.amount)
             _day = State(
                 initialValue: editing?.day ?? Calendar.current.component(.day, from: .now))
+            _month = State(initialValue: editing?.month)
             _symbol = State(initialValue: editing?.symbol ?? "plus.circle")
         }
 
@@ -56,15 +59,30 @@
                                     HStack(spacing: 12) {
                                         IconBadge(symbol: symbol, tint: .monduoAccentText)
                                         TextField("Adı", text: $name)
+                                            .accessibilityLabel("Adı")
                                             .font(.headline)
                                             .textInput(.sentence)
                                     }
                                     TextField(
                                         "Tutar", value: $amount, format: .lira
                                     )
+                                    .accessibilityLabel("Tutar")
                                     .keyboardType(.decimalPad)
                                     .monospacedDigit()
-                                    Stepper("Her ay \(day). gün", value: $day, in: 1...31)
+                                    Picker("Tekrar", selection: isYearly) {
+                                        Text("Her ay").tag(false)
+                                        Text("Yılda bir").tag(true)
+                                    }
+                                    if month != nil {
+                                        Picker("Ay", selection: $month) {
+                                            ForEach(1...12, id: \.self) { number in
+                                                Text(Self.monthName(number)).tag(Int?.some(number))
+                                            }
+                                        }
+                                        DayOfMonthPicker(day: $day)
+                                    } else {
+                                        DayOfMonthPicker(day: $day)
+                                    }
                                 } footer: {
                                     Text(
                                         "Yaklaşan ödemelerde görünür ve güvenle harcanabilir tutardan düşülür."
@@ -104,14 +122,13 @@
                                     Button {
                                         choose(
                                             ServiceTemplate(
-                                                name: query.isEmpty
-                                                    ? String(localized: "Yeni abonelik") : query,
+                                                name: query,
                                                 group: String(localized: "Diğer"),
                                                 symbol: "plus.circle",
                                                 typicalAmount: 0))
                                     } label: {
                                         Label(
-                                            query.isEmpty ? "Özel abonelik" : "“\(query)” ekle",
+                                            query.isEmpty ? "Başka bir ödeme" : "“\(query)” ekle",
                                             systemImage: "plus.circle.fill")
                                     }
                                     .monduoAction()
@@ -157,11 +174,23 @@
                                 Text(editing == nil ? "Ekle" : "Kaydet").prominentButtonLabel()
                             }
                             .buttonStyle(.glassProminent)
-                            .disabled((amount ?? 0) <= 0)
+                            .disabled((amount ?? 0) <= 0 || name.fitted(80).isEmpty)
                         }
                     }
                 }
             }
+        }
+
+        private var isYearly: Binding<Bool> {
+            Binding {
+                month != nil
+            } set: {
+                month = $0 ? Calendar.current.component(.month, from: .now) : nil
+            }
+        }
+
+        private static func monthName(_ number: Int) -> String {
+            Calendar.current.standaloneMonthSymbols[number - 1]
         }
 
         private var navigationTitle: String {
@@ -183,13 +212,14 @@
             guard let amount, amount > 0 else { return }
             if let editing {
                 store.update(
-                    editing, name: name, amount: amount, day: day, symbol: symbol)
+                    editing, name: name, amount: amount, day: day, month: month,
+                    symbol: symbol)
             } else if let selected {
                 let name = name.fitted(80)
                 store.save(
                     Subscription(
                         name: name.isEmpty ? selected.name : name, amount: amount, day: day,
-                        symbol: symbol, since: .now), in: \.subscriptions)
+                        symbol: symbol, since: .now, month: month), in: \.subscriptions)
             }
             dismiss()
         }

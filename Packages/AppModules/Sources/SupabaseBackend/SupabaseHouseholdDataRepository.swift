@@ -20,7 +20,7 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
             while true {
                 let data = try await client.from("expenses")
                     .select(
-                        "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at,account_id"
+                        "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at,account_id,subscription_id,from_shared_money"
                     )
                     .order("id")
                     .range(from: expenses.count, to: expenses.count + page - 1)
@@ -92,6 +92,11 @@ enum HouseholdWire {
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(
+                date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+        }
         return encoder
     }()
 
@@ -118,15 +123,17 @@ enum HouseholdWire {
         ],
         "expenses": [
             "id", "title", "category_id", "amount_kurus", "spent_on", "visibility",
-            "installment_plan_id", "paid_by", "account_id",
+            "installment_plan_id", "paid_by", "account_id", "subscription_id", "from_shared_money",
+            "created_at",
         ],
         "subscriptions": [
-            "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on",
+            "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on", "month",
         ],
         "card_statements": ["id", "bank", "amount_kurus", "due_on"],
         "savings_goals": ["id", "name", "symbol", "saved_kurus", "target_kurus", "deadline"],
         "incomes": ["id", "member_id", "title", "amount_kurus", "day"],
         "accounts": ["id", "name", "kind", "opening_kurus", "opened_on", "visibility"],
+        "settlement_payments": ["id", "from_member", "to_member", "amount_kurus", "paid_on"],
         "account_transfers": [
             "id", "from_account_id", "to_account_id", "amount_kurus", "moved_on",
         ],
@@ -146,6 +153,7 @@ enum HouseholdWire {
         case .incomes: "incomes"
         case .accounts: "accounts"
         case .transfers: "account_transfers"
+        case .settlements: "settlement_payments"
         }
     }
 
@@ -268,6 +276,12 @@ enum HouseholdWire {
             values["paid_account_id"] = account.map { .string($0.uuidString.lowercased()) }
             return Request(
                 table: "card_statements", operation: .update(values, column: "id", ids: [id]))
+        case .reopenStatement(let id):
+            return Request(
+                table: "card_statements",
+                operation: .update(
+                    ["paid_on": .null, "paid_account_id": .null], column: "id", ids: [id]))
+        case .saveSettlement(let record): return try save(record, in: "settlement_payments")
         case .saveGoal(let record): return try save(record, in: "savings_goals")
         case .saveIncome(let record): return try save(record, in: "incomes")
         case .saveAccount(let record): return try save(record, in: "accounts")

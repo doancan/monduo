@@ -62,7 +62,6 @@
             .overlay(alignment: .bottom) { UndoOverlay(store: store) }
             .sheet(isPresented: $store.isQuickAddPresented) {
                 QuickAddSheet()
-                    .presentationDetents([.medium, .large])
             }
             .onChange(of: QuickActions.shared.pending, initial: true) {
                 if let kind = QuickActions.shared.take() { store.quickAdd(kind) }

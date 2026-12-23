@@ -167,4 +167,39 @@ struct HouseholdRestoreTests {
         backup.statements[0].paidOn = CalendarDay(.now)
         #expect(home().restoring(backup).statements.isEmpty)
     }
+
+    /// Spending from a shared account is nobody's debt, also once its link is gone.
+    @Test(arguments: [true, nil]) func householdMoneyStaysHouseholdMoney(mark: Bool?) {
+        let account = UUID()
+        var backup = home()
+        backup.accounts = [
+            AccountRecord(
+                id: account, name: "Ortak", kind: .bank, openingKurus: 0,
+                openedOn: CalendarDay(.now), visibility: .household, balanceKurus: 0)
+        ]
+        var rent = expense("Kira")
+        rent.accountId = account
+        rent.fromSharedMoney = mark
+        backup.expenses = [rent, expense("Market")]
+        let restored = home().restoring(backup)
+        #expect(restored.expenses.map(\.fromSharedMoney) == [true, nil])
+        let sent = restored.changes(from: home()).compactMap { change -> Bool? in
+            guard case .saveExpense(let record) = change else { return nil }
+            return record.fromSharedMoney ?? false
+        }
+        #expect(sent.sorted { $0 && !$1 } == [true, false])
+    }
+
+    /// Nobody had joined the new household when it was first recorded.
+    @Test func inAnotherHouseholdARecordIsAsNewAsTheRestore() {
+        var old = expense("Kira")
+        old.createdAt = .distantPast
+        let day = CalendarDay(.now)
+        var backup = home()
+        backup.expenses = [old]
+        #expect(home().restoring(backup, on: day).expenses[0].createdAt == day.date())
+        #expect(
+            home(backup.household.id).restoring(backup, on: day).expenses[0].createdAt
+                == .distantPast)
+    }
 }

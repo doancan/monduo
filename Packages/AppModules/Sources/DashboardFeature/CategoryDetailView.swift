@@ -33,7 +33,7 @@
                     Section("Bu ay") { CategoryRow(category: category) }
                     if months.contains(where: { $0.amount != 0 }) {
                         Section {
-                            chart(months, color: category.color)
+                            chart(months, color: category.tint)
                         } header: {
                             Text("Son 6 ay")
                         } footer: {
@@ -83,6 +83,10 @@
                 )
                 .foregroundStyle(color.opacity(month.id == months.last?.id ? 1 : 0.45))
                 .cornerRadius(4)
+                .accessibilityLabel(month.id.formatted(.dateTime.month(.wide).year()))
+                .accessibilityValue(
+                    store.hidesAmounts ? String(localized: "Tutar gizli") : month.amount.lira
+                )
                 .annotation(position: .top) {
                     Text(NSDecimalNumber(decimal: month.amount).doubleValue.thousandsLabel)
                         .font(.caption2)

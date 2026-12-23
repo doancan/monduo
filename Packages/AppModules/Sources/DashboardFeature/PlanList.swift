@@ -27,15 +27,13 @@
                                         Spacer()
                                         Text(income.amount.lira)
                                             .monospacedDigit()
+                                            .wholeAmount()
                                             .moneyPrivacy(store.hidesAmounts)
                                     }
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                Stepper(value: $income.day, in: 1...31) {
-                                    // "Her ay 15. gün": avoids generating the Turkish suffix after a number.
-                                    Text("Her ay \(income.day). gün")
-                                }
+                                DayOfMonthPicker(day: $income.day)
                             }
                             .padding(.vertical, 2)
                         }
@@ -86,23 +84,21 @@
                     } header: {
                         Text("Bölüşüm")
                     } footer: {
-                        Text("Hesaplaşma bu orana göre yapılır.")
+                        Text(
+                            "Hesaplaşma bu orana göre yapılır. Değiştirirseniz Aralık 2026’dan bu yana ortak harcamalar yeni oranla yeniden bölüşülür."
+                        )
                     }
 
                     Section {
                         NavigationLink("Kategoriler ve limitler") { CategoriesView() }
-                        HStack(spacing: 8) {
-                            ForEach(store.quickAmounts, id: \.self) { amount in
-                                Text(
-                                    amount.formatted(
-                                        .wholeLira)
-                                )
+                        ChipRow(items: store.quickAmounts, fillsWidth: false) { amount in
+                            Text(amount.formatted(.wholeLira))
                                 .font(.subheadline)
                                 .monospacedDigit()
+                                .lineLimit(1)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
                                 .background(Color.secondary.opacity(0.12), in: .capsule)
-                            }
                         }
                         Stepper(value: $store.safetyBuffer, in: 0...10_000, step: 250) {
                             AmountRow(String(localized: "Tampon"), value: store.safetyBuffer.lira)

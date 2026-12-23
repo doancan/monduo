@@ -8,8 +8,9 @@ extension HouseholdSnapshot {
     /// The backup may come from another household, e.g. after deleting the account and starting over.
     /// Its identifiers could still be in use there, so the records get new ones, derived from the old.
     ///
-    /// An account comes back with the balance it had, counted from `day`. The restored records are
-    /// already part of it, so they lose their link to it.
+    /// An account comes back with the balance it had, counted from `day`. Records keep their link to
+    /// an account that is still there, and to a returning one when they are older than its count;
+    /// the others are already part of the balance and lose it.
     public func restoring(
         _ backup: HouseholdSnapshot, on day: CalendarDay = CalendarDay(.now)
     ) -> HouseholdSnapshot {
@@ -63,6 +64,7 @@ extension HouseholdSnapshot {
             result.statements.addMissing(
                 backup.statements.filter { $0.paidOn == nil }, newID: newID)
         }
+        let standing = Set(accounts.map(\.id))
         result.accounts.addMissing(backup.accounts, newID: newID) {
             $0.openingKurus = $0.balanceKurus
             $0.openedOn = day
@@ -74,23 +76,49 @@ extension HouseholdSnapshot {
             $0.paidBy = member($0.paidBy)
             $0.ownerId = member($0.ownerId)
         }
+        result.subscriptions.addMissing(backup.subscriptions, newID: newID)
+        let bills = Set(result.subscriptions.map(\.id))
         let plans = Set(result.installments.map(\.id))
+        let openings = Dictionary(
+            result.accounts.map { ($0.id, $0.openedOn) }, uniquingKeysWith: { first, _ in first })
+        let shared = Set(backup.accounts.filter { $0.visibility != .personal }.map(\.id))
         result.expenses.addMissing(backup.expenses, newID: newID) {
+            // Nobody had joined this household back then, but they share what comes back.
+            if !isSameHousehold { $0.createdAt = day.date() }
+            // Read before the link goes: earlier versions kept no mark.
+            if $0.fromSharedMoney == nil, let account = $0.accountId, shared.contains(account) {
+                $0.fromSharedMoney = true
+            }
             $0.categoryId = $0.categoryId.flatMap { categoryIDs[$0] }
-            $0.accountId = nil
+            let spentOn = $0.spentOn
+            $0.accountId = $0.accountId.map(newID).flatMap { id in
+                guard let opened = openings[id] else { return nil }
+                return (isSameHousehold && standing.contains(id)) || spentOn < opened ? id : nil
+            }
+            $0.subscriptionId = $0.subscriptionId.map(newID).flatMap {
+                bills.contains($0) ? $0 : nil
+            }
             $0.installmentPlanId = $0.installmentPlanId.map(newID).flatMap {
                 plans.contains($0) ? $0 : nil
             }
             $0.paidBy = member($0.paidBy)
             $0.ownerId = member($0.ownerId)
         }
-        result.subscriptions.addMissing(backup.subscriptions, newID: newID)
         result.goals.addMissing(backup.goals, newID: newID)
         // An income belongs to a member; without one it has no place here.
         result.incomes.addMissing(
             backup.incomes.filter { member($0.memberId) != nil }, newID: newID
         ) {
             $0.memberId = member($0.memberId) ?? me
+        }
+        // Who paid whom; without both of them it says nothing.
+        result.settlements.addMissing(
+            backup.settlements.filter {
+                member($0.fromMember) != nil && member($0.toMember) != nil
+            }, newID: newID
+        ) {
+            $0.fromMember = member($0.fromMember)
+            $0.toMember = member($0.toMember)
         }
         if !isSameHousehold, var saved = backup.settings {
             // The accounts bring the money; as a total it would arrive a second time.
@@ -105,7 +133,7 @@ extension HouseholdSnapshot {
         let shared = shopping.count + stock.count + belongings.count + categories.count
         let payments = installments.count + subscriptions.count + statements.count
         return shared + payments + expenses.count + goals.count + incomes.count
-            + accounts.count
+            + accounts.count + settlements.count
     }
 }
 
@@ -141,6 +169,7 @@ extension StatementRecord: Restorable {}
 extension GoalRecord: Restorable {}
 extension IncomeRecord: Restorable {}
 extension AccountRecord: Restorable {}
+extension SettlementRecord: Restorable {}
 
 extension Array where Element: Restorable {
     fileprivate mutating func addMissing(

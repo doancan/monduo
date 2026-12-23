@@ -2,8 +2,13 @@ import Core
 import Foundation
 
 extension HouseholdStore {
+    var subscriptionsYearly: Decimal { subscriptions.reduce(0) { $0 + $1.yearlyAmount } }
+
     /// Months shown in the statistics, this one included.
     private static let historyLength = 6
+    /// December 2026 on the running count of `Installment.monthIndex`. Before it, members settled
+    /// outside the app, so older spending is nobody's open debt.
+    private static let settlementStartMonth = 2026 * 12 + 11
 
     /// Recomputes everything that follows from the records. One pass over the spending, run when the
     /// records change, so that scrolling and drawing never pay for it.
@@ -14,27 +19,33 @@ extension HouseholdStore {
         // The sample's totals are made up and richer than its few records.
         guard !isSample else { return }
         let calendar = Calendar.current
+        let thisMonth = Installment.monthIndex(now)
         let today = calendar.component(.day, from: now)
 
         var months = [Decimal](repeating: 0, count: Self.historyLength)
         var byCategory: [String: Decimal] = [:]
         var daily = [Decimal](repeating: 0, count: 31)
         var samePeriod: Decimal = 0
-        var shared: [Expense] = []
+        var open: [Expense] = []
+        // The current month always counts.
+        let openMonths = max(0, thisMonth - Self.settlementStartMonth)
 
         func count(_ expense: Expense, monthsAgo: Int, day: Int) {
             months[monthsAgo] += expense.amount
             if monthsAgo == 0 {
                 byCategory[expense.category, default: 0] += expense.amount
                 daily[day - 1] += expense.amount
-                shared.append(expense)
             } else if monthsAgo == 1, day <= today {
                 samePeriod += expense.amount
             }
         }
 
-        forEachHouseholdSpending(now: now) { expense, monthsAgo, day in
-            count(expense, monthsAgo: monthsAgo, day: day)
+        forEachHouseholdSpending(months: max(openMonths + 1, months.count), now: now) {
+            expense, monthsAgo, day in
+            if monthsAgo <= openMonths { open.append(expense) }
+            if months.indices.contains(monthsAgo) {
+                count(expense, monthsAgo: monthsAgo, day: day)
+            }
         }
 
         for index in categories.indices {
@@ -45,7 +56,7 @@ extension HouseholdStore {
         dailySpending = daily.map { NSDecimalNumber(decimal: $0).doubleValue }
         lastMonthSpent = months[1]
         lastMonthSamePeriodSpent = samePeriod
-        sharedThisMonth = shared
+        settlementExpenses = open
         monthlyHistory = months.indices.reversed().map { monthsAgo in
             let date = calendar.date(byAdding: .month, value: -monthsAgo, to: now) ?? now
             return (
@@ -59,10 +70,11 @@ extension HouseholdStore {
 
     /// The household's spending of the last months, instalments included: what every total counts.
     private func forEachHouseholdSpending(
-        now: Date, _ body: (_ expense: Expense, _ monthsAgo: Int, _ day: Int) -> Void
+        months count: Int, now: Date,
+        _ body: (_ expense: Expense, _ monthsAgo: Int, _ day: Int) -> Void
     ) {
         let calendar = Calendar.current
-        let months = 0..<Self.historyLength
+        let months = 0..<count
         let thisMonth = Installment.monthIndex(now)
         for expense in expenses where !expense.isPersonal {
             let parts = calendar.dateComponents([.year, .month, .day], from: expense.date)
@@ -72,15 +84,20 @@ extension HouseholdStore {
             body(expense, monthsAgo, parts.day ?? 1)
         }
         // The first share is a record of its own; each later month adds one share (FR-074). It
-        // belongs to the whole month, so it counts from the 1st.
+        // belongs to the whole month, so it counts from the 1st
+        // and is shared by whoever joined in that month.
+        let start = calendar.dateInterval(of: .month, for: now)?.start ?? now
         for plan in installments where plan.visibility != .personal {
             for monthsAgo in months {
                 let share = plan.monthsSinceStart(asOf: now) - monthsAgo
                 guard (1..<max(1, plan.totalCount)).contains(share) else { continue }
+                let first = calendar.date(byAdding: .month, value: -monthsAgo, to: start) ?? start
+                let last = calendar.dateInterval(of: .month, for: first)?.end ?? first
                 body(
                     Expense(
-                        title: plan.title, category: plan.category, amount: plan.monthly, date: now,
-                        paidBy: plan.paidBy ?? .former, visibility: plan.visibility),
+                        title: plan.title, category: plan.category, amount: plan.monthly,
+                        date: first, paidBy: plan.paidBy ?? .former, visibility: plan.visibility,
+                        createdAt: last.addingTimeInterval(-1)),
                     monthsAgo, 1)
             }
         }
@@ -95,7 +112,7 @@ extension HouseholdStore {
     /// What the household spent in one category in each of the last months, oldest first.
     func spending(in category: String, now: Date = .now) -> [MonthTotal] {
         var months = [Decimal](repeating: 0, count: Self.historyLength)
-        forEachHouseholdSpending(now: now) { expense, monthsAgo, _ in
+        forEachHouseholdSpending(months: months.count, now: now) { expense, monthsAgo, _ in
             if expense.category == category { months[monthsAgo] += expense.amount }
         }
         let calendar = Calendar.current
@@ -150,4 +167,9 @@ extension HouseholdStore {
         }
         activity = Array((spending + list).sorted { $0.date > $1.date }.prefix(5))
     }
+}
+
+extension Subscription {
+    /// A yearly bill's own amount: twelve times its monthly share would be off by a rounding.
+    var yearlyAmount: Decimal { month == nil ? amount * 12 : amount }
 }

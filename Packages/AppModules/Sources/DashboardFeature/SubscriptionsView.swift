@@ -14,7 +14,7 @@
             List {
                 Group {
                     Section {
-                        HStack(alignment: .firstTextBaseline) {
+                        RowStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(store.subscriptions.count)")
                                     .font(.largeTitle.weight(.bold))
@@ -23,14 +23,15 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                             }
                             Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                            RowColumn {
                                 Text(
                                     (showsYearly
-                                        ? store.subscriptionsMonthly * 12
+                                        ? store.subscriptionsYearly
                                         : store.subscriptionsMonthly).lira
                                 )
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
+                                .wholeAmount()
                                 .contentTransition(.numericText())
                                 .moneyPrivacy(store.hidesAmounts)
                                 Button(showsYearly ? "yılda ⌃" : "ayda ⌃") {
@@ -62,7 +63,7 @@
                                 NavigationLink {
                                     SubscriptionDetail(subscription: subscription)
                                 } label: {
-                                    HStack(spacing: 12) {
+                                    RowStack {
                                         IconBadge(
                                             symbol: subscription.symbol, tint: .monduoAccentText)
                                         VStack(alignment: .leading, spacing: 2) {
@@ -80,6 +81,7 @@
                                         Spacer(minLength: 8)
                                         Text(subscription.amount.lira)
                                             .monospacedDigit()
+                                            .wholeAmount()
                                             .moneyPrivacy(store.hidesAmounts)
                                     }
                                     .accessibilityElement(children: .combine)
@@ -130,11 +132,15 @@
                                 .padding(.bottom, 6)
                             Text(subscription.name)
                                 .font(.title.weight(.bold))
-                            Text("\(subscription.amount.lira) / ay")
-                                .font(.title3)
-                                .monospacedDigit()
-                                .foregroundStyle(Color.monduoSecondaryText)
-                                .moneyPrivacy(store.hidesAmounts)
+                            Text(
+                                subscription.month == nil
+                                    ? "\(subscription.amount.lira) / ay"
+                                    : "\(subscription.amount.lira) / yıl"
+                            )
+                            .font(.title3)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.monduoSecondaryText)
+                            .moneyPrivacy(store.hidesAmounts)
                         }
                         .padding(.vertical, 6)
                     }
@@ -142,33 +148,42 @@
                         LabeledContent(
                             subscription.isOverdue(on: .now) ? "Gecikmiş ödeme" : "Sonraki ödeme",
                             value: subscription.due(on: .now).formatted(
-                                .dateTime.day().month(.wide).weekday(.wide)))
+                                subscription.month == nil
+                                    ? .dateTime.day().month(.wide).weekday(.wide)
+                                    : .dateTime.day().month(.wide).year()))
                         LabeledContent(
                             "Ne zamandır",
                             value: String(localized: "\(subscription.monthsActive) ay"))
-                        LabeledContent("Bugüne kadar", value: subscription.totalPaid.lira)
-                            .moneyPrivacy(store.hidesAmounts)
-                        LabeledContent("Yılda", value: (subscription.amount * 12).lira)
+                        let paid = store.totalPaid(for: subscription)
+                        if paid > 0 {
+                            LabeledContent("Kayıtlı ödemeler", value: paid.lira)
+                                .moneyPrivacy(store.hidesAmounts)
+                        }
+                        LabeledContent("Yılda", value: subscription.yearlyAmount.lira)
                             .moneyPrivacy(store.hidesAmounts)
                     }
                     .monospacedDigit()
-                    Section {
-                        if subscription.canBePaid(on: .now) {
-                            Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
-                                paying = subscription
+                    // A yearly bill that was never paid here is simply not due yet.
+                    let canBePaid = subscription.canBePaid(on: .now)
+                    if canBePaid || subscription.lastPaid != nil {
+                        Section {
+                            if canBePaid {
+                                Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
+                                    paying = subscription
+                                }
+                                .monduoAction()
+                            } else {
+                                Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.monduoSecondaryText)
                             }
-                            .monduoAction()
-                        } else {
-                            Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(Color.monduoSecondaryText)
+                        } footer: {
+                            Text(
+                                "Harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
+                            )
                         }
-                    } footer: {
-                        Text(
-                            "Bugünün tarihiyle harcamalara yazılır; sıradaki ödeme bir sonraki aya geçer."
-                        )
                     }
                     Section {
-                        Button("Aboneliği sil", systemImage: "trash", role: .destructive) {
+                        Button("Düzenli ödemeyi sil", systemImage: "trash", role: .destructive) {
                             isDeleteConfirming = true
                         }
                         .monduoAction(role: .destructive)

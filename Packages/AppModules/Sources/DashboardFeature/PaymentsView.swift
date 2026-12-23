@@ -124,6 +124,7 @@
         let bill: Subscription
         @State private var amount: Decimal?
         @State private var account: Account.ID?
+        @State private var date = Date.now
 
         init(bill: Subscription) {
             self.bill = bill
@@ -134,17 +135,20 @@
             EditorSheet(
                 title: bill.name, saveTitle: "Ödendi", canSave: (amount ?? 0) > 0,
                 save: {
-                    withAnimation { store.markPaid(bill, amount: amount, from: account) }
+                    withAnimation { store.markPaid(bill, amount: amount, on: date, from: account) }
                     if !store.accounts.isEmpty { PaymentSource.remember(account) }
                 }
             ) {
                 Section {
                     AmountField(String(localized: "Ödenen tutar"), amount: $amount)
+                    DatePicker(
+                        "Ödeme tarihi", selection: $date, in: ...Date.now,
+                        displayedComponents: .date)
                     if !store.accounts(payableBy: store.me).isEmpty {
                         PaymentSourcePicker(payer: store.me, selection: $account)
                     }
                 } footer: {
-                    Text("Bugünün tarihiyle harcamalara yazılır. Tutar, gelecek ayın tahmini olur.")
+                    Text("Bu tarihle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur.")
                 }
             }
             .presentationDetents([.medium, .large])

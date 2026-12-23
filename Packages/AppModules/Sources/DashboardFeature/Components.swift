@@ -3,6 +3,17 @@
     import DesignSystem
     import SwiftUI
 
+    /// A day from 1 to 31 in two taps; a stepper would need up to thirty.
+    struct DayOfMonthPicker: View {
+        @Binding var day: Int
+
+        var body: some View {
+            Picker("Ayın günü", selection: $day) {
+                ForEach(1...31, id: \.self) { Text("\($0)").tag($0) }
+            }
+        }
+    }
+
     /// The one prominent action of every tab: always the trailing-most item in the navigation bar,
     /// so it never covers content.
     struct QuickAddToolbarItem: ToolbarContent {
@@ -47,9 +58,15 @@
         }
 
         var body: some View {
-            LabeledContent(title) {
-                Text(value).monospacedDigit().moneyPrivacy(store.hidesAmounts)
+            RowStack {
+                Text(title)
+                Spacer(minLength: 8)
+                Text(value)
+                    .monospacedDigit()
+                    .wholeAmount()
+                    .moneyPrivacy(store.hidesAmounts)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -80,5 +97,17 @@
                 content
             }
         }
+    }
+
+    /// A plain button that looks the same when disabled, for rows that report something already
+    /// done: the system's dimming makes their text too faint to read.
+    struct UndimmedButtonStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
+        }
+    }
+
+    extension ButtonStyle where Self == UndimmedButtonStyle {
+        static var undimmed: UndimmedButtonStyle { .init() }
     }
 #endif

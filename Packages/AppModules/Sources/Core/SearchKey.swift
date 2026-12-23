@@ -9,11 +9,14 @@ extension String {
             .replacingOccurrences(of: "I", with: "i")
             .folding(
                 options: [.caseInsensitive, .diacriticInsensitive],
-                locale: Locale(identifier: "en_US_POSIX"))
+                locale: Locale(identifier: "en_US_POSIX")
+            )
+            // The keyboard leaves a space after a suggested word.
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// True when `query` is empty or its search key occurs in this string's search key.
     public func matchesSearch(_ query: String) -> Bool {
-        query.isEmpty || searchKey.contains(query.searchKey)
+        query.searchKey.isEmpty || searchKey.contains(query.searchKey)
     }
 }

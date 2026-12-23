@@ -52,6 +52,21 @@ struct ShoppingEntryTests {
         #expect(lines == expected)
     }
 
+    /// The list is shared, and the others may read another language.
+    @Test func aStockItemIsListedWithItsStoredUnit() {
+        let item = StockItem(
+            name: "Pil", quantity: 0, unit: "adet", minimum: 2, place: "Ev", symbol: "bolt")
+        store.addToList(item)
+        #expect(store.shopping.map(\.quantity) == ["1 adet"])
+    }
+
+    /// Without the app's catalog a built-in unit reads as its Turkish name, so this checks that
+    /// nothing is lost on the way to the screen.
+    @Test(arguments: ["2 litre", "1,5 kg", "1 demet", "15'li", "500 g", ""])
+    func aShownQuantityKeepsWhatWasWritten(quantity: String) {
+        #expect(quantity.localizedQuantity == quantity)
+    }
+
     @Test func theSameProductTwiceInOneLineIsOneEntry() {
         store.addToList(line: "2 elma, 3 elma")
         #expect(lines == ["5 Elma"])

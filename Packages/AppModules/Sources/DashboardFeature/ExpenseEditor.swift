@@ -29,6 +29,7 @@
                     AmountField(String(localized: "Tutar"), amount: $amount)
                         .disabled(isInstalment)
                     TextField("İşyeri ya da açıklama", text: $draft.title)
+                        .accessibilityLabel("İşyeri ya da açıklama")
                     Picker("Kategori", selection: $draft.category) {
                         ForEach(categoryNames, id: \.self) { Text($0.localizedIfBuiltIn).tag($0) }
                     }
@@ -54,11 +55,7 @@
                         }
                         .onChange(of: draft.paidBy) { keepPayableAccount() }
                     }
-                    Picker("Görünürlük", selection: $draft.visibility) {
-                        ForEach(visibilities, id: \.self) { item in
-                            Label(item.localizedTitle, systemImage: item.symbol).tag(item)
-                        }
-                    }
+                    VisibilityPicker(choices: visibilities, selection: $draft.visibility)
                     if !isInstalment { Toggle("İade", isOn: $isRefund) }
                 } footer: {
                     Text(draft.visibility.explanation)

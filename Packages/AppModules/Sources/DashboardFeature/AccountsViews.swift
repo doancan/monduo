@@ -83,6 +83,7 @@
                 Spacer(minLength: 8)
                 Text(account.balance.lira)
                     .monospacedDigit()
+                    .wholeAmount()
                     .foregroundStyle(
                         account.balance < 0 ? Color.monduoWarning : Color.monduoPrimaryText
                     )
@@ -153,6 +154,8 @@
                                                 store.delete(transfer, from: \.transfers)
                                             }
                                         }
+                                        // The app's tint would hide what it does.
+                                        .tint(.red)
                                     }
                                 }
                         }
@@ -203,6 +206,7 @@
                 Spacer(minLength: 8)
                 Text((-movement.amount).spentLira)
                     .monospacedDigit()
+                    .wholeAmount()
                     .foregroundStyle(
                         movement.amount > 0 ? Color.monduoIncome : Color.monduoPrimaryText
                     )
@@ -245,7 +249,8 @@
                 delete: account.map { account in { store.delete(account) } }
             ) {
                 Section {
-                    TextField("Hesap adı (ör. Vadesiz)", text: $name).textInput(.sentence)
+                    TextField("Hesap adı (ör. Vadesiz)", text: $name)
+                        .accessibilityLabel("Hesap adı").textInput(.sentence)
                     Picker("Tür", selection: $kind) {
                         ForEach(AccountKind.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -373,6 +378,23 @@
                 }
                 Label("Kredi kartı", systemImage: "creditcard").tag(Account.ID?.none)
             }
+            // A picker whose options are labels does not say which one is chosen.
+            .accessibilityValue(store.account(selection)?.name ?? String(localized: "Kredi kartı"))
+        }
+    }
+
+    /// Who else sees an expense.
+    struct VisibilityPicker: View {
+        let choices: [Visibility]
+        @Binding var selection: Visibility
+
+        var body: some View {
+            Picker("Görünürlük", selection: $selection) {
+                ForEach(choices, id: \.self) { item in
+                    Label(item.localizedTitle, systemImage: item.symbol).tag(item)
+                }
+            }
+            .accessibilityValue(selection.localizedTitle)
         }
     }
 

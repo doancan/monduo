@@ -56,7 +56,15 @@
                 .listSectionSpacing(.compact)
                 .navigationTitle("Ev")
                 .toolbar {
-                    QuickAddToolbarItem(store: store, kind: .stock)
+                    if mode == .stock {
+                        QuickAddToolbarItem(store: store, kind: .stock)
+                    } else {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Eşya ekle", systemImage: "plus") { isAddPresented = true }
+                                .buttonStyle(.glassProminent)
+                                .tint(Color.monduoAccent)
+                        }
+                    }
                 }
                 .sheet(isPresented: $isAddPresented) {
                     switch mode {
@@ -202,7 +210,7 @@
                                 Text(
                                     item.quantity == 0
                                         ? "Bitti"
-                                        : "\(item.quantity) \(item.unit.localizedIfBuiltIn)"
+                                        : String.counted(item.quantity, unit: item.unit)
                                 )
                                 .monospacedDigit()
                                 if item.isLow && item.quantity > 0 {
@@ -224,7 +232,7 @@
                     Text("\(item.name) miktarı")
                 }
                 .labelsHidden()
-                .accessibilityValue("\(item.quantity) \(item.unit.localizedIfBuiltIn)")
+                .accessibilityValue(String.counted(item.quantity, unit: item.unit))
                 .sensoryFeedback(.selection, trigger: item.quantity)
             }
         }

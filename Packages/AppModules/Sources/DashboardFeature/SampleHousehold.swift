@@ -21,11 +21,13 @@
 
         /// A made-up family for running the app without a backend, for previews and for tests.
         static func sample() -> HouseholdStore {
-            let elif = Member(name: "Elif", role: "Sahip", color: .indigo)
+            let elif = Member(name: "Elif", role: HouseholdRole.owner.title, color: .indigo)
             let can = Member(
-                name: "Can", role: "Üye", color: Color(red: 0.70, green: 0.33, blue: 0.10))
+                name: "Can", role: HouseholdRole.member.title,
+                color: Color(red: 0.70, green: 0.33, blue: 0.10))
             let deniz = Member(
-                name: "Deniz", role: "Çocuk", color: Color(red: 0.08, green: 0.45, blue: 0.47),
+                name: "Deniz", role: String(localized: "Çocuk rolü"),
+                color: Color(red: 0.08, green: 0.45, blue: 0.47),
                 isAdult: false)
             let store = HouseholdStore(householdName: "Yılmaz Ailesi", members: [elif, can, deniz])
             store.isSample = true
@@ -137,10 +139,12 @@
                     title: "Eczane", category: "Sağlık", amount: 365, date: days(-6), paidBy: elif,
                     visibility: .household),
                 Expense(
-                    title: "Kitap", category: "Kişisel", amount: 320, date: days(-1), paidBy: elif,
+                    title: "Kitap", category: String(localized: "Kişisel"), amount: 320,
+                    date: days(-1), paidBy: elif,
                     visibility: .personal),
                 Expense(
-                    title: "Spor salonu", category: "Kişisel", amount: 1_100, date: days(-9),
+                    title: "Spor salonu", category: String(localized: "Kişisel"), amount: 1_100,
+                    date: days(-9),
                     paidBy: elif, visibility: .personal),
                 Expense(
                     title: "Deniz'e doğum günü hediyesi", category: "Eğlence", amount: 900,
@@ -169,8 +173,9 @@
             ]
 
             store.incomes = [
-                IncomeSource(member: elif, title: "Maaş", amount: 30_000, day: 15),
-                IncomeSource(member: can, title: "Maaş", amount: 22_000, day: 1),
+                IncomeSource(
+                    member: elif, title: String(localized: "Maaş"), amount: 30_000, day: 15),
+                IncomeSource(member: can, title: String(localized: "Maaş"), amount: 22_000, day: 1),
             ]
 
             store.installments = [
@@ -178,7 +183,8 @@
                     title: "Buzdolabı", card: "Yapı Kredi", category: "Ev", monthly: 2_000,
                     totalCount: 6),
                 Installment(
-                    title: "Telefon", card: "Garanti BBVA", category: "Elektronik", monthly: 1_250,
+                    title: "Telefon", card: "Garanti BBVA",
+                    category: String(localized: "Elektronik"), monthly: 1_250,
                     totalCount: 12, startedOn: months(-3)),
             ]
             store.subscriptions = [
@@ -203,10 +209,12 @@
 
             store.reminders = [
                 Reminder(
-                    title: "Klima filtresi", detail: "Değişim zamanı", due: days(2),
+                    title: "Klima filtresi", detail: String(localized: "Değişim zamanı"),
+                    due: days(2),
                     symbol: "air.conditioner.horizontal"),
                 Reminder(
-                    title: "Bulaşık makinesi garantisi", detail: "Garanti bitiyor", due: days(28),
+                    title: "Bulaşık makinesi garantisi",
+                    detail: String(localized: "Garanti bitiyor"), due: days(28),
                     symbol: "checkmark.shield"),
             ]
 
@@ -240,13 +248,14 @@
             }
             store.activity = [
                 Activity(
-                    member: can, text: "listeye Süt ve Domates ekledi",
+                    member: can, text: String(localized: "listeye Süt ve Domates ekledi"),
                     date: .now.addingTimeInterval(-60 * 25)),
                 Activity(
-                    member: elif, text: "Migros alışverişini kaydetti",
+                    member: elif, text: String(localized: "Migros alışverişini kaydetti"),
                     date: .now.addingTimeInterval(-60 * 60 * 3)),
                 Activity(
-                    member: deniz, text: "Muz ekledi", date: .now.addingTimeInterval(-60 * 60 * 20)),
+                    member: deniz, text: String(localized: "Muz ekledi"),
+                    date: .now.addingTimeInterval(-60 * 60 * 20)),
             ]
             return store
         }

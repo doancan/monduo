@@ -20,11 +20,16 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         public var userId: UUID
         public var role: HouseholdRole
         public var displayName: String?
+        /// Missing in caches and backups of earlier versions.
+        public var joinedAt: Date?
 
-        public init(userId: UUID, role: HouseholdRole, displayName: String?) {
+        public init(
+            userId: UUID, role: HouseholdRole, displayName: String?, joinedAt: Date? = nil
+        ) {
             self.userId = userId
             self.role = role
             self.displayName = displayName
+            self.joinedAt = joinedAt
         }
     }
 
@@ -47,6 +52,8 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
     public var accounts: [AccountRecord]
     /// Newest first.
     public var transfers: [TransferRecord]
+    /// Newest first.
+    public var settlements: [SettlementRecord]
 
     public init(
         me: UUID, household: Home, members: [Member], shopping: [ShoppingRecord] = [],
@@ -55,7 +62,7 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         expenses: [ExpenseRecord] = [], installments: [InstallmentRecord] = [],
         subscriptions: [SubscriptionRecord] = [], statements: [StatementRecord] = [],
         goals: [GoalRecord] = [], incomes: [IncomeRecord] = [], accounts: [AccountRecord] = [],
-        transfers: [TransferRecord] = []
+        transfers: [TransferRecord] = [], settlements: [SettlementRecord] = []
     ) {
         self.me = me
         self.household = household
@@ -73,6 +80,7 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         self.incomes = incomes
         self.accounts = accounts
         self.transfers = transfers
+        self.settlements = settlements
     }
 }
 
@@ -87,6 +95,9 @@ extension HouseholdSnapshot {
         func newerList<Record: Decodable>(_ key: CodingKeys) throws -> [Record] {
             try values.decodeIfPresent([Record].self, forKey: key) ?? []
         }
+        // The server lists paid statements apart, so that version 1.0 does not take them as waiting.
+        let server = try decoder.container(keyedBy: ServerKeys.self)
+        let paid = try server.decodeIfPresent([StatementRecord].self, forKey: .paidStatements) ?? []
         self.init(
             me: try values.decode(UUID.self, forKey: .me),
             household: try values.decode(Home.self, forKey: .household),
@@ -95,8 +106,10 @@ extension HouseholdSnapshot {
             settings: try values.decodeIfPresent(BudgetSettings.self, forKey: .settings),
             categories: try list(.categories), expenses: try list(.expenses),
             installments: try list(.installments), subscriptions: try list(.subscriptions),
-            statements: try list(.statements), goals: try list(.goals),
+            statements: try list(.statements) + paid, goals: try list(.goals),
             incomes: try list(.incomes), accounts: try newerList(.accounts),
-            transfers: try newerList(.transfers))
+            transfers: try newerList(.transfers), settlements: try newerList(.settlements))
     }
+
+    private enum ServerKeys: String, CodingKey { case paidStatements }
 }

@@ -32,6 +32,7 @@ struct HouseholdWireTests {
         #expect(snapshot.expenses[0].categoryId == snapshot.categories[0].id)
         #expect(snapshot.shopping[0].inCartAt != nil)
         #expect(snapshot.shopping[0].createdAt != nil)
+        #expect(snapshot.members[0].joinedAt != nil)
     }
 
     @Test func aUserWithoutAHouseholdGetsNone() throws {
@@ -43,7 +44,8 @@ struct HouseholdWireTests {
     @Test func onlyWritableColumnsAreSentAndEmptyOnesAreCleared() throws {
         let expense = ExpenseRecord(
             id: UUID(), title: "Migros", amountKurus: 100, spentOn: CalendarDay(.now),
-            visibility: .household, ownerId: user, createdAt: .now)
+            visibility: .household, ownerId: user,
+            createdAt: Date(timeIntervalSince1970: 1_798_070_400.25))
         let requests = try HouseholdWire.requests(
             for: [.saveExpense(expense)], household: household, user: user)
         guard case .upsert(let rows, _, _) = requests.first?.operation else {
@@ -51,9 +53,26 @@ struct HouseholdWireTests {
             return
         }
         #expect(rows[0]["owner_id"] == nil)
-        #expect(rows[0]["created_at"] == nil)
+        #expect(
+            rows[0]["created_at"] == .string("2026-12-24T00:00:00.250Z"),
+            "an undone deletion keeps when it was recorded")
         #expect(rows[0]["category_id"] == .null)
         #expect(rows[0]["household_id"] == .string(household.uuidString.lowercased()))
+    }
+
+    /// Without a mark, as earlier versions queued it, the server decides.
+    @Test(arguments: [nil, false, true] as [Bool?])
+    func whoseMoneyItWasIsSentAsKnown(_ mark: Bool?) throws {
+        let expense = ExpenseRecord(
+            id: UUID(), title: "Kira", amountKurus: 100, spentOn: CalendarDay(.now),
+            visibility: .household, fromSharedMoney: mark)
+        let requests = try HouseholdWire.requests(
+            for: [.saveExpense(expense)], household: household, user: user)
+        guard case .upsert(let rows, _, _) = requests.first?.operation else {
+            Issue.record("Expected an upsert")
+            return
+        }
+        #expect(rows[0]["from_shared_money"] == mark.map(AnyJSON.bool) ?? .null)
     }
 
     @Test func theQuantityOfStockIsNeverWritten() throws {
@@ -78,6 +97,39 @@ struct HouseholdWireTests {
         #expect(
             requests.first?.operation
                 == .update(["paid_on": .string("2026-12-23")], column: "id", ids: [id]))
+    }
+
+    @Test func takingAPaymentBackClearsBothColumns() throws {
+        let id = UUID()
+        let requests = try HouseholdWire.requests(
+            for: [.reopenStatement(id)], household: household, user: user)
+        #expect(
+            requests.first?.operation
+                == .update(["paid_on": .null, "paid_account_id": .null], column: "id", ids: [id]))
+    }
+
+    @Test func thePaidStatementsAndWhatWasCountedAreUnderstood() throws {
+        let json = """
+            {"me": "11111111-1111-4111-8111-111111111111",
+             "household": {"id": "aaaaaaaa-0000-4000-8000-000000000001", "name": "Ev"},
+             "members": [], "shopping": [], "stock": [], "belongings": [], "categories": [],
+             "expenses": [], "installments": [], "subscriptions": [], "goals": [],
+             "incomes": [], "statements": [],
+             "accounts": [{"id": "bbbbbbbb-0000-4000-8000-000000000001", "name": "Banka",
+                 "kind": "bank", "opening_kurus": 0, "opened_on": "2026-12-01",
+                 "visibility": "household", "balance_kurus": -5,
+                 "counted_days": [{"day": "2026-12-24", "kurus": -5}]}],
+             "paid_statements": [{"id": "cccccccc-0000-4000-8000-000000000001", "bank": "Kart",
+                 "amount_kurus": 5, "due_on": "2026-12-24", "paid_on": "2026-12-24"}],
+             "settlements": [{"id": "dddddddd-0000-4000-8000-000000000001", "from_member": null,
+                 "to_member": "11111111-1111-4111-8111-111111111111", "amount_kurus": 7,
+                 "paid_on": "2026-12-24"}]}
+            """
+        let snapshot = try HouseholdWire.decoder.decode(
+            HouseholdSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.statements.map(\.paidOn) == [CalendarDay(text: "2026-12-24")])
+        #expect(snapshot.accounts[0].countedDays?.map(\.kurus) == [-5])
+        #expect(snapshot.settlements.map(\.amountKurus) == [7])
     }
 
     @Test func neighbouringChangesShareARequest() throws {

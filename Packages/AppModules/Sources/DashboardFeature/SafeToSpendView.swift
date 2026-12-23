@@ -75,7 +75,7 @@
                     }
                 }
                 Text(
-                    "Yaklaşan ödemeler düşüldü: \(safe.deductions.reduce(Decimal(0)) { $0 + $1.amount }.lira)"
+                    "Ödemeler ve birikim düşüldü: \(safe.deductions.reduce(Decimal(0)) { $0 + $1.amount }.lira)"
                 )
                 .font(.footnote)
                 .foregroundStyle(Color.monduoSecondaryText)
