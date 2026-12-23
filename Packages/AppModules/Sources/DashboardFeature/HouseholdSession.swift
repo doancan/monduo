@@ -154,7 +154,7 @@ public final class HouseholdSession {
                 finish(batch.count)
             } catch {
                 guard error.isRefusal else { return postpone(error) }
-                guard await sendOneByOne(batch) else { return }
+                guard await sendAroundRefusals(batch) else { return }
             }
             await persist()
         }
@@ -168,7 +168,7 @@ public final class HouseholdSession {
 
     /// The server refused something in the batch: everything else still has to arrive. False when
     /// sending has to stop.
-    private func sendOneByOne(_ batch: [HouseholdChange]) async -> Bool {
+    private func sendAroundRefusals(_ batch: [HouseholdChange]) async -> Bool {
         do {
             // Everything is refused to someone who no longer belongs to the household.
             guard try await data.snapshot() != nil else {
@@ -179,25 +179,39 @@ public final class HouseholdSession {
             postpone(error)
             return false
         }
-        var refusal: RepositoryError?
-        for change in batch {
+        let refusedBefore = refusals
+        guard await sendInHalves(batch[...]) else { return false }
+        guard refusals > refusedBefore else { return true }
+        let asked = revision
+        if let snapshot = try? await data.snapshot() { take(snapshot, askedAt: asked) }
+        return true
+    }
+
+    /// Narrows a refusal down to the changes that cause it, in order and in few requests.
+    private func sendInHalves(_ batch: ArraySlice<HouseholdChange>) async -> Bool {
+        let middle = batch.startIndex + batch.count / 2
+        for part in [batch[..<middle], batch[middle...]] where !part.isEmpty {
             do {
-                try await applyAlone(change)
+                if part.count == 1 {
+                    try await applyAlone(part[part.startIndex])
+                } else {
+                    try await data.apply(Array(part), to: store.householdID)
+                }
             } catch {
                 guard error.isRefusal else {
                     postpone(error)
                     await persist()
                     return false
                 }
-                refusal = error
+                guard part.count == 1 else {
+                    guard await sendInHalves(part) else { return false }
+                    continue
+                }
+                failure = error
                 refusals += 1
             }
-            finish(1)
+            finish(part.count)
         }
-        guard let refusal else { return true }
-        failure = refusal
-        let asked = revision
-        if let snapshot = try? await data.snapshot() { take(snapshot, askedAt: asked) }
         return true
     }
 
@@ -271,14 +285,12 @@ public final class HouseholdSession {
         }
     }
 
-    /// Everything the member can see, also the expenses too old for the snapshot.
+    /// Everything the member can see, straight from the server: the store may still show what was
+    /// cached, and never holds the expenses too old for the snapshot.
     func completeSnapshot() async throws(RepositoryError) -> HouseholdSnapshot {
-        var snapshot = store.snapshot
-        let sent = await sendPending()
-        let all = try await data.allExpenses()
-        // What still waits here is not on the server yet.
-        let known = Set(all.map(\.id))
-        snapshot.expenses = all + (sent ? [] : snapshot.expenses.filter { !known.contains($0.id) })
+        guard await sendPending(), !isClosed else { throw .offline }
+        guard var snapshot = try await data.snapshot() else { throw .forbidden }
+        snapshot.expenses = try await data.allExpenses()
         return snapshot
     }
 
@@ -293,9 +305,6 @@ public final class HouseholdSession {
     /// Compares with everything on the server, not with the store: that holds only recent expenses,
     /// and the older ones would look missing and be written over.
     func restore(_ backup: HouseholdSnapshot) async throws(RepositoryError) -> Restored {
-        guard await sendPending() else { throw .offline }
-        await refresh()
-        guard !isOffline, !isClosed else { throw .offline }
         let complete = try await completeSnapshot()
         let restored = complete.restoring(backup)
         let changes = restored.changes(from: complete)

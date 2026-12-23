@@ -24,7 +24,15 @@ extension HouseholdSnapshot {
                 $0.id == newID(category.id) || $0.name.searchKey == category.name.searchKey
             }
             categoryIDs[category.id] = existing?.id ?? newID(category.id)
-            guard existing == nil else { continue }
+            if let existing {
+                // A new household starts with the usual categories, but without limits.
+                if !isSameHousehold, existing.limitKurus == 0,
+                    let index = result.categories.firstIndex(where: { $0.id == existing.id })
+                {
+                    result.categories[index].limitKurus = category.limitKurus
+                }
+                continue
+            }
             category.id = newID(category.id)
             result.categories.append(category)
         }
@@ -40,9 +48,14 @@ extension HouseholdSnapshot {
             result.stock.append(item)
         }
 
-        result.shopping.addMissing(backup.shopping, newID: newID) {
-            $0.stockItemId = $0.stockItemId.flatMap { stockIDs[$0] }
-            $0.createdBy = member($0.createdBy)
+        // Bought items and paid statements are removed when they are done. In the same household
+        // they would come back as open ones.
+        if !isSameHousehold {
+            result.shopping.addMissing(backup.shopping, newID: newID) {
+                $0.stockItemId = $0.stockItemId.flatMap { stockIDs[$0] }
+                $0.createdBy = member($0.createdBy)
+            }
+            result.statements.addMissing(backup.statements, newID: newID)
         }
         result.belongings.addMissing(backup.belongings, newID: newID)
         result.installments.addMissing(backup.installments, newID: newID) {
@@ -60,7 +73,6 @@ extension HouseholdSnapshot {
             $0.ownerId = member($0.ownerId)
         }
         result.subscriptions.addMissing(backup.subscriptions, newID: newID)
-        result.statements.addMissing(backup.statements, newID: newID)
         result.goals.addMissing(backup.goals, newID: newID)
         // An income belongs to a member; without one it has no place here.
         result.incomes.addMissing(
@@ -68,14 +80,8 @@ extension HouseholdSnapshot {
         ) {
             $0.memberId = member($0.memberId) ?? me
         }
-        if let saved = backup.settings {
-            // Only the amounts nobody has entered yet.
-            var settings = settings ?? saved
-            if settings.monthlyBudgetKurus == 0 {
-                settings.monthlyBudgetKurus = saved.monthlyBudgetKurus
-            }
-            if settings.cashKurus == 0 { settings.cashKurus = saved.cashKurus }
-            result.settings = settings
+        if !isSameHousehold, let saved = backup.settings {
+            result.settings = settings?.filled(from: saved) ?? saved
         }
         return result
     }
@@ -85,6 +91,25 @@ extension HouseholdSnapshot {
         let shared = shopping.count + stock.count + belongings.count + categories.count
         let payments = installments.count + subscriptions.count + statements.count
         return shared + payments + expenses.count + goals.count + incomes.count
+    }
+}
+
+extension BudgetSettings {
+    /// What a new household starts with; the same values as the defaults in the database.
+    private static let initial = BudgetSettings(
+        monthlyBudgetKurus: 0, cashKurus: 0, bufferKurus: 100_000, method: "payday",
+        splitRule: "equal")
+
+    /// Takes over the values nobody has changed here yet.
+    fileprivate func filled(from saved: BudgetSettings) -> BudgetSettings {
+        func value<Value: Equatable>(_ field: KeyPath<BudgetSettings, Value>) -> Value {
+            self[keyPath: field] == Self.initial[keyPath: field]
+                ? saved[keyPath: field] : self[keyPath: field]
+        }
+        return BudgetSettings(
+            monthlyBudgetKurus: value(\.monthlyBudgetKurus), cashKurus: value(\.cashKurus),
+            bufferKurus: value(\.bufferKurus), method: value(\.method),
+            splitRule: value(\.splitRule))
     }
 }
 

@@ -1,3 +1,4 @@
+import Core
 import Foundation
 
 /// Reads a Turkish bank's card-spending SMS on the device: amount, merchant, date, category guess,
@@ -29,9 +30,8 @@ enum BankMessageParser {
         let upper = message.uppercased(with: Locale(identifier: "en_US_POSIX"))
 
         // One-time passwords are never expenses and must not be stored, even if they mention an amount.
-        if upper.contains("SIFRE") || upper.contains("ŞIFRE") || upper.contains("DOGRULAMA")
-            || upper.contains("DOĞRULAMA") || upper.contains("KODUNUZ")
-        {
+        let key = message.searchKey
+        guard !["sifre", "dogrulama", "kodunuz", "onay kod"].contains(where: key.contains) else {
             return nil
         }
 
@@ -72,8 +72,8 @@ enum BankMessageParser {
     private static func spendingAmount(in message: String) -> Decimal? {
         for match in message.matches(of: /(\d+(?:\.\d{3})*,\d{2})\s*(?:TL|TRY)/) {
             let before = message[message.startIndex..<match.range.lowerBound].suffix(30)
-                .uppercased(with: Locale(identifier: "en_US_POSIX"))
-            if before.contains("LIMIT") || before.contains("BAKIYE") { continue }
+            let key = String(before).searchKey
+            if key.contains("limit") || key.contains("bakiye") { continue }
             let digits = String(match.1).replacingOccurrences(of: ".", with: "")
                 .replacingOccurrences(of: ",", with: ".")
             if let value = Decimal(string: digits) { return value }

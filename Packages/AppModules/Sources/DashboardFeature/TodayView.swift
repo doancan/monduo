@@ -194,7 +194,7 @@
                     amounts
                         .moneyPrivacy(store.hidesAmounts)
 
-                    Text("\(store.remainingDays) gün kaldı")
+                    Text("\(store.daysLeftInMonth) gün kaldı")
                         .font(.footnote)
                         .foregroundStyle(Color.monduoSecondaryText)
 

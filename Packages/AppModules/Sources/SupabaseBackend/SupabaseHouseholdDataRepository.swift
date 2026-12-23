@@ -160,15 +160,70 @@ enum HouseholdWire {
         for changes: [HouseholdChange], household: UUID, user: UUID
     ) throws -> [Request] {
         var requests: [Request] = []
+        var rows: Rows?
+        func flush() {
+            if let rows { requests.append(rows.request) }
+            rows = nil
+        }
         for change in changes {
             let next = try request(for: change, household: household, user: user)
+            // Settings rows hold different columns, so they stay apart.
+            if case .upsert(let new, let conflict, let keeps) = next.operation,
+                next.table != "budget_settings"
+            {
+                if rows?.accepts(next.table, conflict: conflict, keepsExisting: keeps) != true {
+                    flush()
+                    rows = Rows(table: next.table, conflict: conflict, keepsExisting: keeps)
+                }
+                for row in new { rows?.add(row) }
+                continue
+            }
+            flush()
             if let last = requests.last, let merged = merge(last, next) {
                 requests[requests.count - 1] = merged
             } else {
                 requests.append(next)
             }
         }
+        flush()
         return requests
+    }
+
+    /// Rows of one request, collected in linear time: restoring a backup sends thousands.
+    private struct Rows {
+        let table: String
+        let conflict: String
+        let keepsExisting: Bool
+        private var rows: [[String: AnyJSON]] = []
+        private var positions: [AnyJSON: Int] = [:]
+
+        init(table: String, conflict: String, keepsExisting: Bool) {
+            self.table = table
+            self.conflict = conflict
+            self.keepsExisting = keepsExisting
+        }
+
+        var request: Request {
+            Request(
+                table: table,
+                operation: .upsert(rows, conflict: conflict, keepsExisting: keepsExisting))
+        }
+
+        func accepts(_ table: String, conflict: String, keepsExisting: Bool) -> Bool {
+            self.table == table && self.conflict == conflict
+                && self.keepsExisting == keepsExisting
+        }
+
+        /// One statement may not touch a row twice: the newer version replaces the older.
+        mutating func add(_ row: [String: AnyJSON]) {
+            guard let key = row[conflict] else { return rows.append(row) }
+            if let position = positions[key] {
+                rows[position] = row
+            } else {
+                positions[key] = rows.count
+                rows.append(row)
+            }
+        }
     }
 
     private static func request(
@@ -236,19 +291,8 @@ enum HouseholdWire {
     }
 
     private static func merge(_ first: Request, _ second: Request) -> Request? {
-        // Settings rows hold different columns, so they stay apart.
-        guard first.table == second.table, first.table != "budget_settings" else { return nil }
+        guard first.table == second.table else { return nil }
         switch (first.operation, second.operation) {
-        case (
-            .upsert(let old, let conflict, let keeps), .upsert(let new, let other, let otherKeeps)
-        )
-        where conflict == other && keeps == otherKeeps:
-            // One statement may not touch a row twice: the newer version replaces the older.
-            let rewritten = Set(new.compactMap { $0[conflict] })
-            let rows = old.filter { row in !(row[conflict].map(rewritten.contains) ?? false) } + new
-            return Request(
-                table: first.table,
-                operation: .upsert(rows, conflict: conflict, keepsExisting: keeps))
         case (
             .update(let values, let column, let ids), .update(let others, let otherColumn, let more)
         )

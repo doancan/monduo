@@ -10,7 +10,11 @@
         @State private var query = ""
         @State private var editing: StockItem?
 
-        private func matches(_ text: String) -> Bool { text.matchesSearch(query) }
+        /// The query is prepared once per search, not once per record.
+        private func matcher() -> (String) -> Bool {
+            let key = query.searchKey
+            return { $0.searchKey.contains(key) }
+        }
 
         var body: some View {
             NavigationStack {
@@ -80,6 +84,7 @@
 
         @ViewBuilder
         private var results: some View {
+            let matches = matcher()
             let belongings = store.belongings.filter {
                 matches($0.name) || $0.path.contains(where: matches)
                     || ("garanti".matchesSearch(query) && $0.warrantyEnds != nil)

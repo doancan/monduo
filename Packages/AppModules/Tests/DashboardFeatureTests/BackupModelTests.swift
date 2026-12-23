@@ -150,4 +150,17 @@ struct BackupModelTests {
         await model.restore(try await store(backup))
         #expect(model.outcome == .restored(1))
     }
+
+    @Test func aBackupHoldsWhatOthersAddedSinceTheAppWasLastOpen() async throws {
+        var newer = Self.home
+        newer.goals = [
+            GoalRecord(
+                id: UUID(), name: "Tatil", symbol: "airplane", savedKurus: 0, targetKurus: 100,
+                deadline: CalendarDay(.now))
+        ]
+        await server.set(newer)
+        await makeModel().backUp()
+        let data = try #require(await storage.contents.values.first)
+        #expect(try HouseholdBackup(decoding: data).household.goals.map(\.name) == ["Tatil"])
+    }
 }

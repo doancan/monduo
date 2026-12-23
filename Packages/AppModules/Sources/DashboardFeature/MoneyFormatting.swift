@@ -10,6 +10,9 @@ extension Double {
 }
 
 extension Decimal {
+    /// Money that left the account, with its sign; a refund came back.
+    var spentLira: String { self < 0 ? "+\((-self).lira)" : "−\(lira)" }
+
     /// ₺1.240 for whole amounts, ₺245,90 otherwise: money never shows a single decimal digit.
     var lira: String {
         var rounded = Decimal()

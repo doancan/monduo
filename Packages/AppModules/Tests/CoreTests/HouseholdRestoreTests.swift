@@ -101,4 +101,43 @@ struct HouseholdRestoreTests {
 
         #expect(current.restoring(backup).stock == current.stock)
     }
+
+    @Test func aNewHomeGetsItsLimitsAndSettingsBack() {
+        func market(_ limit: Int) -> CategoryRecord {
+            CategoryRecord(
+                id: UUID(), name: "Market", symbol: "cart", color: "#000000", limitKurus: limit)
+        }
+        var backup = home()
+        backup.categories = [market(500)]
+        backup.settings = BudgetSettings(
+            monthlyBudgetKurus: 900, cashKurus: 5, bufferKurus: 7, method: "monthly",
+            splitRule: "income")
+        var current = home()
+        current.categories = [market(0)]
+        current.settings = BudgetSettings(
+            monthlyBudgetKurus: 0, cashKurus: 50, bufferKurus: 100_000, method: "payday",
+            splitRule: "equal")
+
+        let restored = current.restoring(backup)
+
+        #expect(restored.categories.map(\.limitKurus) == [500])
+        #expect(
+            restored.settings
+                == BudgetSettings(
+                    monthlyBudgetKurus: 900, cashKurus: 50, bufferKurus: 7, method: "monthly",
+                    splitRule: "income"))
+    }
+
+    @Test func whatWasPaidOrBoughtDoesNotComeBackOpenInTheSameHome() {
+        let id = UUID()
+        var backup = home(id)
+        backup.statements = [
+            StatementRecord(
+                id: UUID(), bank: "Banka", amountKurus: 100, dueOn: CalendarDay(.now))
+        ]
+        backup.shopping = [ShoppingRecord(id: UUID(), name: "Süt", category: "dairy")]
+        #expect(home(id).restoring(backup) == home(id).restoring(home(id)))
+        #expect(home().restoring(backup).statements.count == 1)
+        #expect(home().restoring(backup).shopping.count == 1)
+    }
 }

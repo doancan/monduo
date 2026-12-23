@@ -61,8 +61,9 @@
         var showsPace = true
 
         private var pace: Double {
-            let today = Double(Calendar.current.component(.day, from: .now))
-            return min(1, today / max(1, today + Double(store.remainingDays)))
+            // Limits and spending are per calendar month, whenever the next income arrives.
+            let days = Calendar.current.range(of: .day, in: .month, for: .now)?.count ?? 30
+            return Double(Calendar.current.component(.day, from: .now)) / Double(days)
         }
 
         var body: some View {
@@ -106,7 +107,7 @@
                     .foregroundStyle(Color.monduoSecondaryText)
                 }
                 Spacer()
-                Text("−\(expense.amount.lira)")
+                Text(expense.amount.spentLira)
                     .monospacedDigit()
                     .moneyPrivacy(store.hidesAmounts)
             }
