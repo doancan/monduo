@@ -11,6 +11,7 @@
 
         @State private var store: HouseholdStore
         @State private var selection: Tab
+        @State private var homeMode = HomeInventoryView.Mode.stock
         @Environment(\.scenePhase) private var scenePhase
         private let session: HouseholdSession?
         private let accountSection: AnyView?
@@ -40,14 +41,14 @@
         public var body: some View {
             TabView(selection: $selection) {
                 SwiftUI.Tab("Bugün", systemImage: "square.grid.2x2", value: Tab.today) {
-                    TodayView(selection: $selection)
+                    TodayView(selection: $selection, homeMode: $homeMode)
                 }
                 SwiftUI.Tab("Alışveriş", systemImage: "cart", value: Tab.shopping) {
                     ShoppingView()
                 }
                 .badge(store.shopping.filter { !$0.isInCart }.count)
                 SwiftUI.Tab("Ev", systemImage: "house", value: Tab.home) {
-                    HomeInventoryView()
+                    HomeInventoryView(mode: $homeMode)
                 }
                 SwiftUI.Tab("Finans", systemImage: "chart.pie", value: Tab.budget) {
                     BudgetView()

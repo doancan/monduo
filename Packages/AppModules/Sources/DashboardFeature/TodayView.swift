@@ -10,6 +10,7 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @Binding var selection: MainTabs.Tab
+        @Binding var homeMode: HomeInventoryView.Mode
         @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFamilyPresented = false
         @State private var isBudgetPresented = false
@@ -125,11 +126,17 @@
                             ) { isCategoriesPresented = true }
                         }
 
-                        if !store.lowStock.isEmpty { LowStockCard { selection = .home } }
+                        if !store.lowStock.isEmpty {
+                            LowStockCard {
+                                homeMode = .stock
+                                selection = .home
+                            }
+                        }
                         if !store.upcoming.isEmpty {
                             UpcomingCard { event in
                                 // What costs money is a payment; the rest are warranties.
                                 if event.amount == nil {
+                                    homeMode = .belongings
                                     selection = .home
                                 } else {
                                     isPaymentsPresented = true

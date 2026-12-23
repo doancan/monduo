@@ -53,6 +53,7 @@
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(incomeLine(safe))
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.monduoSecondaryText)
                     Spacer()
