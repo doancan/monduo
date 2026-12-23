@@ -210,8 +210,8 @@ struct Subscription: Identifiable, Hashable {
     /// The next payment day, today included; the one after it when this one has already been paid.
     func nextRenewal(on today: Date) -> Date {
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) ?? today
-        var next = HouseholdStore.nextOccurrence(of: day, after: yesterday)
-        while isPaid(next) { next = HouseholdStore.nextOccurrence(of: day, after: next) }
+        var next = nextDay(after: yesterday)
+        while isPaid(next) { next = nextDay(after: next) }
         return next
     }
 
@@ -221,7 +221,7 @@ struct Subscription: Identifiable, Hashable {
         let calendar = Calendar.current
         let next = nextRenewal(on: today)
         let monthAgo = calendar.date(byAdding: .month, value: -1, to: today) ?? today
-        let last = HouseholdStore.nextOccurrence(of: day, after: monthAgo)
+        let last = nextDay(after: monthAgo)
         let start = calendar.startOfDay(for: today)
         guard last < start, !isPaid(last),
             start.timeIntervalSince(last) <= next.timeIntervalSince(start)
@@ -252,6 +252,10 @@ struct Subscription: Identifiable, Hashable {
     private func isPaid(_ date: Date) -> Bool {
         guard let lastPaid else { return false }
         return date.timeIntervalSince(lastPaid) < Self.nearlyAMonth
+    }
+
+    private func nextDay(after date: Date) -> Date {
+        HouseholdStore.nextOccurrence(of: day, after: date, isPayday: false)
     }
 
     private static let nearlyAMonth: TimeInterval = 60 * 60 * 24 * 20
@@ -360,6 +364,25 @@ struct UpcomingPayment: Identifiable, Hashable {
     var following: Date?
 
     func isOverdue(on today: Date) -> Bool { due < Calendar.current.startOfDay(for: today) }
+
+    func dueText(on today: Date) -> String { Self.dueText(due, on: today) }
+
+    /// "Yarın · 25 Aralık"; the one wording for every list of payments.
+    static func dueText(_ due: Date, on today: Date) -> String {
+        let calendar = Calendar.current
+        let days =
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: today), to: calendar.startOfDay(for: due)
+            ).day ?? 0
+        let when =
+            switch days {
+            case ..<0: String(localized: "Gecikti")
+            case 0: String(localized: "Bugün")
+            case 1: String(localized: "Yarın")
+            default: String(localized: "\(days) gün sonra")
+            }
+        return "\(when) · \(due.formatted(.dateTime.day().month(.wide)))"
+    }
 }
 
 struct Reminder: Identifiable, Hashable {

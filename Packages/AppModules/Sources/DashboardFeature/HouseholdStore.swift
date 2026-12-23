@@ -417,24 +417,30 @@ final class HouseholdStore {
     /// Days until the next income of any adult; the payday cycle ends there.
     var remainingDays: Int { safeToSpend.days }
 
-    /// The next date `day` falls on.
-    static func nextOccurrence(of day: Int, after date: Date = .now) -> Date {
+    /// The next date `day` falls on. Paydays move off weekends; bills keep their day.
+    static func nextOccurrence(
+        of day: Int, after date: Date = .now, isPayday: Bool = true
+    ) -> Date {
         let today = Calendar.current.startOfDay(for: date)
         // A payday early next month can be moved into this one.
-        return (0...2).compactMap { occurrence(of: day, monthOffset: $0, from: today) }
+        return (0...2)
+            .compactMap { occurrence(of: day, monthOffset: $0, from: today, isPayday: isPayday) }
             .first { $0 > today } ?? today
     }
 
-    /// The latest date up to `date` that `day` fell on.
+    /// The latest payday up to `date`.
     static func lastOccurrence(of day: Int, onOrBefore date: Date) -> Date? {
         let today = Calendar.current.startOfDay(for: date)
-        return (-2...1).compactMap { occurrence(of: day, monthOffset: $0, from: today) }
+        return (-2...1)
+            .compactMap { occurrence(of: day, monthOffset: $0, from: today, isPayday: true) }
             .last { $0 <= today }
     }
 
-    /// `day` in one month, clamped to short months and moved back to Friday when it is a weekend
+    /// `day` in one month, clamped to short months. A payday on a weekend moves back to Friday
     /// (Turkish banks pay on the previous working day).
-    private static func occurrence(of day: Int, monthOffset: Int, from today: Date) -> Date? {
+    private static func occurrence(
+        of day: Int, monthOffset: Int, from today: Date, isPayday: Bool
+    ) -> Date? {
         let calendar = Calendar.current
         guard let month = calendar.date(byAdding: .month, value: monthOffset, to: today),
             let range = calendar.range(of: .day, in: .month, for: month)
@@ -442,6 +448,7 @@ final class HouseholdStore {
         var parts = calendar.dateComponents([.year, .month], from: month)
         parts.day = min(day, range.count)
         guard let candidate = calendar.date(from: parts) else { return nil }
+        guard isPayday else { return candidate }
         let daysBack =
             switch calendar.component(.weekday, from: candidate) {
             case 7: 1
@@ -708,6 +715,20 @@ final class HouseholdStore {
 
     func canMakePersonal(_ expense: Expense) -> Bool {
         expense.paidBy == me && !expense.isPersonal && (expense.ownerID ?? me.id) == me.id
+    }
+
+    /// Whether a listed payment can be marked: a statement always, a bill once its day is near.
+    func canBePaid(_ payment: UpcomingPayment) -> Bool {
+        subscriptions.first { $0.id == payment.id }?.canBePaid(on: .now) ?? true
+    }
+
+    /// Marks a listed payment, whichever kind of record it stands for.
+    func markPaid(_ payment: UpcomingPayment, from account: Account.ID? = nil) {
+        if let statement = statements.first(where: { $0.id == payment.id }) {
+            markPaid(statement, from: account)
+        } else if let bill = subscriptions.first(where: { $0.id == payment.id }) {
+            markPaid(bill, from: account)
+        }
     }
 
     /// Writes this month's payment as spending and moves the bill to its next date.

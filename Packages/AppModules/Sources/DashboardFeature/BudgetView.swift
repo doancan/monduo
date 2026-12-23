@@ -143,42 +143,13 @@
                     }
 
                     Section("Ödemeler") {
-                        let next = store.statements.min { $0.due < $1.due }
+                        ForEach(store.payments.prefix(3)) { PaymentRow(payment: $0) }
                         NavigationLink {
-                            StatementsView()
+                            PaymentsView()
                         } label: {
-                            FinanceRow(
-                                symbol: "creditcard", title: String(localized: "Kart ekstreleri"),
-                                detail: next.map {
-                                    String(
-                                        localized:
-                                            "\($0.bank) son ödeme \($0.due.formatted(.relative(presentation: .named)))"
-                                    )
-                                } ?? String(localized: "Bekleyen ekstre yok"),
-                                amount: next?.amount ?? 0)
-                        }
-                        NavigationLink {
-                            InstallmentsView()
-                        } label: {
-                            FinanceRow(
-                                symbol: "square.stack.3d.up", title: String(localized: "Taksitler"),
-                                detail: String(
-                                    localized:
-                                        "\(store.activeInstallments.count) aktif · bu ay ödenecek"),
-                                amount: store.installmentsThisMonth)
-                        }
-                        NavigationLink {
-                            SubscriptionsView()
-                        } label: {
-                            FinanceRow(
-                                symbol: "arrow.triangle.2.circlepath",
-                                title: String(localized: "Abonelikler"),
-                                detail:
-                                    String(
-                                        localized:
-                                            "\(store.subscriptions.count) düzenli ödeme, faturalar dahil"
-                                    ),
-                                amount: store.subscriptionsMonthly)
+                            LabeledContent("Tüm ödemeler", value: store.upcomingTotal.lira)
+                                .monospacedDigit()
+                                .moneyPrivacy(store.hidesAmounts)
                         }
                     }
 
