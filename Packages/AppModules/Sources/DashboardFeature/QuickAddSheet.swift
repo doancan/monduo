@@ -137,6 +137,11 @@
                 + store.categories.filter { $0.name != Self.usualCategory }
         }
 
+        /// Every count shops offer, and whatever the bank's message said.
+        private var instalmentOptions: [Int] {
+            Set(2...12).union(installmentCount > 1 ? [installmentCount] : []).sorted()
+        }
+
         private var saveTitle: String {
             guard kind == .expense, let amount, amount > 0 else { return String(localized: "Ekle") }
             return isRefund
@@ -255,7 +260,7 @@
                 DatePicker("Tarih", selection: $date, in: ...Date.now, displayedComponents: .date)
                 Picker("Taksit", selection: $installmentCount) {
                     Text("Tek çekim").tag(1)
-                    ForEach([2, 3, 6, 9, 12], id: \.self) { Text("\($0) taksit").tag($0) }
+                    ForEach(instalmentOptions, id: \.self) { Text("\($0) taksit").tag($0) }
                 }
                 .disabled(isRefund)
                 Toggle("İade", isOn: $isRefund)
