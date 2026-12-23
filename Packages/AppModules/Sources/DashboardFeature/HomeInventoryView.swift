@@ -128,7 +128,7 @@
                     ForEach(items.filter { $0.room == room }) { item in
                         NavigationLink(value: item) {
                             HStack(spacing: 12) {
-                                IconBadge(symbol: item.symbol, tint: .accentColor)
+                                IconBadge(symbol: item.symbol, tint: .monduoAccentText)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name)
                                     // The room is the section header; show only where inside it.
@@ -193,7 +193,8 @@
             layout {
                 HStack(spacing: 12) {
                     IconBadge(
-                        symbol: item.symbol, tint: item.isLow ? Color.monduoWarning : .accentColor)
+                        symbol: item.symbol,
+                        tint: item.isLow ? Color.monduoWarning : .monduoAccentText)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name)
                         HStack(spacing: 6) {

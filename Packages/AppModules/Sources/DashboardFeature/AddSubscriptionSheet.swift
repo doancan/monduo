@@ -34,7 +34,7 @@
                             Group {
                                 Section {
                                     HStack(spacing: 12) {
-                                        IconBadge(symbol: selected.symbol, tint: .accentColor)
+                                        IconBadge(symbol: selected.symbol, tint: .monduoAccentText)
                                         TextField("Adı", text: $name)
                                             .font(.headline)
                                             .textInput(.sentence)
@@ -100,7 +100,8 @@
                                         } label: {
                                             HStack(spacing: 12) {
                                                 IconBadge(
-                                                    symbol: template.symbol, tint: .accentColor)
+                                                    symbol: template.symbol, tint: .monduoAccentText
+                                                )
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(template.name).foregroundStyle(
                                                         Color.monduoPrimaryText)

@@ -6,9 +6,15 @@
     /// One search across the home: belongings (with where they are), stock, the list and spending.
     struct SearchView: View {
         @Environment(HouseholdStore.self) private var store
+        @Binding var selection: MainTabs.Tab
         @State private var query = ""
+        @State private var editing: StockItem?
 
-        private func matches(_ text: String) -> Bool { text.matchesSearch(query) }
+        /// The query is prepared once per search, not once per record.
+        private func matcher() -> (String) -> Bool {
+            let key = query.searchKey
+            return { $0.searchKey.contains(key) }
+        }
 
         var body: some View {
             NavigationStack {
@@ -61,6 +67,7 @@
                 .searchable(text: $query, prompt: "Eşya, stok, harcama…")
                 .onSubmit(of: .search) { store.remember(search: query) }
                 .navigationDestination(for: Belonging.self) { BelongingDetailView(item: $0) }
+                .sheet(item: $editing) { StockEditor(item: $0) }
             }
         }
 
@@ -77,6 +84,7 @@
 
         @ViewBuilder
         private var results: some View {
+            let matches = matcher()
             let belongings = store.belongings.filter {
                 matches($0.name) || $0.path.contains(where: matches)
                     || ("garanti".matchesSearch(query) && $0.warrantyEnds != nil)
@@ -96,7 +104,7 @@
                     ForEach(belongings) { item in
                         NavigationLink(value: item) {
                             HStack(spacing: 12) {
-                                IconBadge(symbol: item.symbol, tint: .accentColor)
+                                IconBadge(symbol: item.symbol, tint: .monduoAccentText)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name)
                                     Text(item.path.joined(separator: " › "))
@@ -111,27 +119,45 @@
             if !stock.isEmpty {
                 Section("Stok") {
                     ForEach(stock) { item in
-                        LabeledContent(
-                            item.name,
-                            value:
-                                "\(item.quantity) \(item.unit.localizedIfBuiltIn) · \(item.place)")
+                        Button {
+                            editing = item
+                        } label: {
+                            LabeledContent(
+                                item.name,
+                                value:
+                                    "\(item.quantity) \(item.unit.localizedIfBuiltIn) · \(item.place)"
+                            )
+                        }
+                        .foregroundStyle(Color.monduoPrimaryText)
                     }
                 }
             }
             if !list.isEmpty {
                 Section("Alışveriş listesi") {
                     ForEach(list) { entry in
-                        LabeledContent(
-                            entry.name,
-                            value: entry.isInCart
-                                ? String(localized: "Sepette") : String(localized: "Alınacak"))
+                        Button {
+                            selection = .shopping
+                        } label: {
+                            LabeledContent(
+                                entry.name,
+                                value: entry.isInCart
+                                    ? String(localized: "Sepette") : String(localized: "Alınacak"))
+                        }
+                        .foregroundStyle(Color.monduoPrimaryText)
+                        .accessibilityHint("Alışveriş sekmesini açar")
                     }
                 }
             }
             if !expenses.isEmpty {
                 Section("Harcamalar") {
                     ForEach(expenses) { expense in
-                        AmountRow(expense.title.localizedIfBuiltIn, value: expense.amount.lira)
+                        Button {
+                            selection = .budget
+                        } label: {
+                            AmountRow(expense.title.localizedIfBuiltIn, value: expense.amount.lira)
+                        }
+                        .foregroundStyle(Color.monduoPrimaryText)
+                        .accessibilityHint("Bütçe sekmesini açar")
                     }
                 }
             }

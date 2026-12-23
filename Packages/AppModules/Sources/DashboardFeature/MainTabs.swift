@@ -14,6 +14,7 @@
         @Environment(\.scenePhase) private var scenePhase
         private let session: HouseholdSession?
         private let accountSection: AnyView?
+        @State private var backups: BackupModel?
 
         init(store: HouseholdStore, initialTab: Tab = .today) {
             _store = State(initialValue: store)
@@ -22,10 +23,16 @@
             accountSection = nil
         }
 
-        /// - Parameter account: Rows for privacy, sign-out and account deletion in the family sheet.
-        public init(session: HouseholdSession, @ViewBuilder account: () -> some View) {
+        /// - Parameters:
+        ///   - backups: Where the member's own copies are kept.
+        ///   - account: Rows for privacy, sign-out and account deletion in the settings.
+        public init(
+            session: HouseholdSession, backups: any BackupStorage,
+            @ViewBuilder account: () -> some View
+        ) {
+            _backups = State(initialValue: BackupModel(session: session, storage: backups))
             _store = State(initialValue: session.store)
-            _selection = State(initialValue: .today)
+            _selection = State(initialValue: StartTab.saved.tab)
             self.session = session
             accountSection = AnyView(account())
         }
@@ -47,32 +54,12 @@
                 }
                 SwiftUI.Tab("Ara", systemImage: "magnifyingglass", value: Tab.search, role: .search)
                 {
-                    SearchView()
+                    SearchView(selection: $selection)
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            .overlay(alignment: .bottom) {
-                // Above the tab bar, in thumb reach and clear of the navigation bar.
-                if let last = store.lastAdded {
-                    UndoToast(
-                        title: store.hidesAmounts
-                            ? String(localized: "\(last.category.localizedIfBuiltIn) eklendi")
-                            : String(
-                                localized:
-                                    "\(last.amount.lira) \(last.category.localizedIfBuiltIn) eklendi"
-                            )
-                    ) {
-                        withAnimation { store.undoLastAdded() }
-                    }
-                    .padding(.bottom, 96)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .task(id: last.id) {
-                        do { try await Task.sleep(for: .seconds(5)) } catch { return }
-                        withAnimation { store.lastAdded = nil }
-                    }
-                }
-            }
-            .animation(.snappy, value: store.lastAdded?.id)
+            // Above the tab bar, in thumb reach and clear of the navigation bar.
+            .overlay(alignment: .bottom) { UndoOverlay(store: store) }
             .sheet(isPresented: $store.isQuickAddPresented) {
                 QuickAddSheet()
                     .presentationDetents([.medium, .large])
@@ -90,6 +77,11 @@
                 }
             }
             .modifier(ReminderScheduling(store: store))
+            .environment(backups)
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await backups?.backUpIfDue()
+            }
         }
     }
 
@@ -111,17 +103,68 @@
         }
     }
 
+    /// Offers to take back the expense that was just added or deleted.
+    private struct UndoOverlay: View {
+        let store: HouseholdStore
+        @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+
+        private var id: UUID? { store.lastDeleted?.id ?? store.lastAdded?.id }
+
+        private var title: String {
+            if store.lastDeleted != nil { return String(localized: "Harcama silindi") }
+            guard let last = store.lastAdded else { return "" }
+            let category = last.category.localizedIfBuiltIn
+            return store.hidesAmounts
+                ? String(localized: "\(category) eklendi")
+                : String(localized: "\(last.amount.lira) \(category) eklendi")
+        }
+
+        var body: some View {
+            VStack {
+                if let id {
+                    UndoToast(title: title) { withAnimation { undo() } }
+                        .padding(.bottom, 96)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .task(id: id) {
+                            AccessibilityNotification.Announcement(title).post()
+                            // Finding the button takes longer without seeing it.
+                            guard !isVoiceOverOn else { return }
+                            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                            withAnimation {
+                                store.lastAdded = nil
+                                store.lastDeleted = nil
+                            }
+                        }
+                }
+            }
+            .animation(.snappy, value: id)
+        }
+
+        private func undo() {
+            if store.lastDeleted != nil { store.undoLastDeleted() } else { store.undoLastAdded() }
+        }
+    }
+
+    extension View {
+        /// For a sheet over the tabs: failures appear in it while it is open.
+        func showsSessionFailures(of session: HouseholdSession?) -> some View {
+            modifier(SessionFailureAlert(session: session, isInSheet: true))
+                .onAppear { session?.sheetShowsFailures = true }
+                .onDisappear { session?.sheetShowsFailures = false }
+        }
+    }
+
     /// Tells the member when the server refused a change; the screens already show its version.
     struct SessionFailureAlert: ViewModifier {
         let session: HouseholdSession?
-        var isInFamilySheet = false
+        var isInSheet = false
 
         func body(content: Content) -> some View {
             content.alert(
                 "Değişiklik kaydedilemedi",
                 isPresented: Binding(
                     get: {
-                        session?.failure != nil && session?.isFamilyPresented == isInFamilySheet
+                        session?.failure != nil && session?.sheetShowsFailures == isInSheet
                     },
                     set: { if !$0 { session?.failure = nil } })
             ) {

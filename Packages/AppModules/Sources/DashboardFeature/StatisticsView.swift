@@ -45,7 +45,7 @@
                             )
                             .foregroundStyle(
                                 entry.month == store.monthlyHistory.last?.month
-                                    ? Color.accentColor : Color.accentColor.opacity(0.35)
+                                    ? Color.monduoAccentText : Color.monduoAccentText.opacity(0.35)
                             )
                             .cornerRadius(4)
                             .annotation(position: .top) {
@@ -54,6 +54,7 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                             }
                         }
+                        .redrawnOnThemeChange()
                         .chartYAxis(.hidden)
                         .frame(height: 170)
                         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

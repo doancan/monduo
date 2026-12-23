@@ -57,12 +57,13 @@
     struct BudgetMeter: View {
         @Environment(HouseholdStore.self) private var store
         let ratio: Double
-        var tint: Color = .accentColor
+        var tint: Color = .monduoAccentText
         var showsPace = true
 
         private var pace: Double {
-            let today = Double(Calendar.current.component(.day, from: .now))
-            return min(1, today / max(1, today + Double(store.remainingDays)))
+            // Limits and spending are per calendar month, whenever the next income arrives.
+            let days = Calendar.current.range(of: .day, in: .month, for: .now)?.count ?? 30
+            return Double(Calendar.current.component(.day, from: .now)) / Double(days)
         }
 
         var body: some View {
@@ -106,7 +107,7 @@
                     .foregroundStyle(Color.monduoSecondaryText)
                 }
                 Spacer()
-                Text("−\(expense.amount.lira)")
+                Text(expense.amount.spentLira)
                     .monospacedDigit()
                     .moneyPrivacy(store.hidesAmounts)
             }
@@ -123,7 +124,7 @@
 
         var body: some View {
             HStack(spacing: 12) {
-                IconBadge(symbol: symbol, tint: .accentColor)
+                IconBadge(symbol: symbol, tint: .monduoAccentText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                     Text(detail)

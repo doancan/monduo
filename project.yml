@@ -43,7 +43,16 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground
+        NSFaceIDUsageDescription: Monduo'yu açarken kayıtlarınızı sizden başkasının görmemesi için.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # The language row in the system's settings for the app, also with one language on the phone.
+        UIPrefersShowingLanguageSettings: true
+        # Backups appear as a "Monduo" folder in the Files app.
+        NSUbiquitousContainers:
+          iCloud.com.monduoapp.monduo:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Monduo
+            NSUbiquitousContainerSupportedFolderLevels: None
         ITSAppUsesNonExemptEncryption: false
         MonduoSupabaseURL: $(MONDUO_SUPABASE_URL)
         MonduoSupabasePublishableKey: $(MONDUO_SUPABASE_PUBLISHABLE_KEY)
@@ -74,6 +83,9 @@ targets:
       path: App/Monduo.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        com.apple.developer.icloud-services: [CloudDocuments]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.monduoapp.monduo]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.monduoapp.monduo]
     settings:
       base:
         PRODUCT_NAME: Monduo

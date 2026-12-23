@@ -97,10 +97,11 @@
                         Image(systemName: name)
                             .frame(width: 44, height: 44)
                             .background(
-                                isOn ? Color.accentColor.opacity(0.2) : Color.clear,
+                                isOn ? Color.monduoAccentText.opacity(0.2) : Color.clear,
                                 in: .rect(cornerRadius: 10)
                             )
-                            .foregroundStyle(isOn ? Color.accentColor : Color.monduoSecondaryText)
+                            .foregroundStyle(
+                                isOn ? Color.monduoAccentText : Color.monduoSecondaryText)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(name)

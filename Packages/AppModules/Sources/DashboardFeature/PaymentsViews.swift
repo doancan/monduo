@@ -21,7 +21,7 @@
                     Section {
                         ForEach(store.statements.sorted { $0.due < $1.due }) { statement in
                             HStack(spacing: 12) {
-                                IconBadge(symbol: "creditcard", tint: .accentColor)
+                                IconBadge(symbol: "creditcard", tint: .monduoAccentText)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(statement.bank)
                                     Text(
@@ -41,7 +41,7 @@
                                 Button("Ödendi", systemImage: "checkmark") {
                                     withAnimation { store.markPaid(statement) }
                                 }
-                                .tint(Color.accentColor)
+                                .tint(Color.monduoAccentText)
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)

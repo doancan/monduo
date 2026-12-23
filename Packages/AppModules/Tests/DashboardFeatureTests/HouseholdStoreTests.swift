@@ -46,6 +46,19 @@ struct HouseholdStoreTests {
         #expect(store.spentThisMonth == 0)
     }
 
+    @Test func aDeletedInstalmentPurchaseCanBeBroughtBackWhole() throws {
+        let store = makeStore()
+        store.addInstallmentPurchase(
+            title: "Mikser", total: 1_000, count: 3, card: "Kart", category: "Market",
+            visibility: .household, paidBy: nil, date: .now)
+        let before = store.snapshot
+        store.deleteWithUndo(try #require(store.expenses.first))
+        #expect(store.installments.isEmpty)
+        store.undoLastDeleted()
+        #expect(store.snapshot == before)
+        #expect(store.lastDeleted == nil)
+    }
+
     @Test func deletingAPlanDeletesItsShareOfTheSpending() {
         let store = makeStore()
         store.addInstallmentPurchase(
@@ -175,5 +188,24 @@ struct HouseholdStoreTests {
     @Test func onlyTheSampleHouseholdIsMarkedAsSample() {
         #expect(HouseholdStore.sample().isSample)
         #expect(!makeStore().isSample)
+    }
+
+    /// 29 November 2026 is a Sunday, so that income arrived on Friday the 27th.
+    @Test func theBudgetPeriodNeverStartsInTheFuture() throws {
+        func date(_ month: Int, _ day: Int) throws -> Date {
+            try #require(
+                Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day)))
+        }
+        #expect(
+            HouseholdStore.lastOccurrence(of: 29, onOrBefore: try date(12, 28))
+                == (try date(11, 27)))
+        #expect(
+            HouseholdStore.lastOccurrence(of: 29, onOrBefore: try date(12, 29))
+                == (try date(12, 29)))
+    }
+
+    @Test func aRefundIsShownAsMoneyComingBack() {
+        #expect(Decimal(-120).spentLira == "+\(Decimal(120).lira)")
+        #expect(Decimal(120).spentLira == "−\(Decimal(120).lira)")
     }
 }

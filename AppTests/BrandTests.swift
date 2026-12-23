@@ -7,6 +7,9 @@ import Testing
 @MainActor
 @Suite("Brand")
 struct BrandTests {
+    /// The app's catalog matches the brand's own theme, whatever was last chosen on this simulator.
+    init() { AppearanceSettings.shared.theme = .monduo }
+
     /// `AccentColor` has to live in the app's catalog, so its values are a copy that could drift.
     @Test(arguments: [ColorScheme.light, .dark])
     func theAppAccentMatchesTheDesignSystem(_ scheme: ColorScheme) {

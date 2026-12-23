@@ -137,6 +137,23 @@
         }
       }
     },
+    "deleteAccount.fact.backups": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups in your own iCloud stay there. You can delete them in Settings › iCloud backup before you go, or in the Files app."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi iCloud'unuzdaki yedekler orada kalır. Önce Ayarlar › iCloud yedeği'nden ya da sonra Dosyalar uygulamasından silebilirsiniz."
+          }
+        }
+      }
+    },
     "deleteAccount.fact.final": {
       "extractionState": "manual",
       "localizations": {

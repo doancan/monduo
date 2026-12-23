@@ -64,6 +64,40 @@ public protocol HouseholdCache: Sendable {
     func clear() async
 }
 
+/// A copy of a household in the member's own cloud storage.
+public struct BackupFile: Equatable, Sendable, Identifiable {
+    public let name: String
+    public let savedAt: Date
+
+    public var id: String { name }
+
+    public init(name: String, savedAt: Date) {
+        self.name = name
+        self.savedAt = savedAt
+    }
+}
+
+public enum BackupError: Error, Equatable, Sendable {
+    /// Nobody is signed in to iCloud, or iCloud Drive is off for the app.
+    case unavailable
+    /// The file was made by a later version of the app.
+    case newerVersion
+    /// The file is damaged or not a backup.
+    case unreadable
+    /// The household could not be read from the server first.
+    case offline
+    case failed
+}
+
+public protocol BackupStorage: Sendable {
+    /// Newest first.
+    func files() async throws(BackupError) -> [BackupFile]
+    /// Replaces a file with the same name.
+    func save(_ data: Data, as name: String) async throws(BackupError)
+    func read(_ file: BackupFile) async throws(BackupError) -> Data
+    func delete(_ file: BackupFile) async throws(BackupError)
+}
+
 public protocol ShoppingListRepository: Sendable {
     /// Newest first.
     func items(

@@ -63,4 +63,17 @@ struct BankMessageParserTests {
         let refund = try #require(BankMessageParser.parse("120,00 TL iade yapildi"))
         #expect(refund.isRefund)
     }
+
+    @Test(arguments: ["ŞİFRENİZ: 123456", "Onay kodu 123456", "DOĞRULAMA KODUNUZ 123456"])
+    func passwordsAreNeverReadAsSpending(_ code: String) {
+        #expect(BankMessageParser.parse("\(code). MIGROS isyerinden 245,90 TL") == nil)
+    }
+
+    @Test(arguments: ["LİMİTİNİZ", "BAKİYENİZ"])
+    func aTurkishCapitalIDoesNotHideTheBalance(_ word: String) throws {
+        let result = try #require(
+            BankMessageParser.parse(
+                "KULLANILABİLİR \(word) 18.420,00 TL. OPET isyerinden 1.250,00 TL harcama."))
+        #expect(result.amount == 1_250)
+    }
 }

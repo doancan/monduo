@@ -1,4 +1,5 @@
 import DashboardFeature
+import DesignSystem
 import SwiftUI
 
 @main
@@ -7,17 +8,26 @@ struct MonduoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            switch launch {
-            case .ready(let root):
-                RootView(root: root)
-            #if DEBUG
-                case .sample:
-                    // `-tab budget` opens a given tab.
-                    MainTabs.sample(tab: UserDefaults.standard.string(forKey: "tab"))
-            #endif
-            case .misconfigured(let problem):
-                MisconfiguredView(problem: problem)
-            }
+            LaunchedView(launch: launch)
+                .monduoAppearance()
+        }
+    }
+}
+
+private struct LaunchedView: View {
+    let launch: AppLaunch
+
+    var body: some View {
+        switch launch {
+        case .ready(let root):
+            RootView(root: root)
+        #if DEBUG
+            case .sample:
+                // `-tab budget` opens a given tab.
+                MainTabs.sample(tab: UserDefaults.standard.string(forKey: "tab"))
+        #endif
+        case .misconfigured(let problem):
+            MisconfiguredView(problem: problem)
         }
     }
 }

@@ -50,8 +50,11 @@ final class HouseholdStore {
     var monthlyBudget: Decimal = 0
     var monthlyIncome: Decimal { incomes.reduce(0) { $0 + $1.amount } }
 
-    /// Hides money amounts: useful on a phone the family shares.
-    var hidesAmounts = false
+    /// Hides money amounts: useful on a phone the family shares. Kept on this phone.
+    var hidesAmounts = UserDefaults.standard.bool(forKey: hidesAmountsKey) {
+        didSet { UserDefaults.standard.set(hidesAmounts, forKey: Self.hidesAmountsKey) }
+    }
+    private static let hidesAmountsKey = "settings.hidesAmounts"
     /// The quick-add sheet, opened from the trailing + of any tab.
     var isQuickAddPresented = false
     var hasInvitedFamily: Bool { members.count > 1 }
@@ -154,6 +157,8 @@ final class HouseholdStore {
     /// Deleting a category never deletes spending: its records move to "Diğer".
     func deleteCategory(_ category: BudgetCategory) {
         _ = existingCategory("Diğer")
+        // Once at the end, not after every record.
+        isLoading = true
         for index in expenses.indices where expenses[index].category == category.name {
             expenses[index].category = "Diğer"
         }
@@ -161,6 +166,7 @@ final class HouseholdStore {
             installments[index].category = "Diğer"
         }
         categories.removeAll { $0.id == category.id }
+        isLoading = false
         addSampleSpending(category.spent, to: "Diğer")
         recalculate()
     }
@@ -205,6 +211,33 @@ final class HouseholdStore {
 
     /// The bill `lastAdded` paid, as it was before, and what left the account for it.
     private var payment: (bill: Subscription, cash: Decimal)?
+
+    /// An expense just deleted by hand, with the plan that went along; it can be brought back.
+    struct Deletion: Identifiable {
+        let expense: Expense
+        let plan: Installment?
+        var id: UUID { expense.id }
+    }
+    var lastDeleted: Deletion?
+
+    func deleteWithUndo(_ expense: Expense) {
+        guard expenses.contains(where: { $0.id == expense.id }) else { return }
+        let plan = installments.first { $0.id == expense.planID }
+        delete(expense)
+        lastAdded = nil
+        lastDeleted = Deletion(expense: expense, plan: plan)
+    }
+
+    func undoLastDeleted() {
+        guard let last = lastDeleted else { return }
+        if let plan = last.plan { installments.append(plan) }
+        expenses.append(last.expense)
+        expenses.sort { $0.date > $1.date }
+        if !last.expense.isPersonal {
+            addSampleSpending(last.expense.amount, to: last.expense.category)
+        }
+        lastDeleted = nil
+    }
 
     func undoLastAdded() {
         guard let last = lastAdded else { return }
@@ -370,46 +403,46 @@ final class HouseholdStore {
     var cartCount: Int { shopping.filter(\.isInCart).count }
     /// The most recent income day on or before today: the current payday cycle starts here.
     var lastIncomeDate: Date {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        let previous = incomes.compactMap { income -> Date? in
-            guard let lastMonth = calendar.date(byAdding: .month, value: -1, to: today) else {
-                return nil
-            }
-            let candidate = Self.nextOccurrence(
-                of: income.day,
-                after: calendar.date(byAdding: .day, value: -1, to: lastMonth) ?? lastMonth)
-            let thisCycle = Self.nextOccurrence(of: income.day, after: candidate)
-            return thisCycle <= today ? thisCycle : candidate
-        }
-        return previous.max() ?? today
+        let today = Calendar.current.startOfDay(for: .now)
+        return incomes.compactMap { Self.lastOccurrence(of: $0.day, onOrBefore: today) }.max()
+            ?? today
     }
 
     /// Days until the next income of any adult; the payday cycle ends there.
     var remainingDays: Int { safeToSpend.days }
 
-    /// The next date `day` falls on, clamped to short months and moved back to Friday when it is a
-    /// weekend (Turkish banks pay on the previous working day).
+    /// The next date `day` falls on.
     static func nextOccurrence(of day: Int, after date: Date = .now) -> Date {
+        let today = Calendar.current.startOfDay(for: date)
+        // A payday early next month can be moved into this one.
+        return (0...2).compactMap { occurrence(of: day, monthOffset: $0, from: today) }
+            .first { $0 > today } ?? today
+    }
+
+    /// The latest date up to `date` that `day` fell on.
+    static func lastOccurrence(of day: Int, onOrBefore date: Date) -> Date? {
+        let today = Calendar.current.startOfDay(for: date)
+        return (-2...1).compactMap { occurrence(of: day, monthOffset: $0, from: today) }
+            .last { $0 <= today }
+    }
+
+    /// `day` in one month, clamped to short months and moved back to Friday when it is a weekend
+    /// (Turkish banks pay on the previous working day).
+    private static func occurrence(of day: Int, monthOffset: Int, from today: Date) -> Date? {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: date)
-        for monthOffset in 0...2 {
-            guard let month = calendar.date(byAdding: .month, value: monthOffset, to: today),
-                let range = calendar.range(of: .day, in: .month, for: month)
-            else { continue }
-            var parts = calendar.dateComponents([.year, .month], from: month)
-            parts.day = min(day, range.count)
-            guard var candidate = calendar.date(from: parts) else { continue }
-            let weekday = calendar.component(.weekday, from: candidate)
-            if weekday == 7 {
-                candidate = calendar.date(byAdding: .day, value: -1, to: candidate) ?? candidate
+        guard let month = calendar.date(byAdding: .month, value: monthOffset, to: today),
+            let range = calendar.range(of: .day, in: .month, for: month)
+        else { return nil }
+        var parts = calendar.dateComponents([.year, .month], from: month)
+        parts.day = min(day, range.count)
+        guard let candidate = calendar.date(from: parts) else { return nil }
+        let daysBack =
+            switch calendar.component(.weekday, from: candidate) {
+            case 7: 1
+            case 1: 2
+            default: 0
             }
-            if weekday == 1 {
-                candidate = calendar.date(byAdding: .day, value: -2, to: candidate) ?? candidate
-            }
-            if candidate > today { return candidate }
-        }
-        return calendar.date(byAdding: .month, value: 1, to: today) ?? today
+        return calendar.date(byAdding: .day, value: -daysBack, to: candidate)
     }
 
     /// Whether the household keeps the money in its accounts up to date here.

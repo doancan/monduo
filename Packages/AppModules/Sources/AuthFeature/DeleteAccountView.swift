@@ -57,6 +57,9 @@ private struct DeleteAccountFacts: View {
             DeleteAccountFact(symbol: "person.2") {
                 Text("deleteAccount.fact.shared", bundle: .module)
             }
+            DeleteAccountFact(symbol: "icloud") {
+                Text("deleteAccount.fact.backups", bundle: .module)
+            }
             DeleteAccountFact(symbol: "arrow.uturn.backward") {
                 Text("deleteAccount.fact.final", bundle: .module)
             }

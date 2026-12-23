@@ -442,7 +442,7 @@ struct RemindersAndExportTests {
         let store = HouseholdStore(HouseholdSessionTests.household())
         store.addToList(line: "Ekmek")
         let text = try #require(
-            String(data: HouseholdExport.data(of: store.snapshot), encoding: .utf8))
+            String(data: HouseholdBackup(store.snapshot).encoded(), encoding: .utf8))
         #expect(text.contains("Ekmek"))
         #expect(text.contains("Market"))
     }

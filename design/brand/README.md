@@ -8,6 +8,7 @@ Uygulama bu klasörü derlemez; buradakiler ana kopyalardır.
 | `icon/` | İkonun düz SVG kaynakları; `kucuk-boy` çizimleri 40 px ve altı için |
 | `web/` | Favicon, PWA, `apple-touch-icon`, profil, kapak ve paylaşım görselleri |
 | `renkler.json` | Uygulama paleti: açık, koyu ve yüksek kontrast değerleri |
+| `temalar.json` | Ayarlar'da seçilen ek temaların renkleri; gelir, gider ve uyarı renkleri her temada aynıdır |
 
 Uygulamadaki karşılıkları: `App/AppIcon.icon` (Icon Composer ile açılır) ve `DesignSystem`
 içindeki `Colors.xcassets` ile `Logos.xcassets`.

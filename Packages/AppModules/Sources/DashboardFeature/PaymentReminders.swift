@@ -21,6 +21,11 @@ public struct PaymentReminders {
     private static let prefix = "monduo.reminder."
     private static let hour = 10
 
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            == .denied
+    }
+
     /// One reminder the day before each payment and a week before a warranty ends. Amounts are left
     /// out: a locked phone may lie on the table.
     static func plans(

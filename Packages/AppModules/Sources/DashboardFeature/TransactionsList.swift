@@ -11,24 +11,26 @@
         @State private var query = ""
 
         private var filtered: [Expense] {
-            store.expenses.filter { expense in
+            let key = query.searchKey
+            return store.expenses.filter { expense in
                 (scope == nil || expense.visibility == scope)
                     && (payer == nil || expense.paidBy == payer)
-                    && (query.isEmpty || expense.title.matchesSearch(query)
-                        || expense.category.matchesSearch(query)
-                        || expense.category.localizedIfBuiltIn.matchesSearch(query))
+                    && (query.isEmpty || expense.title.searchKey.contains(key)
+                        || expense.category.searchKey.contains(key)
+                        || expense.category.localizedIfBuiltIn.searchKey.contains(key))
                     // Someone else's personal records are never shown (ADR-0009).
                     && (expense.visibility != .personal || expense.paidBy == store.me)
             }
         }
 
-        private var days: [(Date, [Expense])] {
-            Dictionary(grouping: filtered) { Calendar.current.startOfDay(for: $0.date) }
+        private func days(of expenses: [Expense]) -> [(Date, [Expense])] {
+            Dictionary(grouping: expenses) { Calendar.current.startOfDay(for: $0.date) }
                 .sorted { $0.key > $1.key }
                 .map { ($0.key, $0.value) }
         }
 
         var body: some View {
+            let filtered = filtered
             List {
                 Group {
                     Section {
@@ -73,13 +75,13 @@
                                 "Filtreleri değiştirin ya da sağ üstteki + ile harcama ekleyin."))
                     }
 
-                    ForEach(days, id: \.0) { day, expenses in
+                    ForEach(days(of: filtered), id: \.0) { day, expenses in
                         Section {
                             ForEach(expenses) { expense in
                                 ExpenseRow(expense: expense)
                                     .swipeActions {
                                         Button("Sil", systemImage: "trash", role: .destructive) {
-                                            withAnimation { store.delete(expense) }
+                                            withAnimation { store.deleteWithUndo(expense) }
                                         }
                                         if store.canMakePersonal(expense) {
                                             Button("Kişisel yap", systemImage: "lock") {
@@ -126,7 +128,7 @@
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .tint(isOn ? Color.accentColor : .secondary)
+            .tint(isOn ? Color.monduoAccentText : .secondary)
             .accessibilityAddTraits(isOn ? .isSelected : [])
         }
     }

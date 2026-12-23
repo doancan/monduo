@@ -64,6 +64,42 @@ struct DesignSystemTests {
         }
     }
 
+    /// A name missing from the catalog would show as transparent; a pale text could not be read.
+    @Test(arguments: MonduoTheme.allCases, [ColorScheme.light, .dark])
+    func everyThemeIsCompleteAndReadable(_ theme: MonduoTheme, _ scheme: ColorScheme) {
+        var environment = EnvironmentValues()
+        environment.colorScheme = scheme
+        for name in [
+            "Background", "Surface", "PrimaryText", "SecondaryText", "Accent", "AccentText",
+            "OnAccent",
+        ] {
+            #expect(theme.color(name).resolve(in: environment).opacity == 1, "\(name)")
+        }
+        let texts = [
+            theme.color("PrimaryText"), theme.color("SecondaryText"), theme.color("AccentText"),
+            .monduoIncome, .monduoExpense, .monduoWarning,
+        ]
+        for text in texts {
+            for background in ["Background", "Surface"] {
+                #expect(contrast(text, theme.color(background), in: environment) >= 4.5)
+            }
+        }
+        #expect(
+            contrast(theme.color("OnAccent"), theme.color("AccentText"), in: environment) >= 4.5)
+    }
+
+    @Test func theChosenAppearanceIsKept() throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let settings = AppearanceSettings(defaults: defaults)
+        #expect(settings.theme == .monduo)
+        #expect(settings.mode == .system)
+        settings.theme = .plum
+        settings.mode = .dark
+        let reopened = AppearanceSettings(defaults: defaults)
+        #expect(reopened.theme == .plum)
+        #expect(reopened.mode == .dark)
+    }
+
     @Test(arguments: [ColorScheme.light, .dark])
     func textColoursMeetTheMinimumContrast(_ scheme: ColorScheme) {
         var environment = EnvironmentValues()

@@ -13,10 +13,12 @@
         @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFamilyPresented = false
         @State private var isBudgetPresented = false
+        @State private var isSettingsPresented = false
 
         private var columns: [GridItem] {
             let count = typeSize.isAccessibilitySize ? 1 : 2
-            return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+            return Array(
+                repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
         }
 
         private var stockDetail: String {
@@ -54,12 +56,12 @@
                                 }
                             }
                         }
-                        BudgetCard()
+                        BudgetCard { selection = .budget }
                             .onTapGesture { selection = .budget }
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             StatTile(
-                                symbol: "cart", tint: .accentColor,
+                                symbol: "cart", tint: .monduoAccentText,
                                 value: String(
                                     localized:
                                         "\(store.shopping.filter { !$0.isInCart }.count) ürün"),
@@ -79,7 +81,7 @@
                             ) { selection = .home }
                             StatTile(
                                 isMoney: true,
-                                symbol: "calendar.badge.clock", tint: .accentColor,
+                                symbol: "calendar.badge.clock", tint: .monduoAccentText,
                                 value: store.upcomingTotal.formatted(
                                     .currency(code: "TRY").precision(.fractionLength(0))),
                                 title: String(localized: "Yaklaşan ödemeler"),
@@ -121,6 +123,9 @@
                 .navigationTitle("Bugün")
                 .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Ayarlar", systemImage: "gearshape") { isSettingsPresented = true }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             isFamilyPresented = true
@@ -128,12 +133,14 @@
                             // Title + symbol so the item still reads when bars move to the side on iPhone Duo.
                             Label("Aile", systemImage: "person.2")
                         }
-                        .accessibilityLabel("Aile ve ayarlar")
                     }
                     QuickAddToolbarItem(store: store)
                 }
                 .sheet(isPresented: $isFamilyPresented) {
                     FamilySheet()
+                }
+                .sheet(isPresented: $isSettingsPresented) {
+                    SettingsSheet()
                 }
                 .sheet(isPresented: $isBudgetPresented) {
                     BudgetEditor()
@@ -161,17 +168,24 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @State private var selectedDay: Date?
+        let open: () -> Void
 
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 8) {
                         // Side by side when it fits; stacked in large text so no word breaks.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { title }
-                            VStack(alignment: .leading, spacing: 8) { title }
+                        // A button, because VoiceOver and Voice Control do not find a tap on the card.
+                        Button(action: open) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8) { title }
+                                VStack(alignment: .leading, spacing: 8) { title }
+                            }
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
                         }
-                        .frame(minHeight: 44, alignment: .leading)
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Bütçe sekmesini açar")
                         .layoutPriority(1)
                         Spacer(minLength: 0)
                         hideAmountsButton
@@ -180,7 +194,7 @@
                     amounts
                         .moneyPrivacy(store.hidesAmounts)
 
-                    Text("\(store.remainingDays) gün kaldı")
+                    Text("\(store.daysLeftInMonth) gün kaldı")
                         .font(.footnote)
                         .foregroundStyle(Color.monduoSecondaryText)
 
@@ -206,7 +220,6 @@
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityHint("Bütçe sekmesini açar")
         }
 
         @ViewBuilder
@@ -331,12 +344,12 @@
                     AreaMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount)
                     )
-                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    .foregroundStyle(Color.monduoAccentText.opacity(0.12))
                     LineMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount),
                         series: .value("Seri", "Harcama")
                     )
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.monduoAccentText)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 if let selected {
@@ -364,10 +377,11 @@
                         x: .value("Gün", selected.day, unit: .day),
                         y: .value("Tutar", selected.amount)
                     )
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.monduoAccentText)
                     .symbolSize(60)
                 }
             }
+            .redrawnOnThemeChange()
             .chartXSelection(value: $selectedDay)
             .chartLegend(.hidden)
             .chartYAxis {
@@ -410,7 +424,7 @@
             HStack(spacing: 4) {
                 Capsule()
                     .stroke(
-                        dashed ? Color.secondary : Color.accentColor,
+                        dashed ? Color.secondary : Color.monduoAccentText,
                         style: StrokeStyle(lineWidth: 2, dash: dashed ? [3, 3] : [])
                     )
                     .frame(width: 14, height: 2)
@@ -510,7 +524,7 @@
                                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                                     .font(.title3)
                                     .foregroundStyle(
-                                        isDone ? Color.accentColor : Color.monduoSecondaryText
+                                        isDone ? Color.monduoAccentText : Color.monduoSecondaryText
                                     )
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -654,7 +668,7 @@
                                 )
                                 .labelStyle(.iconOnly)
                                 .font(.title3)
-                                .foregroundStyle(onList ? Color.secondary : Color.accentColor)
+                                .foregroundStyle(onList ? Color.secondary : Color.monduoAccentText)
                                 .frame(minWidth: 44, minHeight: 44)
                             }
                             .contentShape(.rect)

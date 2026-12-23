@@ -109,7 +109,8 @@
                                 SettlementView()
                             } label: {
                                 HStack(spacing: 12) {
-                                    IconBadge(symbol: "arrow.left.arrow.right", tint: .accentColor)
+                                    IconBadge(
+                                        symbol: "arrow.left.arrow.right", tint: .monduoAccentText)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Hesaplaşma")
                                         // Phrased without suffixes after names: Turkish vowel harmony makes "X'e/X'a" unsafe to generate.
