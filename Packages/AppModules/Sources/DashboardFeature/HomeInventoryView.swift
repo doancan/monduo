@@ -191,31 +191,33 @@
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                HStack(spacing: 12) {
-                    IconBadge(
-                        symbol: item.symbol,
-                        tint: item.isLow ? Color.monduoWarning : .monduoAccentText)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name)
-                        HStack(spacing: 6) {
-                            Text(
-                                item.quantity == 0
-                                    ? "Bitti" : "\(item.quantity) \(item.unit.localizedIfBuiltIn)"
-                            )
-                            .monospacedDigit()
-                            if item.isLow && item.quantity > 0 {
-                                Text("· Azaldı")
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(Color.monduoWarning)
+                Button(action: edit) {
+                    HStack(spacing: 12) {
+                        IconBadge(
+                            symbol: item.symbol,
+                            tint: item.isLow ? Color.monduoWarning : .monduoAccentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name)
+                            HStack(spacing: 6) {
+                                Text(
+                                    item.quantity == 0
+                                        ? "Bitti"
+                                        : "\(item.quantity) \(item.unit.localizedIfBuiltIn)"
+                                )
+                                .monospacedDigit()
+                                if item.isLow && item.quantity > 0 {
+                                    Text("· Azaldı")
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(Color.monduoWarning)
+                                }
                             }
+                            .font(.subheadline)
+                            .foregroundStyle(Color.monduoSecondaryText)
                         }
-                        .font(.subheadline)
-                        .foregroundStyle(Color.monduoSecondaryText)
                     }
+                    .contentShape(.rect)
                 }
-                .contentShape(.rect)
-                .onTapGesture(perform: edit)
-                .accessibilityAddTraits(.isButton)
+                .buttonStyle(.plain)
                 .accessibilityHint("Düzenler")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 Stepper(value: quantity, in: 0...999) {

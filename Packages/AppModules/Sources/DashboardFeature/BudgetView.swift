@@ -232,7 +232,7 @@
                 Text(title)
                     .font(.footnote)
                     .foregroundStyle(Color.monduoSecondaryText)
-                Text(amount.formatted(.currency(code: "TRY").precision(.fractionLength(0))))
+                Text(amount.formatted(.wholeLira))
                     .font(.headline)
                     .monospacedDigit()
                     .foregroundStyle(tint)

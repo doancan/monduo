@@ -59,6 +59,8 @@
                     }
                 }
             }
+            // A stray swipe must not throw away what was typed; cancelling is one tap.
+            .interactiveDismissDisabled()
         }
     }
 
@@ -74,7 +76,7 @@
 
         var body: some View {
             LabeledContent(title) {
-                TextField("₺0", value: $amount, format: .currency(code: "TRY"))
+                TextField("₺0", value: $amount, format: .lira)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
@@ -105,7 +107,7 @@
                                 isOn ? Color.monduoAccentText : Color.monduoSecondaryText)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(name)
+                    .accessibilityLabel(PickerNames.symbol(name))
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }

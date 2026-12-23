@@ -36,13 +36,17 @@
                         AccountRow(account: account)
                     }
                 }
+                // Sheets hang on their row: on a section, every row would present them and the
+                // first tap would be lost.
                 Button("Hesap ekle", systemImage: "plus") { isAddPresented = true }
                     .monduoAction()
+                    .sheet(isPresented: $isAddPresented) { AccountEditor(account: nil) }
                 if store.accounts.count > 1 {
                     Button("Hesaplar arası transfer", systemImage: "arrow.left.arrow.right") {
                         isTransferPresented = true
                     }
                     .monduoAction()
+                    .sheet(isPresented: $isTransferPresented) { TransferEditor(from: nil) }
                 }
             } header: {
                 Text("Hesaplar")
@@ -53,8 +57,6 @@
                     )
                 }
             }
-            .sheet(isPresented: $isAddPresented) { AccountEditor(account: nil) }
-            .sheet(isPresented: $isTransferPresented) { TransferEditor(from: nil) }
         }
     }
 
@@ -63,7 +65,7 @@
         let account: Account
 
         var body: some View {
-            HStack(spacing: 12) {
+            RowStack {
                 IconBadge(symbol: account.kind.symbol, tint: .monduoAccentText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.name)
@@ -191,7 +193,7 @@
         let accountID: Account.ID
 
         var body: some View {
-            HStack(spacing: 12) {
+            RowStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                     Text(movement.date.formatted(.dateTime.day().month(.wide)))
@@ -416,7 +418,7 @@
                 ForEach(store.accounts(payableBy: store.me)) { account in
                     Button(account.name) { withAnimation { pay(bill, account.id) } }
                 }
-                Button("Hiçbir hesaptan düşme") { withAnimation { pay(bill, nil) } }
+                Button("Hesap bakiyesi değişmesin") { withAnimation { pay(bill, nil) } }
             }
         }
     }

@@ -127,8 +127,13 @@ final class RootModel {
     /// Opens the household from the device when it is known there, and asks the server otherwise.
     private func loadHousehold() async {
         guard let user = currentUser else { return showSignIn() }
-        if let cached = await services.cache.load(for: user) {
-            show(cached, for: user)
+        do {
+            if let cached = try await services.cache.load(for: user) {
+                show(cached, for: user)
+                return
+            }
+        } catch {
+            screen = .householdFailed(.unexpected)
             return
         }
         screen = .loadingHousehold

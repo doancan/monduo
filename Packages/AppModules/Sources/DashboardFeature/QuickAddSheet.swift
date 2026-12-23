@@ -7,11 +7,7 @@
     /// the amount leads, everything else has a smart default, and the add button sits where the
     /// thumb is (bottom), not in the top corner.
     struct QuickAddSheet: View {
-        enum Kind: String, CaseIterable {
-            case expense = "Harcama"
-            case shopping = "Alışveriş"
-            case stock = "Stok"
-        }
+        typealias Kind = QuickAddKind
 
         /// What most household spending is; selected until another category is chosen.
         private static let usualCategory = "Market"
@@ -19,7 +15,6 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
         @Environment(\.dismiss) private var dismiss
-        @AppStorage("quickAdd.lastKind") private var lastKind = Kind.expense.rawValue
         @State private var kind = Kind.expense
         @State private var name = ""
         @State private var amount: Decimal?
@@ -39,7 +34,8 @@
         @State private var parsedFromMessage = false
         @State private var messageNotRecognized = false
         @State private var isStockPresented = false
-        @FocusState private var isAmountFocused: Bool
+        private enum Field: Hashable { case amount, part(UUID) }
+        @FocusState private var focus: Field?
 
         private var canSave: Bool {
             switch kind {
@@ -106,6 +102,13 @@
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Vazgeç", role: .cancel) { dismiss() }
                     }
+                    ToolbarItemGroup(placement: .keyboard) {
+                        // The number pad has no return key.
+                        if focus != nil {
+                            Spacer()
+                            Button("Tamam") { focus = nil }
+                        }
+                    }
                 }
                 .safeAreaInset(edge: .bottom) {
                     if kind != .stock {
@@ -122,15 +125,15 @@
                     }
                 }
                 .onAppear {
-                    kind = Kind(rawValue: lastKind) ?? .expense
+                    kind = store.quickAddKind
                     payer = store.me
                     account = PaymentSource.remembered(in: store)
                     if !store.categories.contains(where: { $0.name == category }) {
                         category = store.categories.first?.name ?? "Diğer"
                     }
-                    isAmountFocused = kind == .expense
+                    focus = kind == .expense ? .amount : nil
                 }
-                .onChange(of: kind) { lastKind = kind.rawValue }
+                .interactiveDismissDisabled(amount != nil || !name.isEmpty || !merchant.isEmpty)
                 .sheet(isPresented: $isStockPresented) { StockEditor(item: nil) }
             }
         }
@@ -162,12 +165,12 @@
         @ViewBuilder
         private var expenseSections: some View {
             Section {
-                TextField("₺0", value: $amount, format: .currency(code: "TRY"))
+                TextField("₺0", value: $amount, format: .lira)
                     .keyboardType(.decimalPad)
                     .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
-                    .focused($isAmountFocused)
+                    .focused($focus, equals: .amount)
                     .accessibilityLabel("Tutar")
                 LazyVGrid(
                     columns: Array(
@@ -176,7 +179,7 @@
                 ) {
                     ForEach(store.quickAmounts, id: \.self) { preset in
                         Button(
-                            preset.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
+                            preset.formatted(.wholeLira)
                         ) {
                             amount = preset
                         }
@@ -186,19 +189,6 @@
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-                // Next to the amount: it decides which balance goes down. Instalments are always on
-                // a card.
-                if installmentCount == 1, !store.accounts(payableBy: payer).isEmpty {
-                    PaymentSourcePicker(payer: payer, selection: $account)
-                        .onChange(of: payer) {
-                            // A personal account pays only for its owner.
-                            if !store.accounts(payableBy: payer).contains(where: {
-                                $0.id == account
-                            }) {
-                                account = nil
-                            }
-                        }
-                }
             }
 
             Section("Kategori") {
@@ -210,8 +200,14 @@
                                 category = item.name
                                 didPickCategory = true
                             } label: {
-                                Label(item.name.localizedIfBuiltIn, systemImage: item.symbol)
-                                    .font(.subheadline.weight(isOn ? .semibold : .regular))
+                                Label {
+                                    // The category's own colour is too light for text.
+                                    Text(item.name.localizedIfBuiltIn)
+                                        .foregroundStyle(Color.monduoPrimaryText)
+                                } icon: {
+                                    Image(systemName: item.symbol)
+                                }
+                                .font(.subheadline.weight(isOn ? .semibold : .regular))
                             }
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
@@ -222,6 +218,21 @@
                 }
                 .scrollIndicators(.hidden)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
+
+            // It decides which balance goes down. Instalments are always on a card.
+            if installmentCount == 1, !store.accounts(payableBy: payer).isEmpty {
+                Section {
+                    PaymentSourcePicker(payer: payer, selection: $account)
+                        .onChange(of: payer) {
+                            // A personal account pays only for its owner.
+                            if !store.accounts(payableBy: payer).contains(where: {
+                                $0.id == account
+                            }) {
+                                account = nil
+                            }
+                        }
+                }
             }
 
             if canSplit { splitSection }
@@ -324,10 +335,11 @@
                         }
                         .labelsHidden()
                         Spacer(minLength: 8)
-                        TextField("₺0", value: $part.amount, format: .currency(code: "TRY"))
+                        TextField("₺0", value: $part.amount, format: .lira)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
+                            .focused($focus, equals: .part(part.id))
                             .accessibilityLabel("\(part.category.localizedIfBuiltIn) tutarı")
                     }
                 }

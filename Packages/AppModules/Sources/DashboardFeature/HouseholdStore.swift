@@ -12,7 +12,7 @@ final class HouseholdStore {
     var isSample = false
     var members: [Member]
     /// The signed-in member; listed first.
-    var me: Member { members[0] }
+    var me: Member { members.first ?? .former }
 
     var shopping: [ShoppingEntry] = [] { didSet { recalculate() } }
     var stock: [StockItem] = []
@@ -64,6 +64,12 @@ final class HouseholdStore {
     private static let hidesAmountsKey = "settings.hidesAmounts"
     /// The quick-add sheet, opened from the trailing + of any tab.
     var isQuickAddPresented = false
+    private(set) var quickAddKind = QuickAddKind.expense
+
+    func quickAdd(_ kind: QuickAddKind) {
+        quickAddKind = kind
+        isQuickAddPresented = true
+    }
     var hasInvitedFamily: Bool { members.count > 1 }
     /// "Eşimle" needs to know who the adults are, which the server does not store yet.
     var visibilities: [Visibility] {

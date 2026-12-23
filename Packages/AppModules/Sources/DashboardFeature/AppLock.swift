@@ -100,6 +100,8 @@
             else { return }
             let cover = UIWindow(windowScene: scene)
             cover.windowLevel = .alert + 1
+            // VoiceOver must not read the amounts below the lock.
+            cover.accessibilityViewIsModal = true
             cover.rootViewController = UIHostingController(
                 rootView: LockScreen(lock: lock).monduoAppearance())
             cover.isHidden = false

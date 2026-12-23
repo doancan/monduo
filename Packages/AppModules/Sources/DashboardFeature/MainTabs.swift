@@ -78,9 +78,28 @@
             }
             .modifier(ReminderScheduling(store: store))
             .environment(backups)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background, let session { sendBeforeSuspension(session) }
+            }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 await backups?.backUpIfDue()
+            }
+        }
+
+        /// Changes wait a moment before they are sent; without this they would stay on the phone
+        /// until the app is opened again.
+        private func sendBeforeSuspension(_ session: HouseholdSession) {
+            let application = UIApplication.shared
+            var identifier = UIBackgroundTaskIdentifier.invalid
+            func finish() {
+                application.endBackgroundTask(identifier)
+                identifier = .invalid
+            }
+            identifier = application.beginBackgroundTask { finish() }
+            Task {
+                await session.sendPending()
+                finish()
             }
         }
     }

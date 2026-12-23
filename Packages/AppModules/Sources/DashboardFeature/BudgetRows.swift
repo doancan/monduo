@@ -9,7 +9,7 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
+                RowStack(spacing: 8) {
                     Label {
                         Text(category.name.localizedIfBuiltIn)
                     } icon: {
@@ -91,7 +91,7 @@
         let expense: Expense
 
         var body: some View {
-            HStack(spacing: 12) {
+            RowStack {
                 MemberAvatar(member: expense.paidBy)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(expense.title.localizedIfBuiltIn)
@@ -124,7 +124,7 @@
         var isWarning = false
 
         var body: some View {
-            HStack(spacing: 12) {
+            RowStack {
                 IconBadge(symbol: symbol, tint: .monduoAccentText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -153,7 +153,7 @@
                     VStack(alignment: .leading, spacing: 2) {
                         Text(goal.name)
                         Text(
-                            "Hedef \(goal.deadline.formatted(.dateTime.month(.wide).year())) · ayda \(goal.monthlyNeeded.formatted(.currency(code: "TRY").precision(.fractionLength(0))))"
+                            "Hedef \(goal.deadline.formatted(.dateTime.month(.wide).year())) · ayda \(goal.monthlyNeeded.formatted(.wholeLira))"
                         )
                         .font(.subheadline)
                         .foregroundStyle(Color.monduoSecondaryText)

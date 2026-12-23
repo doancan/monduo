@@ -40,7 +40,7 @@
                                             .textInput(.sentence)
                                     }
                                     TextField(
-                                        "Tutar", value: $amount, format: .currency(code: "TRY")
+                                        "Tutar", value: $amount, format: .lira
                                     )
                                     .keyboardType(.decimalPad)
                                     .monospacedDigit()
