@@ -51,8 +51,8 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
 2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı.
-3. App Store Connect: uygulama kaydı, ekran görüntüleri, açıklama, yaş derecelendirmesi, gizlilik
-   etiketleri, inceleme için demo hesap; ardından ilk TestFlight build'i.
+3. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
+   [release/app-store.md](release/app-store.md).
 4. iCloud yedeği ve TD-007.
 
 **Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
@@ -68,6 +68,7 @@ görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersio
 | [architecture/overview.md](architecture/overview.md) | Modüller, veri akışı, şema, kişisel veri envanteri |
 | [architecture/conventions.md](architecture/conventions.md) | Kod, test, SQL ve arayüz kuralları |
 | [architecture/tech-debt.md](architecture/tech-debt.md) | Bilinen teknik borçlar ve kapanma koşulları |
+| [release/app-store.md](release/app-store.md) | App Store metinleri, gizlilik etiketleri, yaş derecesi, inceleme notu |
 | [plans/](plans/) | Üzerinde çalışılan dilimlerin planları |
 | [decisions/](decisions/) | Mimari kararlar ve gerekçeleri |
 
