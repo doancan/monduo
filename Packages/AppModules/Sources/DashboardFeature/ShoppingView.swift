@@ -79,7 +79,7 @@
                 .navigationTitle("Alışveriş")
                 .navigationSubtitle("\(pending.count) ürün · \(store.householdName)")
                 .toolbar {
-                    QuickAddToolbarItem(store: store)
+                    QuickAddToolbarItem(store: store, kind: .shopping)
                 }
                 .sheet(isPresented: $isFinishPresented) {
                     FinishShoppingSheet()
@@ -261,7 +261,7 @@
                 withAnimation { store.remove(entry) }
             }
             Button("Düzenle", systemImage: "pencil") { isEditing = true }
-                .tint(Color.monduoAccentText)
+                .tint(Color.monduoAccent)
         }
     }
 

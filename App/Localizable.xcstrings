@@ -2029,23 +2029,6 @@
         }
       }
     },
-    "Bitir": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finish"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitir"
-          }
-        }
-      }
-    },
     "Bitiş": {
       "extractionState": "manual",
       "localizations": {
@@ -11178,6 +11161,69 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monduo'yu alışveriş listesine ekleme ekranında açar."
+          }
+        }
+      }
+    },
+    "%lld ürün eklendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item added"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items added"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ürün eklendi"
+          }
+        }
+      }
+    },
+    "%@ zaten listede": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is already on the list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zaten listede"
+          }
+        }
+      }
+    },
+    "Ürünler zaten listede": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These items are already on the list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürünler zaten listede"
           }
         }
       }
