@@ -20,3 +20,7 @@ Config/Local.xcconfig
 .env
 .env.*
 !.env.example
+
+# Website (site/)
+node_modules/
+.cloudflare/

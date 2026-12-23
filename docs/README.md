@@ -23,10 +23,13 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   bu tasarıma taşınacak.
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
+- **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
+  gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
   - Sign in with Apple (FR-002, Team ID bekliyor: Q-005).
   - Offline yazma (FR-044).
-  - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikası.
+  - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikasının
+    uygulamadan açılması; metin ilk sürümün kapsamına göre son haline getirilir.
 - **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-002, TD-003).
 
 ## Geçerli kısıtlar
