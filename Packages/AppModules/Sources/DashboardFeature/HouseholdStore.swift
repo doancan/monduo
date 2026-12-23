@@ -757,6 +757,14 @@ final class HouseholdStore {
         }
     }
 
+    /// The list is sorted, so a new product can land off screen: the notice confirms it.
+    func addStock(_ item: StockItem) {
+        stock.append(item)
+        offerUndo(String(localized: "\(item.name) stoğa eklendi")) { store in
+            store.stock.removeAll { $0.id == item.id }
+        }
+    }
+
     func delete<Item: Identifiable>(
         _ item: Item, from list: ReferenceWritableKeyPath<HouseholdStore, [Item]>
     ) {
@@ -1000,7 +1008,8 @@ final class HouseholdStore {
     /// Writes this month's payment as spending and moves the bill to its next date.
     /// - Parameter amount: What was really paid, when it differs; it becomes the next estimate.
     func markPaid(
-        _ subscription: Subscription, amount: Decimal? = nil, from account: Account.ID? = nil
+        _ subscription: Subscription, amount: Decimal? = nil, on date: Date = .now,
+        from account: Account.ID? = nil
     ) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
             subscriptions[index].canBePaid(on: .now)
@@ -1011,7 +1020,7 @@ final class HouseholdStore {
         subscriptions[index].amount = amount
         addExpense(
             title: before.name, amount: amount, category: existingCategory("Faturalar"),
-            from: account, bill: before.id)
+            date: date, from: account, bill: before.id)
         offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
             added?.revert(store)
             if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {

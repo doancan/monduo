@@ -176,7 +176,7 @@
                             }
                         } footer: {
                             Text(
-                                "Bugünün tarihiyle harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
+                                "Harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
                             )
                         }
                     }

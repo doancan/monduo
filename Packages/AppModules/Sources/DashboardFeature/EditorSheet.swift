@@ -189,10 +189,14 @@
             // Somebody else may have used some of it while this form was open.
             let current = store.stock.first { $0.id == item?.id }?.quantity ?? 0
             let counted = item.map { max(0, current + quantity - $0.quantity) } ?? quantity
-            store.save(
-                StockItem(
-                    id: item?.id ?? UUID(), name: name.fitted(80), quantity: counted, unit: unit,
-                    minimum: minimum, place: place.fitted(60), symbol: symbol), in: \.stock)
+            let edited = StockItem(
+                id: item?.id ?? UUID(), name: name.fitted(80), quantity: counted, unit: unit,
+                minimum: minimum, place: place.fitted(60), symbol: symbol)
+            if item == nil {
+                withAnimation { store.addStock(edited) }
+            } else {
+                store.save(edited, in: \.stock)
+            }
         }
     }
 

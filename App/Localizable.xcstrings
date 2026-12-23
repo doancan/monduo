@@ -11788,6 +11788,74 @@
           }
         }
       }
+    },
+    "%@ stoğa eklendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ added to stock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stoğa eklendi"
+          }
+        }
+      }
+    },
+    "Ödeme tarihi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödeme tarihi"
+          }
+        }
+      }
+    },
+    "Bu tarihle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded as spending on this date. The amount becomes the estimate for the next payment."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tarihle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur."
+          }
+        }
+      }
+    },
+    "Harcamalara yazılır; sonraki dönemin ödemesi sıraya girer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded as spending; the next period comes up after it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harcamalara yazılır; sonraki dönemin ödemesi sıraya girer."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

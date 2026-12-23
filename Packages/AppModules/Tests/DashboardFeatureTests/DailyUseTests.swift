@@ -75,4 +75,22 @@ struct DailyUseTests {
         store.addToList(line: "Tuz ve karabiber")
         #expect(store.shopping.map(\.name) == ["Tuz ve karabiber"])
     }
+
+    @Test func aLatePaymentIsWrittenOnTheDayItWasMade() throws {
+        store.subscriptions = [bill()]
+        let paid = try #require(Calendar.current.date(byAdding: .day, value: -3, to: .now))
+        store.markPaid(store.subscriptions[0], amount: 525, on: paid)
+        #expect(Calendar.current.isDate(store.expenses[0].date, inSameDayAs: paid))
+        #expect(!store.subscriptions[0].canBePaid(on: .now), "the bill itself is paid as before")
+    }
+
+    @Test func aNewProductSaysSoAndCanBeTakenBack() {
+        store.addStock(
+            StockItem(
+                name: "Pirinç", quantity: 2, unit: "kg", minimum: 1, place: "", symbol: "leaf"))
+        #expect(store.stock.map(\.name) == ["Pirinç"])
+        #expect(store.undo?.message.contains("Pirinç") == true)
+        store.undoLast()
+        #expect(store.stock.isEmpty)
+    }
 }
