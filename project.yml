@@ -1,0 +1,86 @@
+# Source of truth for the Xcode project. Generate with `make generate`; never commit the .xcodeproj.
+name: Monduo
+options:
+  bundleIdPrefix: app.monduo
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: tr
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+packages:
+  AppModules:
+    path: Packages/AppModules
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
+    SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    GENERATE_INFOPLIST_FILE: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Monduo:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: AppModules
+        products: [Core, DesignSystem, SupabaseBackend, AuthFeature, HouseholdFeature, ShoppingFeature]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Monduo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        MonduoSupabaseURL: $(MONDUO_SUPABASE_URL)
+        MonduoSupabasePublishableKey: $(MONDUO_SUPABASE_PUBLISHABLE_KEY)
+        # Lets Debug builds reach the local Supabase stack over plain HTTP on loopback only.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_NAME: Monduo
+        PRODUCT_BUNDLE_IDENTIFIER: $(MONDUO_BUNDLE_ID)
+        DEVELOPMENT_TEAM: $(MONDUO_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # App/AppIcon.icon (Icon Composer): one file for the default, dark, tinted and clear appearances.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+  MonduoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - AppTests
+    dependencies:
+      - target: Monduo
+      - package: AppModules
+        products: [TestSupport]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MONDUO_BUNDLE_ID).tests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+schemes:
+  Monduo:
+    build:
+      targets:
+        Monduo: all
+    test:
+      targets: [MonduoTests]
+      gatherCoverageData: true

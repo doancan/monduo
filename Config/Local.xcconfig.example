@@ -1,0 +1,7 @@
+// Copy to Config/Local.xcconfig (git-ignored), or run `make local-config` to fill it from the
+// local Supabase stack. "$()" keeps "//" from starting an xcconfig comment.
+
+MONDUO_SUPABASE_URL = http:/$()/127.0.0.1:54721
+MONDUO_SUPABASE_PUBLISHABLE_KEY = <publishable key from `supabase status`>
+// MONDUO_DEVELOPMENT_TEAM = <Apple Developer Team ID>
+// MONDUO_BUNDLE_ID = <your.bundle.id>

@@ -1,0 +1,65 @@
+{
+  "Zemin": {
+    "kullanim": "Ekran zemini",
+    "acik": "#FFFFFF",
+    "koyu": "#0A1F24",
+    "acikYuksekKontrast": "#FFFFFF",
+    "koyuYuksekKontrast": "#000000"
+  },
+  "Yuzey": {
+    "kullanim": "Kart ve liste",
+    "acik": "#EEF2F3",
+    "koyu": "#12343B",
+    "acikYuksekKontrast": "#E3EAEC",
+    "koyuYuksekKontrast": "#0A1F24"
+  },
+  "Metin": {
+    "kullanim": "Başlık ve gövde",
+    "acik": "#12343B",
+    "koyu": "#F2F6F6",
+    "acikYuksekKontrast": "#0A1F24",
+    "koyuYuksekKontrast": "#FFFFFF"
+  },
+  "MetinIkincil": {
+    "kullanim": "Açıklama",
+    "acik": "#4A646B",
+    "koyu": "#A9BDC2",
+    "acikYuksekKontrast": "#2F474D",
+    "koyuYuksekKontrast": "#D5E1E4"
+  },
+  "Vurgu": {
+    "kullanim": "Dolgu, jeton",
+    "acik": "#FF4F16",
+    "koyu": "#FF4F16",
+    "acikYuksekKontrast": "#FF4F16",
+    "koyuYuksekKontrast": "#FF4F16"
+  },
+  "VurguMetin": {
+    "kullanim": "Bağlantı",
+    "acik": "#B93A12",
+    "koyu": "#FF8A63",
+    "acikYuksekKontrast": "#7F2407",
+    "koyuYuksekKontrast": "#FFB199"
+  },
+  "Gelir": {
+    "kullanim": "Artış",
+    "acik": "#0B6B4F",
+    "koyu": "#57D0A4",
+    "acikYuksekKontrast": "#07513B",
+    "koyuYuksekKontrast": "#86E3C1"
+  },
+  "Gider": {
+    "kullanim": "Azalış, hata",
+    "acik": "#A61B4B",
+    "koyu": "#FF8FB1",
+    "acikYuksekKontrast": "#7E1238",
+    "koyuYuksekKontrast": "#FFB8CD"
+  },
+  "Uyari": {
+    "kullanim": "Limit yaklaşıyor",
+    "acik": "#7A5200",
+    "koyu": "#F2C14E",
+    "acikYuksekKontrast": "#5C3E00",
+    "koyuYuksekKontrast": "#FFD980"
+  }
+}
