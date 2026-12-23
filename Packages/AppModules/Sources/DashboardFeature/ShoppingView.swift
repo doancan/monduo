@@ -103,12 +103,12 @@
 
         var body: some View {
             Section {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.monduoAccentText)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.monduoAccentText)
+                            .accessibilityHidden(true)
                         // Several lines, so that a pasted list keeps its line breaks. Return is
                         // handled whether it arrives as a submit or as a line break.
                         TextField("Ürün ekle (ör. 2 litre süt)", text: $line, axis: .vertical)
@@ -124,12 +124,12 @@
                                     && new.filter { !$0.isNewline } == old
                                 add(isReturnKey ? old : new)
                             }
-                        if let confirmation {
-                            Text(confirmation.message)
-                                .font(.subheadline)
-                                .foregroundStyle(Color.monduoSecondaryText)
-                                .transition(.opacity)
-                        }
+                    }
+                    if let confirmation {
+                        Text(confirmation.message)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                            .transition(.opacity)
                     }
                 }
                 .task(id: confirmation) {
