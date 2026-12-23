@@ -21,7 +21,7 @@
                 Form {
                     Group {
                         Section {
-                            TextField("Fiş toplamı", value: $total, format: .currency(code: "TRY"))
+                            TextField("Fiş toplamı", value: $total, format: .lira)
                                 .keyboardType(.decimalPad)
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
