@@ -16,7 +16,7 @@
             switch self {
             case .bank: "building.columns"
             case .cash: "banknote"
-            case .savings: "lockbox"
+            case .savings: "archivebox"
             }
         }
     }
@@ -316,7 +316,7 @@
 
         var body: some View {
             EditorSheet(
-                title: String(localized: "Hesaplar arası transfer"),
+                title: String(localized: "Transfer"),
                 canSave: (amount ?? 0) > 0 && source != nil && target != nil && source != target,
                 save: save
             ) {

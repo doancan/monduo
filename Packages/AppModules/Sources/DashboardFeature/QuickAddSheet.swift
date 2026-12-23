@@ -173,6 +173,19 @@
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                // Next to the amount: it decides which balance goes down. Instalments are always on
+                // a card.
+                if installmentCount == 1, !store.accounts(payableBy: payer).isEmpty {
+                    PaymentSourcePicker(payer: payer, selection: $account)
+                        .onChange(of: payer) {
+                            // A personal account pays only for its owner.
+                            if !store.accounts(payableBy: payer).contains(where: {
+                                $0.id == account
+                            }) {
+                                account = nil
+                            }
+                        }
+                }
             }
 
             Section("Kategori") {
@@ -233,18 +246,6 @@
                         ).tag(
                             Optional(member))
                     }
-                }
-                // Instalments are always on a card.
-                if installmentCount == 1, !store.accounts(payableBy: payer).isEmpty {
-                    PaymentSourcePicker(payer: payer, selection: $account)
-                        .onChange(of: payer) {
-                            // A personal account pays only for its owner.
-                            if !store.accounts(payableBy: payer).contains(where: {
-                                $0.id == account
-                            }) {
-                                account = nil
-                            }
-                        }
                 }
                 Picker("Görünürlük", selection: $visibility) {
                     ForEach(store.visibilities, id: \.self) { item in
