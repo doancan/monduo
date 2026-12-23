@@ -303,6 +303,14 @@
         @Environment(HouseholdStore.self) private var store
         @Binding var selectedDay: Date?
 
+        /// The 1st, 11th and 21st: a label on the 31st would be cut off at the edge.
+        private var axisDays: [Date] {
+            guard let start = store.budgetPace.first?.day else { return [] }
+            return [0, 10, 20].compactMap {
+                Calendar.current.date(byAdding: .day, value: $0, to: start)
+            }
+        }
+
         var body: some View {
             let points = store.cumulativeSpending
             let budget = NSDecimalNumber(decimal: store.monthlyBudget).doubleValue
@@ -373,7 +381,7 @@
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: 10)) {
+                AxisMarks(values: axisDays) {
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                 }
             }

@@ -55,8 +55,8 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
    [release/app-store.md](release/app-store.md).
 4. iCloud yedeği ve TD-007.
 
-**Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
-görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
+**iOS 26:** ekranlar 26.4 simülatöründe açık ve koyu görünümde, canlı sunucuyla dolaşıldı (ADR-0007).
+Simülatör: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 
 ## Doküman haritası
 
