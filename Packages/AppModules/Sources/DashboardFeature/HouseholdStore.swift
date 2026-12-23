@@ -664,6 +664,15 @@ final class HouseholdStore {
         }
     }
 
+    func deleteWithUndo(_ transfer: AccountTransfer) {
+        guard let index = transfers.firstIndex(where: { $0.id == transfer.id }) else { return }
+        let removed = transfers.remove(at: index)
+        offerUndo(String(localized: "Transfer silindi")) { store in
+            store.transfers.append(removed)
+            store.transfers.sort { $0.date > $1.date }
+        }
+    }
+
     func deleteWithUndo(_ payment: SettlementPayment) {
         guard let index = settlementPayments.firstIndex(where: { $0.id == payment.id }) else {
             return

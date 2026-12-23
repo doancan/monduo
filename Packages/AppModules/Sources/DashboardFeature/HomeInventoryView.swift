@@ -11,7 +11,8 @@
         }
 
         @Environment(HouseholdStore.self) private var store
-        @State private var mode = Mode.stock
+        /// Owned by the tabs, so that another screen can open the belongings.
+        @Binding var mode: Mode
         @State private var path: [Belonging] = []
         @State private var query = ""
         @State private var isAddPresented = false

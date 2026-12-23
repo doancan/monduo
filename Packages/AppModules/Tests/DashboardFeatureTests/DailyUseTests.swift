@@ -108,4 +108,25 @@ struct DailyUseTests {
 
         #expect(store.subscriptions.first { $0.id == id }?.amount == 600)
     }
+
+    @Test func halfAKiloIsAnAmount() {
+        store.addToList(line: "yarım kilo kıyma")
+        #expect(store.shopping.map(\.name) == ["Kıyma"])
+        #expect(store.shopping.map(\.quantity) == ["0,5 kilo"])
+        store.addToList(line: "1 kg kıyma")
+        #expect(store.shopping.map(\.quantity) == ["1,5 kilo"])
+        store.addToList(line: "Yarım ekmek")
+        #expect(store.shopping.last?.name == "Yarım ekmek", "no unit, so it stays as typed")
+    }
+
+    @Test func aDeletedTransferCanBeTakenBack() throws {
+        store.addAccount(name: "Cüzdan", kind: .cash, balance: 0, isPersonal: false)
+        store.transfer(100, from: store.accounts[0], to: store.accounts[1])
+        let balances = store.accounts.map(\.balance)
+        store.deleteWithUndo(try #require(store.transfers.first))
+        #expect(store.transfers.isEmpty)
+        store.undoLast()
+        #expect(store.accounts.map(\.balance) == balances)
+        #expect(store.transfers.count == 1)
+    }
 }

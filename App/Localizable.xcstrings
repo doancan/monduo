@@ -12321,6 +12321,23 @@
           }
         }
       }
+    },
+    "Transfer silindi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer silindi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

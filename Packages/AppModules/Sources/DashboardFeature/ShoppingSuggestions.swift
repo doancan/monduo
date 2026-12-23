@@ -138,11 +138,21 @@ extension HouseholdStore {
     static func combined(_ quantity: String, adding added: String) -> String {
         guard !added.isEmpty else { return quantity }
         guard let old = amount(in: quantity), let new = amount(in: added),
-            old.unit.searchKey == new.unit.searchKey
+            canonical(old.unit) == canonical(new.unit)
         else { return added }
         var sum = "\(old.value + new.value)"
         if !(quantity + added).contains(".") { sum = sum.replacing(".", with: ",") }
         return old.unit.isEmpty ? sum : "\(sum) \(old.unit)"
+    }
+
+    /// "kilo" and "kg" are one unit when amounts are added up.
+    private static func canonical(_ unit: String) -> String {
+        switch unit.searchKey {
+        case "kilo": "kg"
+        case "lt", "l", "liter", "liters", "litres": "litre"
+        case "gr", "gram": "g"
+        case let other: other
+        }
     }
 
     /// "1,5 litre" → 1.5 and "litre". Three digits after the separator are not read as a fraction,
@@ -162,7 +172,11 @@ extension HouseholdStore {
 
     /// "2 litre süt" → "2 litre" and "Süt"; a line without a leading number is all name.
     static func split(_ line: String) -> (quantity: String, name: String) {
-        let words = line.split(separator: " ").map(String.init)
+        var words = line.split(separator: " ").map(String.init)
+        // "yarım kilo kıyma" is an amount, "yarım ekmek" is half a loaf.
+        if words.count > 2, words[0].searchKey == "yarim", units.contains(words[1].searchKey) {
+            words[0] = "0,5"
+        }
         func capitalized(_ words: some Sequence<String>) -> String {
             let text = words.joined(separator: " ")
             return text.prefix(1).uppercased(with: .current) + text.dropFirst()

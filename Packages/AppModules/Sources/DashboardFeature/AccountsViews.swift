@@ -151,7 +151,7 @@
                                     if case .transfer(let transfer) = movement.source {
                                         Button("Sil", systemImage: "trash", role: .destructive) {
                                             withAnimation {
-                                                store.delete(transfer, from: \.transfers)
+                                                store.deleteWithUndo(transfer)
                                             }
                                         }
                                         // The app's tint would hide what it does.
