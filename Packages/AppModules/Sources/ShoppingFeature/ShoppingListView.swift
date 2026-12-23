@@ -12,6 +12,7 @@ public struct ShoppingListView: View {
 
     public var body: some View {
         content
+            .monduoScreen()
             .navigationTitle(Text("shopping.title", bundle: .module))
             .navigationSubtitle(model.household.name.value)
             .safeAreaInset(edge: .bottom) {
@@ -70,6 +71,7 @@ public struct ShoppingListView: View {
         List {
             ForEach(model.items) { item in
                 ShoppingItemRow(item: item)
+                    .listRowBackground(Color.clear)
             }
             if model.canLoadMore {
                 ProgressView {
@@ -77,6 +79,7 @@ public struct ShoppingListView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
                 .task { await model.loadMore() }
             }
         }
@@ -94,7 +97,7 @@ private struct ShoppingItemRow: View {
                 .font(.body)
             Text(item.createdAt, format: .relative(presentation: .named))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.monduoSecondaryText)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -131,10 +134,10 @@ private struct ShoppingComposer: View {
                             Text(message)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(Color.monduoExpense)
                         }
                         .font(.footnote)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.monduoPrimaryText)
                         .accessibilityAddTraits(.isStaticText)
                     }
                 }

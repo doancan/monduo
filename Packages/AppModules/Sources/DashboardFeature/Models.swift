@@ -1,0 +1,248 @@
+import SwiftUI
+
+struct Member: Identifiable, Hashable {
+    let id = UUID()
+    let name: String
+    let role: String
+    let color: Color
+    var isAdult = true
+    var initial: String { String(name.prefix(1)) }
+}
+
+struct ShoppingEntry: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var quantity: String
+    var category: String
+    var addedBy: Member
+    var isInCart = false
+    var linkedStockID: StockItem.ID?
+}
+
+struct StockItem: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var quantity: Int
+    var unit: String
+    var minimum: Int
+    var place: String
+    var symbol: String
+    var isLow: Bool { quantity <= minimum }
+}
+
+struct Belonging: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var symbol: String
+    var room: String
+    var path: [String]
+    var purchased: Date
+    var price: Decimal
+    var store: String
+    var warrantyEnds: Date?
+    var documents: [String]
+    var maintenance: String?
+}
+
+/// Who can see a record (ADR-0009): the whole household, only the adults, or only its owner.
+enum Visibility: String, CaseIterable, Hashable {
+    case household = "Ortak"
+    case partners = "Eşimle"
+    case personal = "Kişisel"
+
+    var symbol: String {
+        switch self {
+        case .household: "house"
+        case .partners: "person.2"
+        case .personal: "lock"
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .household: "Evdeki herkes görür, ortak bütçeye yazılır."
+        case .partners: "Yalnızca yetişkinler görür (ör. çocuklara sürpriz). Ortak bütçeye yazılır."
+        case .personal: "Yalnızca siz görürsünüz; ortak toplamlara hiç girmez."
+        }
+    }
+}
+
+struct Expense: Identifiable, Hashable {
+    let id = UUID()
+    var title: String
+    var category: String
+    var amount: Decimal
+    var date: Date
+    var paidBy: Member
+    var visibility: Visibility = .household
+    var isPersonal: Bool { visibility == .personal }
+}
+
+/// A member's salary or other regular income and the day it arrives.
+struct IncomeSource: Identifiable, Hashable {
+    let id = UUID()
+    var member: Member
+    var title: String
+    var amount: Decimal
+    var day: Int
+}
+
+/// "How much can we spend per day until the next income?", with every deduction visible.
+struct SafeToSpend {
+    struct Line: Identifiable {
+        let id = UUID()
+        let title: String
+        let amount: Decimal
+    }
+
+    let cash: Decimal
+    let deductions: [Line]
+    let buffer: Decimal
+    let nextIncome: IncomeSource?
+    let nextIncomeDate: Date
+    let days: Int
+
+    var available: Decimal { max(0, cash - deductions.reduce(0) { $0 + $1.amount } - buffer) }
+    var perDay: Decimal { available / Decimal(max(1, days)) }
+}
+
+enum SplitRule: String, CaseIterable, Hashable {
+    case equal = "Eşit (%50/%50)"
+    case byIncome = "Gelire orantılı"
+}
+
+enum BudgetMethod: String, CaseIterable, Hashable {
+    case payday = "Maaş döngüsü"
+    case monthly = "Takvim ayı"
+    case envelope = "Zarf"
+    case zeroBased = "Sıfır tabanlı"
+
+    var explanation: String {
+        switch self {
+        case .payday: "Dönem maaş gününden maaş gününe sürer. Çoğu aile için önerilir."
+        case .monthly: "Dönem ayın 1'inden sonuna sürer."
+        case .envelope: "Her kategoriye baştan para ayrılır; zarf bitince o kategori durur."
+        case .zeroBased: "Gelirin her lirası bir kategoriye ya da hedefe atanır."
+        }
+    }
+}
+
+struct BudgetCategory: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var symbol: String
+    var color: Color = .accentColor
+    var spent: Decimal
+    var limit: Decimal
+    var ratio: Double { limit > 0 ? NSDecimalNumber(decimal: spent / limit).doubleValue : 0 }
+    /// One threshold everywhere: copy, colour and alerts all use 80% (FR-012).
+    var isNearLimit: Bool { ratio >= HouseholdStore.limitWarningRatio }
+}
+
+/// A card purchase split into monthly instalments; only this month's share counts in the budget.
+struct Installment: Identifiable, Hashable {
+    let id = UUID()
+    var title: String
+    var card: String
+    var category: String
+    var monthly: Decimal
+    var paidCount: Int
+    var totalCount: Int
+    var remaining: Decimal { monthly * Decimal(totalCount - paidCount) }
+
+    /// Equal shares in whole kuruş; the first one carries the remainder (AC-4).
+    static func shares(of total: Decimal, count: Int) -> [Decimal] {
+        guard count > 1 else { return [total] }
+        var exact = total / Decimal(count)
+        var share = Decimal()
+        NSDecimalRound(&share, &exact, 2, total < 0 ? .up : .down)
+        return [total - share * Decimal(count - 1)] + Array(repeating: share, count: count - 1)
+    }
+}
+
+struct Subscription: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var amount: Decimal
+    var day: Int
+    var symbol: String
+    var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
+    var nextRenewal: Date { HouseholdStore.nextOccurrence(of: day) }
+    var monthsActive: Int {
+        max(1, Calendar.current.dateComponents([.month], from: since, to: .now).month ?? 1)
+    }
+    var totalPaid: Decimal { amount * Decimal(monthsActive) }
+}
+
+/// A well-known service offered when adding a subscription (no brand logos: SF Symbols only).
+struct ServiceTemplate: Identifiable, Hashable {
+    var id: String { name }
+    let name: String
+    let group: String
+    let symbol: String
+    let typicalAmount: Decimal
+
+    static let catalog: [ServiceTemplate] = [
+        .init(name: "Netflix", group: "Dizi ve film", symbol: "play.tv", typicalAmount: 229.99),
+        .init(name: "Disney+", group: "Dizi ve film", symbol: "sparkles.tv", typicalAmount: 134.99),
+        .init(
+            name: "Amazon Prime", group: "Dizi ve film", symbol: "shippingbox", typicalAmount: 69.90
+        ),
+        .init(name: "Exxen", group: "Dizi ve film", symbol: "sportscourt", typicalAmount: 199.90),
+        .init(name: "BluTV", group: "Dizi ve film", symbol: "film", typicalAmount: 149.90),
+        .init(
+            name: "YouTube Premium", group: "Müzik", symbol: "play.rectangle", typicalAmount: 79.99),
+        .init(name: "Spotify Aile", group: "Müzik", symbol: "music.note", typicalAmount: 149.99),
+        .init(name: "iCloud+", group: "Bulut", symbol: "icloud", typicalAmount: 79.99),
+        .init(name: "Google One", group: "Bulut", symbol: "externaldrive", typicalAmount: 69.99),
+        .init(
+            name: "Turkcell", group: "İletişim", symbol: "antenna.radiowaves.left.and.right",
+            typicalAmount: 450),
+        .init(name: "Türk Telekom", group: "İletişim", symbol: "phone", typicalAmount: 420),
+        .init(name: "Superonline", group: "İletişim", symbol: "wifi", typicalAmount: 449),
+        .init(name: "Elektrik", group: "Faturalar", symbol: "bolt", typicalAmount: 1_240),
+        .init(name: "Doğalgaz", group: "Faturalar", symbol: "flame", typicalAmount: 1_870),
+        .init(name: "Su", group: "Faturalar", symbol: "drop", typicalAmount: 380),
+        .init(name: "Aidat", group: "Faturalar", symbol: "building.2", typicalAmount: 1_500),
+    ]
+}
+
+struct CardStatement: Identifiable, Hashable {
+    let id = UUID()
+    var bank: String
+    var amount: Decimal
+    var due: Date
+}
+
+/// A shared savings goal; the monthly amount is derived from the target date.
+struct SavingsGoal: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var symbol: String
+    var saved: Decimal
+    var target: Decimal
+    var deadline: Date
+    var ratio: Double { NSDecimalNumber(decimal: saved / target).doubleValue }
+    var monthlyNeeded: Decimal {
+        // Round partial months up so the monthly amount is never understated.
+        let days = Calendar.current.dateComponents([.day], from: .now, to: deadline).day ?? 30
+        let months = max(1, Int((Double(days) / 30.44).rounded(.up)))
+        return max(0, target - saved) / Decimal(months)
+    }
+}
+
+struct UpcomingPayment: Identifiable, Hashable {
+    let id = UUID()
+    var title: String
+    var amount: Decimal
+    var due: Date
+    var symbol: String
+}
+
+struct Reminder: Identifiable, Hashable {
+    let id = UUID()
+    var title: String
+    var detail: String
+    var due: Date
+    var symbol: String
+}

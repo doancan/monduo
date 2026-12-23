@@ -1,0 +1,90 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Who paid what for shared spending this period, and the one transfer that evens it out.
+    struct SettlementView: View {
+        @Environment(HouseholdStore.self) private var store
+        @State private var isSettled = false
+
+        var body: some View {
+            List {
+                Group {
+                    if let settlement = store.settlement, !isSettled {
+                        Section {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("\(settlement.from.name) → \(settlement.to.name)")
+                                    .font(.headline)
+                                Text(settlement.amount.lira)
+                                    .font(.largeTitle.weight(.bold))
+                                    .monospacedDigit()
+                                    .moneyPrivacy(store.hidesAmounts)
+                                Text("ödeyince bu dönemin ortak harcamaları eşitlenir.")
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                            .padding(.vertical, 6)
+                            .accessibilityElement(children: .combine)
+                            Button {
+                                withAnimation { isSettled = true }
+                            } label: {
+                                Label("Hesaplaştık", systemImage: "checkmark.circle")
+                                    .frame(maxWidth: .infinity)
+                                    .prominentButtonLabel()
+                            }
+                            .buttonStyle(.glassProminent)
+                        }
+                    } else {
+                        ContentUnavailableView(
+                            "Hesaplar denk", systemImage: "checkmark.seal",
+                            description: Text("Bu dönem kimse kimseye borçlu değil."))
+                    }
+
+                    Section {
+                        ForEach(store.balances) { balance in
+                            HStack(spacing: 12) {
+                                MemberAvatar(member: balance.member)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(balance.member.name)
+                                    Text(
+                                        "Payı %\(Int((store.share(of: balance.member) * 100).rounded())) · \(balance.owes.lira)"
+                                    )
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                                    .moneyPrivacy(store.hidesAmounts)
+                                }
+                                Spacer(minLength: 8)
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Group {
+                                        Text("\(balance.paid.lira) ödedi")
+                                            .monospacedDigit()
+                                        Text(
+                                            balance.net >= 0
+                                                ? "+\(balance.net.lira)" : "−\((-balance.net).lira)"
+                                        )
+                                        .font(.subheadline)
+                                        .monospacedDigit()
+                                        .foregroundStyle(
+                                            balance.net >= 0
+                                                ? Color.monduoIncome : Color.monduoWarning)
+                                    }
+                                    .moneyPrivacy(store.hidesAmounts)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    } header: {
+                        Text("Bu dönem ortak harcamalar")
+                    } footer: {
+                        Text(
+                            "Bölüşüm: \(store.splitRule.rawValue). Kişisel kayıtlar hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+                        )
+                    }
+                }
+                .monduoRow()
+            }
+            .monduoScreen()
+            .navigationTitle("Hesaplaşma")
+        }
+    }
+#endif

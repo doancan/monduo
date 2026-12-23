@@ -1,0 +1,137 @@
+import Foundation
+import SwiftUI
+import Testing
+
+@testable import DashboardFeature
+
+@MainActor
+@Suite("Household store")
+struct HouseholdStoreTests {
+    let elif = Member(name: "Elif", role: "Sahip", color: .indigo)
+    let can = Member(name: "Can", role: "Üye", color: .brown)
+
+    func makeStore() -> HouseholdStore {
+        let store = HouseholdStore(householdName: "Ev", members: [elif, can])
+        store.categories = [BudgetCategory(name: "Market", symbol: "cart", spent: 0, limit: 1_000)]
+        return store
+    }
+
+    func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try #require(
+            Calendar.current.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
+    // MARK: Instalments
+
+    @Test func theFirstInstalmentCarriesTheRemainder() {
+        #expect(
+            Installment.shares(of: 1_000, count: 3) == [
+                Decimal(string: "333.34"), Decimal(string: "333.33"), Decimal(string: "333.33"),
+            ])
+        #expect(Installment.shares(of: 500, count: 1) == [500])
+    }
+
+    @Test func undoingAnInstalmentPurchaseRemovesItsPlanAndSpending() {
+        let store = makeStore()
+        store.addInstallmentPurchase(
+            title: "Mikser", total: 1_000, count: 3, card: "Kart", category: "Market",
+            visibility: .household, paidBy: nil, date: .now)
+        #expect(store.installments.count == 1)
+        #expect(store.spentThisMonth == Decimal(string: "333.34"))
+
+        store.undoLastAdded()
+
+        #expect(store.installments.isEmpty)
+        #expect(store.expenses.isEmpty)
+        #expect(store.spentThisMonth == 0)
+    }
+
+    // MARK: Visibility and settlement
+
+    @Test func personalSpendingStaysOutOfTheBudgetAndTheSettlement() {
+        let store = makeStore()
+        store.addExpense(title: "Kitap", amount: 300, category: "Market", visibility: .personal)
+        #expect(store.spentThisMonth == 0)
+        #expect(store.settlement == nil)
+    }
+
+    @Test func anEvenSplitOwesHalfToThePayer() throws {
+        let store = makeStore()
+        store.addExpense(title: "Migros", amount: 600, category: "Market", paidBy: can)
+        let settlement = try #require(store.settlement)
+        #expect(settlement.from == elif)
+        #expect(settlement.to == can)
+        #expect(settlement.amount == 300)
+    }
+
+    @Test func onlyOwnRecordsCanBeMadePersonal() {
+        let store = makeStore()
+        store.addExpense(title: "Migros", amount: 600, category: "Market", paidBy: can)
+        store.makePersonal(store.expenses[0])
+        #expect(store.expenses[0].visibility == .household)
+
+        store.addExpense(title: "Kitap", amount: 100, category: "Market")
+        store.makePersonal(store.expenses[0])
+        #expect(store.expenses[0].visibility == .personal)
+        #expect(store.spentThisMonth == 600)
+    }
+
+    // MARK: Payments
+
+    @Test func payingAStatementIsATransferNotAnExpense() {
+        let store = makeStore()
+        store.cashOnHand = 5_000
+        let statement = CardStatement(bank: "Banka", amount: 1_000, due: .now)
+        store.statements = [statement]
+
+        store.markPaid(statement)
+
+        #expect(store.statements.isEmpty)
+        #expect(store.expenses.isEmpty)
+        #expect(store.cashOnHand == 4_000)
+    }
+
+    @Test func aPaydayOnTheWeekendMovesToFriday() throws {
+        // 15 August 2026 is a Saturday.
+        let next = HouseholdStore.nextOccurrence(of: 15, after: try date(2026, 8, 3))
+        #expect(next == (try date(2026, 8, 14)))
+    }
+
+    @Test func aPaydayOnThe31stUsesTheLastDayOfAShortMonth() throws {
+        // 30 April 2026 is a Thursday.
+        let next = HouseholdStore.nextOccurrence(of: 31, after: try date(2026, 4, 2))
+        #expect(next == (try date(2026, 4, 30)))
+    }
+
+    // MARK: Categories and shopping
+
+    @Test func deletingACategoryKeepsItsSpending() {
+        let store = makeStore()
+        store.addExpense(title: "Migros", amount: 250, category: "Market")
+        store.deleteCategory(store.categories[0])
+        #expect(store.expenses[0].category == "Diğer")
+        #expect(store.spentThisMonth == 250)
+    }
+
+    @Test func finishingTheShoppingUpdatesStockAndBudget() {
+        let store = makeStore()
+        let milk = StockItem(
+            name: "Süt", quantity: 0, unit: "litre", minimum: 1, place: "Mutfak", symbol: "drop")
+        store.stock = [milk]
+        store.addToList(milk)
+        store.toggleCart(store.shopping[0])
+
+        store.finishShopping(addToStock: [store.shopping[0].id], total: 80)
+
+        #expect(store.shopping.isEmpty)
+        #expect(store.stock[0].quantity == 1)
+        #expect(store.spentThisMonth == 80)
+    }
+
+    // MARK: Sample
+
+    @Test func onlyTheSampleHouseholdIsMarkedAsSample() {
+        #expect(HouseholdStore.sample().isSample)
+        #expect(!makeStore().isSample)
+    }
+}

@@ -15,7 +15,7 @@ public struct IconBadge: View {
         Image(systemName: symbol)
             .font(.callout.weight(.medium))
             .foregroundStyle(tint)
-            .frame(width: size, height: size)
+            .frame(width: min(size, 48), height: min(size, 48))
             .background(tint.opacity(0.14), in: .rect(cornerRadius: 8))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityHidden(true)

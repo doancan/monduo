@@ -26,6 +26,7 @@ public struct SignInView: View {
                 codeStep(address)
             }
         }
+        .monduoScreen()
         .navigationTitle(title)
         .safeAreaInset(edge: .bottom) { primaryButton }
         .animation(reduceMotion ? nil : .smooth, value: model.step)
@@ -47,9 +48,13 @@ public struct SignInView: View {
     @ViewBuilder
     private var emailStep: some View {
         Section {
-            Text("signIn.email.intro", bundle: .module)
-                .foregroundStyle(.secondary)
-                .listRowBackground(Color.clear)
+            VStack(alignment: .leading, spacing: 20) {
+                MonduoLogo(.horizontal)
+                    .frame(height: 36)
+                Text("signIn.email.intro", bundle: .module)
+                    .foregroundStyle(Color.monduoSecondaryText)
+            }
+            .listRowBackground(Color.clear)
         }
         Section {
             TextField(text: $model.email, prompt: Text("signIn.email.prompt", bundle: .module)) {
@@ -59,6 +64,7 @@ public struct SignInView: View {
             .focused($focusedField, equals: .email)
             .submitLabel(.send)
             .onSubmit { Task { await model.requestCode() } }
+            .monduoRow()
         } header: {
             Text("signIn.email.label", bundle: .module)
         } footer: {
@@ -70,7 +76,7 @@ public struct SignInView: View {
     private func codeStep(_ address: EmailAddress) -> some View {
         Section {
             Text("signIn.code.sentTo \(address.value)", bundle: .module)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.monduoSecondaryText)
                 .listRowBackground(Color.clear)
         }
         Section {
@@ -83,6 +89,7 @@ public struct SignInView: View {
             .onChange(of: model.code) { _, _ in
                 if model.isCodeComplete { Task { await model.verifyCode() } }
             }
+            .monduoRow()
         } header: {
             Text("signIn.code.label", bundle: .module)
         } footer: {
@@ -102,14 +109,19 @@ public struct SignInView: View {
                     }
                 }
                 .disabled(seconds > 0 || model.isSubmitting)
+                .foregroundStyle(
+                    seconds > 0 || model.isSubmitting
+                        ? Color.monduoSecondaryText : Color.monduoAccentText)
             }
             Button {
                 model.changeEmail()
             } label: {
                 Text("signIn.code.changeEmail", bundle: .module)
             }
+            .monduoAction()
             .disabled(model.isSubmitting)
         }
+        .monduoRow()
     }
 
     // MARK: Shared parts
@@ -122,7 +134,7 @@ public struct SignInView: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
-            .foregroundStyle(.red)
+            .foregroundStyle(Color.monduoExpense)
         }
     }
 

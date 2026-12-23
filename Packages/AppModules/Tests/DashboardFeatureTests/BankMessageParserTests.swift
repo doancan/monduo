@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+
+@testable import DashboardFeature
+
+@MainActor
+@Suite("Bank message parser")
+struct BankMessageParserTests {
+    @Test func readsAmountMerchantDateAndCategory() throws {
+        let result = try #require(
+            BankMessageParser.parse(
+                "YAPI KREDI: 20.11.2026 14:32 tarihinde MIGROS SANAL MARKET isyerinden 245,90 TL "
+                    + "harcama yapilmistir. Kalan limit: 18.420,00 TL"))
+        #expect(result.amount == Decimal(string: "245.90"))
+        #expect(result.merchant == "Migros Sanal Market")
+        #expect(result.category == "Market")
+        let date = try #require(result.date)
+        #expect(
+            Calendar.current.dateComponents([.year, .month, .day], from: date)
+                == DateComponents(year: 2026, month: 11, day: 20))
+    }
+
+    @Test func skipsTheLimitWhenItComesFirst() throws {
+        let result = try #require(
+            BankMessageParser.parse(
+                "Kullanilabilir limitiniz 18.420,00 TL. OPET isyerinden 1.250,00 TL harcama."))
+        #expect(result.amount == 1_250)
+    }
+
+    @Test(arguments: [
+        "Dogrulama kodunuz 482913. Tutar 250,00 TL", "Sifreniz 1234, 100,00 TL",
+        "Bu hafta sonu tum urunlerde indirim!",
+    ])
+    func ignoresCodesAndAdvertising(_ message: String) {
+        #expect(BankMessageParser.parse(message) == nil)
+    }
+
+    @Test func aStreetNameIsNotTheSokMarket() throws {
+        let result = try #require(
+            BankMessageParser.parse("Kartinizla ile SOKAK KAFE isyerinden 90,00 TL harcama"))
+        #expect(result.category == nil)
+    }
+
+    @Test func readsInstalmentsAndRefunds() throws {
+        let purchase = try #require(BankMessageParser.parse("900,00 TL 3 taksit **** 1234"))
+        #expect(purchase.installmentCount == 3)
+        #expect(purchase.cardLast4 == "1234")
+        let refund = try #require(BankMessageParser.parse("120,00 TL iade yapildi"))
+        #expect(refund.isRefund)
+    }
+}
