@@ -30,3 +30,19 @@ extension Color {
         AppearanceSettings.shared.theme.color(name)
     }
 }
+
+#if canImport(UIKit)
+    extension Color {
+        /// A colour chosen for light screens, such as a category's, made lighter in dark mode so
+        /// that its symbol stands out there too. The light colour stays as it was chosen.
+        public var legibleInDarkMode: Color {
+            let chosen = self
+            return Color(
+                UIColor { traits in
+                    UIColor(
+                        traits.userInterfaceStyle == .dark
+                            ? chosen.mix(with: .white, by: 0.25) : chosen)
+                })
+        }
+    }
+#endif

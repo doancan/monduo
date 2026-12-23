@@ -233,7 +233,7 @@
                                 entry.isInCart ? Color.monduoSecondaryText : Color.monduoPrimaryText
                             )
                         if !entry.quantity.isEmpty {
-                            Text(entry.quantity)
+                            Text(entry.quantity.localizedQuantity)
                                 .font(.subheadline)
                                 .foregroundStyle(Color.monduoSecondaryText)
                         }
@@ -245,8 +245,11 @@
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                [entry.name, entry.quantity, String(localized: "ekleyen \(entry.addedBy.name)")]
-                    .filter { !$0.isEmpty }.joined(separator: ", ")
+                [
+                    entry.name, entry.quantity.localizedQuantity,
+                    String(localized: "ekleyen \(entry.addedBy.name)"),
+                ]
+                .filter { !$0.isEmpty }.joined(separator: ", ")
             )
             .accessibilityValue(entry.isInCart ? "Sepette" : "Alınacak")
             .sensoryFeedback(.selection, trigger: entry.isInCart)
@@ -290,8 +293,10 @@
                 }
             ) {
                 Section {
-                    TextField("Ürün", text: $name).textInput(.sentence)
+                    TextField("Ürün", text: $name)
+                        .accessibilityLabel("Ürün").textInput(.sentence)
                     TextField("Miktar (ör. 2 litre)", text: $quantity)
+                        .accessibilityLabel("Miktar")
                     Picker("Reyon", selection: $category) {
                         ForEach(
                             ([entry.category] + Aisle.allCases.map(\.title)).uniqued(), id: \.self

@@ -3,6 +3,11 @@
     import DesignSystem
     import SwiftUI
 
+    extension BudgetCategory {
+        /// The colour to draw the category with; `color` is the one that was chosen and is saved.
+        var tint: Color { color.legibleInDarkMode }
+    }
+
     struct CategoryRow: View {
         @Environment(HouseholdStore.self) private var store
         let category: BudgetCategory
@@ -14,8 +19,10 @@
                         Text(category.name.localizedIfBuiltIn)
                     } icon: {
                         Image(systemName: category.symbol)
-                            .foregroundStyle(category.color)
+                            .foregroundStyle(category.tint)
                     }
+                    // The list's own label style hides its real width from the row.
+                    .labelStyle(.titleAndIcon)
                     Spacer()
                     Text(
                         category.limit > 0
@@ -24,6 +31,7 @@
                     )
                     .font(.subheadline)
                     .monospacedDigit()
+                    .wholeAmount()
                     .foregroundStyle(
                         category.ratio > 1 ? Color.monduoWarning : Color.monduoSecondaryText
                     )
@@ -31,7 +39,7 @@
                 }
                 // Without a limit there is nothing to measure against.
                 if category.limit > 0 {
-                    BudgetMeter(ratio: category.ratio, tint: category.color)
+                    BudgetMeter(ratio: category.ratio, tint: category.tint)
                 }
                 if category.ratio > 1 {
                     Label(
@@ -116,6 +124,7 @@
                 Spacer()
                 Text(expense.amount.spentLira)
                     .monospacedDigit()
+                    .wholeAmount()
                     .moneyPrivacy(store.hidesAmounts)
             }
             .accessibilityElement(children: .combine)
@@ -143,6 +152,7 @@
                 Spacer(minLength: 8)
                 Text(amount.lira)
                     .monospacedDigit()
+                    .wholeAmount()
                     .moneyPrivacy(store.hidesAmounts)
             }
             .accessibilityElement(children: .combine)
@@ -155,7 +165,7 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
+                RowStack {
                     IconBadge(symbol: goal.symbol, tint: Color.monduoIncome)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(goal.name)

@@ -151,6 +151,7 @@
             ) {
                 Section {
                     TextField("Ürün adı", text: $name)
+                        .accessibilityLabel("Ürün adı")
                         .textInput(.sentence)
                     Stepper(value: $quantity, in: 0...999) {
                         LabeledContent("Evde olan", value: "\(quantity)").monospacedDigit()
@@ -162,6 +163,7 @@
                         LabeledContent("En az", value: "\(minimum)").monospacedDigit()
                     }
                     TextField("Yeri (ör. Mutfak)", text: $place)
+                        .accessibilityLabel("Yeri")
                         .textInput(.sentence)
                 } footer: {
                     if isDuplicate {
@@ -230,11 +232,14 @@
                 delete: item.map { item in { store.delete(item, from: \.belongings) } }
             ) {
                 Section {
-                    TextField("Eşya adı", text: $name).textInput(.sentence)
-                    TextField("Oda", text: $room).textInput(.sentence)
+                    TextField("Eşya adı", text: $name)
+                        .accessibilityLabel("Eşya adı").textInput(.sentence)
+                    TextField("Oda", text: $room)
+                        .accessibilityLabel("Oda").textInput(.sentence)
                     TextField(
                         "Tam yeri (ör. TV ünitesi › 2. çekmece)", text: $place, axis: .vertical
                     )
+                    .accessibilityLabel("Tam yeri")
                     .textInput(.sentence)
                 } footer: {
                     Text("Aradığınızda nerede olduğu görünür.")
@@ -246,13 +251,15 @@
                             "Tarih", selection: $purchased, in: ...Date.now,
                             displayedComponents: .date)
                         AmountField(String(localized: "Fiyat"), amount: $price)
-                        TextField("Mağaza", text: $shop).textInput(.sentence)
+                        TextField("Mağaza", text: $shop)
+                            .accessibilityLabel("Mağaza").textInput(.sentence)
                     }
                     Toggle("Garanti", isOn: $hasWarranty.animation())
                     if hasWarranty {
                         DatePicker("Bitiş", selection: $warrantyEnds, displayedComponents: .date)
                     }
                     TextField("Bakım notu (isteğe bağlı)", text: $maintenance, axis: .vertical)
+                        .accessibilityLabel("Bakım notu")
                         .textInput(.sentence)
                 } footer: {
                     Text("Garantinin bitmesine bir ay kala Bugün ekranında görünür.")
@@ -315,7 +322,8 @@
                     Picker("Kimin", selection: $member) {
                         ForEach(store.adults) { Text($0.name).tag(Optional($0)) }
                     }
-                    TextField("Adı", text: $title).textInput(.sentence)
+                    TextField("Adı", text: $title)
+                        .accessibilityLabel("Adı").textInput(.sentence)
                     AmountField(String(localized: "Tutar"), amount: $amount)
                     DayOfMonthPicker(day: $day)
                 } footer: {
@@ -354,7 +362,8 @@
                 delete: statement.map { item in { store.delete(item, from: \.statements) } }
             ) {
                 Section {
-                    TextField("Banka ya da kart adı", text: $bank).textInput(.sentence)
+                    TextField("Banka ya da kart adı", text: $bank)
+                        .accessibilityLabel("Banka ya da kart adı").textInput(.sentence)
                     AmountField(String(localized: "Ekstre tutarı"), amount: $amount)
                     DatePicker("Son ödeme", selection: $due, displayedComponents: .date)
                 } footer: {
@@ -399,7 +408,8 @@
                 delete: goal.map { goal in { store.delete(goal, from: \.goals) } }
             ) {
                 Section {
-                    TextField("Hedef adı", text: $name).textInput(.sentence)
+                    TextField("Hedef adı", text: $name)
+                        .accessibilityLabel("Hedef adı").textInput(.sentence)
                     AmountField(String(localized: "Hedef tutar"), amount: $target)
                     AmountField(String(localized: "Biriken"), amount: $saved)
                     if goal != nil {

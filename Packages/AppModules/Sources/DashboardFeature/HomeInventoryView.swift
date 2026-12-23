@@ -210,7 +210,7 @@
                                 Text(
                                     item.quantity == 0
                                         ? "Bitti"
-                                        : "\(item.quantity) \(item.unit.localizedIfBuiltIn)"
+                                        : String.counted(item.quantity, unit: item.unit)
                                 )
                                 .monospacedDigit()
                                 if item.isLow && item.quantity > 0 {
@@ -232,7 +232,7 @@
                     Text("\(item.name) miktarı")
                 }
                 .labelsHidden()
-                .accessibilityValue("\(item.quantity) \(item.unit.localizedIfBuiltIn)")
+                .accessibilityValue(String.counted(item.quantity, unit: item.unit))
                 .sensoryFeedback(.selection, trigger: item.quantity)
             }
         }

@@ -31,9 +31,16 @@
                                     Button {
                                         paying = transfer
                                     } label: {
-                                        Label("Hesaplaştık", systemImage: "checkmark.circle")
-                                            .frame(maxWidth: .infinity)
-                                            .prominentButtonLabel()
+                                        // Without the symbol where both no longer fit on a line.
+                                        ViewThatFits(in: .horizontal) {
+                                            Label("Hesaplaştık", systemImage: "checkmark.circle")
+                                                .labelStyle(.titleAndIcon)
+                                            Text("Hesaplaştık")
+                                                .multilineTextAlignment(.center)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .prominentButtonLabel()
                                     }
                                     .buttonStyle(.glassProminent)
                                 }
@@ -94,7 +101,7 @@
         }
 
         private func balanceRow(_ balance: HouseholdStore.Balance) -> some View {
-            HStack(spacing: 12) {
+            RowStack {
                 MemberAvatar(member: balance.member)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(balance.member.name)
@@ -113,10 +120,11 @@
                     .moneyPrivacy(store.hidesAmounts)
                 }
                 Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
+                RowColumn {
                     Group {
                         Text("\(balance.paid.lira) ödedi")
                             .monospacedDigit()
+                            .wholeAmount()
                         Text(
                             balance.net >= 0
                                 ? balance.net == 0
@@ -125,6 +133,7 @@
                         )
                         .font(.subheadline)
                         .monospacedDigit()
+                        .wholeAmount()
                         .foregroundStyle(
                             balance.net >= 0 ? Color.monduoIncome : Color.monduoWarning)
                     }
