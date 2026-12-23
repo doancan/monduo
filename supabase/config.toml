@@ -413,3 +413,36 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# The live project (Frankfurt). Values here replace the local ones above when pushing with
+# `supabase config push --remote=ulsorkfqprhkpvhsjnyh`.
+[remotes.production]
+project_id = "ulsorkfqprhkpvhsjnyh"
+
+[remotes.production.auth]
+site_url = "https://monduoapp.com"
+additional_redirect_urls = []
+
+[remotes.production.auth.rate_limit]
+email_sent = 60
+
+# Nobody can claim an address without reading its mail, not even through the password endpoint.
+[remotes.production.auth.email]
+enable_confirmations = true
+
+# Sign-in codes are sent from the app's own domain through Cloudflare Email Service.
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.mx.cloudflare.net"
+port = 465
+user = "api_token"
+pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+admin_email = "noreply@monduoapp.com"
+sender_name = "Monduo"
+
+[remotes.production.db.pooler]
+default_pool_size = 15
+max_client_conn = 200
+
+[remotes.production.storage.vector]
+enabled = false

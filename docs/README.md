@@ -23,6 +23,11 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   bu tasarıma taşınacak.
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
+- **Canlı sunucu:** Supabase `ulsorkfqprhkpvhsjnyh` (Frankfurt). Ayarları `supabase/config.toml` içindeki
+  `[remotes.production]` bölümündedir. Yükleme: `supabase db push --remote=<ref>` ve
+  `supabase config push --remote=<ref>`; mail anahtarı `SUPABASE_AUTH_SMTP_PASS` ortam değişkeninden
+  okunur. Giriş kodları `noreply@monduoapp.com` adresinden Cloudflare Email Service ile gider; ücretsiz
+  planda yalnızca hesapta doğrulanmış adreslere ulaşır.
 - **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
   gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
