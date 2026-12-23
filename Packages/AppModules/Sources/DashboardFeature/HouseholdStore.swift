@@ -330,7 +330,9 @@ final class HouseholdStore {
 
     func addToList(usual name: String) {
         guard waitingEntry(named: name) == nil else { return }
-        addToList(name: name, category: Aisle.guess(name).title)
+        let last = purchases.first { $0.name.searchKey == name.searchKey }
+        addToList(
+            name: name, quantity: last?.quantity ?? "", category: Aisle.guess(name).title)
     }
 
     func remember(search query: String) {
@@ -826,14 +828,20 @@ final class HouseholdStore {
         }
         shopping.removeAll(where: \.isInCart)
         let purchasesBefore = purchases
-        for entry in bought { rememberPurchase(of: entry.name) }
+        for entry in bought { rememberPurchase(of: entry) }
         undo = nil
         if total > 0 {
             addExpense(
                 title: String(localized: "Market alışverişi"), amount: total,
                 category: existingCategory("Market"), from: account)
         }
-        offerUndo(String(localized: "Alışveriş bitti")) { [added = undo, stocked] store in
+        let done = [
+            String(localized: "Alışveriş bitti"),
+            total > 0 && !hidesAmounts ? total.lira : nil,
+            stocked.isEmpty ? nil : String(localized: "stoğa eklenen: \(stocked.count)"),
+        ]
+        offerUndo(done.compactMap(\.self).joined(separator: " · ")) {
+            [added = undo, stocked] store in
             added?.revert(store)
             for (id, count) in stocked {
                 if let item = store.stock.first(where: { $0.id == id }) {
@@ -845,12 +853,15 @@ final class HouseholdStore {
         }
     }
 
-    private func rememberPurchase(of name: String) {
+    private func rememberPurchase(of entry: ShoppingEntry) {
+        let name = entry.name
+        let quantity = entry.quantity.isEmpty ? nil : entry.quantity
         if let index = purchases.firstIndex(where: { $0.name.searchKey == name.searchKey }) {
             purchases[index].count += 1
             purchases[index].lastBought = .now
+            purchases[index].quantity = quantity ?? purchases[index].quantity
         } else {
-            purchases.append(Purchase(name: name))
+            purchases.append(Purchase(name: name, quantity: quantity))
         }
         // Enough to know what is usual, without growing for years.
         if purchases.count > 200 {

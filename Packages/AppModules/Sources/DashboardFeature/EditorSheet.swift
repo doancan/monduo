@@ -162,9 +162,12 @@
                     Stepper(value: $minimum, in: 0...999) {
                         LabeledContent("En az", value: "\(minimum)").monospacedDigit()
                     }
-                    TextField("Yeri (ör. Mutfak)", text: $place)
-                        .accessibilityLabel("Yeri")
-                        .textInput(.sentence)
+                    LabeledContent("Yeri") {
+                        TextField("Yeri (ör. Mutfak)", text: $place)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Yeri")
+                            .textInput(.sentence)
+                    }
                 } footer: {
                     if isDuplicate {
                         Label(
@@ -234,8 +237,11 @@
                 Section {
                     TextField("Eşya adı", text: $name)
                         .accessibilityLabel("Eşya adı").textInput(.sentence)
-                    TextField("Oda", text: $room)
-                        .accessibilityLabel("Oda").textInput(.sentence)
+                    LabeledContent("Oda") {
+                        TextField("Oda", text: $room)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Oda").textInput(.sentence)
+                    }
                     TextField(
                         "Tam yeri (ör. TV ünitesi › 2. çekmece)", text: $place, axis: .vertical
                     )
