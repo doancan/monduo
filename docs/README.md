@@ -50,12 +50,15 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 ## Sonraki adımlar
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
-2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı.
+2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı. Seçenekler: Resend'in ücretsiz planı
+   (günde 100 e-posta; gizlilik politikasında sağlayıcı da değişir) ya da 1.0'ı yalnızca Apple ile
+   giriş açık yayınlamak.
 3. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
 4. iCloud yedeği ve TD-007.
 
-**iOS 26:** ekranlar 26.4 simülatöründe açık ve koyu görünümde, canlı sunucuyla dolaşıldı (ADR-0007).
+**iOS 26:** beş sekme 26.4 simülatöründe açık ve koyu görünümde görüldü, ana akış canlı sunucuyla
+dolaşıldı (ADR-0007).
 Simülatör: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 
 ## Doküman haritası
