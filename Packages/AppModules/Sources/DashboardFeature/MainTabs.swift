@@ -103,45 +103,27 @@
         }
     }
 
-    /// Offers to take back the expense that was just added or deleted.
+    /// Offers to take back the last step.
     private struct UndoOverlay: View {
         let store: HouseholdStore
         @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
-        private var id: UUID? { store.lastDeleted?.id ?? store.lastAdded?.id }
-
-        private var title: String {
-            if store.lastDeleted != nil { return String(localized: "Harcama silindi") }
-            guard let last = store.lastAdded else { return "" }
-            let category = last.category.localizedIfBuiltIn
-            return store.hidesAmounts
-                ? String(localized: "\(category) eklendi")
-                : String(localized: "\(last.amount.lira) \(category) eklendi")
-        }
-
         var body: some View {
             VStack {
-                if let id {
-                    UndoToast(title: title) { withAnimation { undo() } }
+                if let undo = store.undo {
+                    UndoToast(title: undo.message) { withAnimation { store.undoLast() } }
                         .padding(.bottom, 96)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .task(id: id) {
-                            AccessibilityNotification.Announcement(title).post()
+                        .task(id: undo.id) {
+                            AccessibilityNotification.Announcement(undo.message).post()
                             // Finding the button takes longer without seeing it.
                             guard !isVoiceOverOn else { return }
                             do { try await Task.sleep(for: .seconds(5)) } catch { return }
-                            withAnimation {
-                                store.lastAdded = nil
-                                store.lastDeleted = nil
-                            }
+                            withAnimation { store.undo = nil }
                         }
                 }
             }
-            .animation(.snappy, value: id)
-        }
-
-        private func undo() {
-            if store.lastDeleted != nil { store.undoLastDeleted() } else { store.undoLastAdded() }
+            .animation(.snappy, value: store.undo?.id)
         }
     }
 

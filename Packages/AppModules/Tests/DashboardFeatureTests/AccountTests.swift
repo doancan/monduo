@@ -35,7 +35,7 @@ struct AccountTests {
         #expect(store.cashOnHand == 700)
         #expect(store.safeToSpend.available == before - 300)
 
-        store.undoLastAdded()
+        store.undoLast()
         #expect(store.cashOnHand == 1_000)
     }
 

@@ -39,7 +39,7 @@ struct HouseholdStoreTests {
         #expect(store.installments.count == 1)
         #expect(store.spentThisMonth == Decimal(string: "333.34"))
 
-        store.undoLastAdded()
+        store.undoLast()
 
         #expect(store.installments.isEmpty)
         #expect(store.expenses.isEmpty)
@@ -54,9 +54,9 @@ struct HouseholdStoreTests {
         let before = store.snapshot
         store.deleteWithUndo(try #require(store.expenses.first))
         #expect(store.installments.isEmpty)
-        store.undoLastDeleted()
+        store.undoLast()
         #expect(store.snapshot == before)
-        #expect(store.lastDeleted == nil)
+        #expect(store.undo == nil)
     }
 
     @Test func deletingAPlanDeletesItsShareOfTheSpending() {
