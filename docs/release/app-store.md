@@ -16,7 +16,7 @@ güncellenir; burada yalnızca 1.0'da gerçekten çalışan özellikler yazılı
 | Gizlilik politikası | tr `https://monduoapp.com/gizlilik`, en `https://monduoapp.com/en/privacy` |
 | Destek | tr `https://monduoapp.com/destek`, en `https://monduoapp.com/en/support` |
 | Telif | 2026 Doğancan Kalıpçılar |
-| Ekran görüntüleri | [design/app-store](../../design/app-store) (tr + en; `6.3/` zorunlu orta boy 1206 × 2622, üst klasör 6,9" 1260 × 2736) |
+| Ekran görüntüleri | [design/app-store](../../design/app-store) (6,9", 1260 × 2736, tr + en) |
 
 ## Türkçe
 
