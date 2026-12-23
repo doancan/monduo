@@ -5,25 +5,17 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 ## Mevcut durum
 
-- **Aşama:** MVP öncesi; giriş, ev ve ortak liste uçtan uca çalışıyor.
-- **Çalışan:**
-  - E-posta koduyla giriş (FR-001).
-  - Ev oluşturma (FR-003).
-  - Ortak alışveriş listesine ekleme ve sayfalı listeleme (FR-040). Ekleme idempotent; başka
-    evin üyesi listeyi göremez ve yazamaz.
-  - Çıkış.
-- **Örnek veriyle çalışan:** onaylı tasarımın bütün ekranları (Bugün, Alışveriş, Ev, Bütçe, Ara,
-  Hızlı ekle, Aile) `DashboardFeature` modülündedir. Sunucu ayarı olmayan Debug derlemesinde açılır;
-  girilenler kaydedilmez (TD-004). Giriş yapan kullanıcı hâlâ yalnızca ortak listeyi görür.
-- **Devam eden:** [uygulama iskeleti ve Alışveriş dilimi](plans/2026-11-20-app-shell-and-shopping.md).
-  Ortak bileşenler, Türkçe arama ve veritabanı şeması (reyon, not, sepet, silme) hazır. Sırada bu
-  alanları istemciye bağlamak var.
-- **Testler:**
-  - 99 paket unit testi + 16 app testi.
-  - 58 pgTAP RLS/tenant testi.
-  - Yerel Supabase'e karşı 6 uçtan uca test.
-- **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)) ve ekranları
-  koda taşındı. Sırada her alanı gerçek veriye bağlamak var.
+- **Aşama:** ilk sürümün özellikleri sunucuya bağlı çalışıyor; TestFlight öncesi.
+- **Çalışan (canlı sunucuyla):**
+  - E-posta koduyla giriş, çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
+  - Ev kurma, davet koduyla katılma, roller, üye çıkarma ve ayrılma (FR-003…FR-006).
+  - Ortak alışveriş listesi, stok ve eşyalar (FR-020…FR-023, FR-030, FR-031, FR-033, FR-040…FR-043).
+  - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
+  - Çevrimdışı kullanım (FR-044, [ADR-0010](decisions/0010-household-snapshot-and-change-queue.md)).
+  - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
+- **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
+- **Testler:** 155 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
+- **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
 - **Canlı sunucu:** Supabase `ulsorkfqprhkpvhsjnyh` (Frankfurt). Ayarları `supabase/config.toml` içindeki
@@ -34,14 +26,12 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
   gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
-  - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmesi bekliyor.
-  - Hesap silme (FR-007): veritabanı ve sunucu fonksiyonu yazıldı, canlıya yüklenmedi; ekranı eksik.
-  - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda; asıl veri
-    sunucuda kalır.
-  - Offline yazma (FR-044).
-  - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikasının
-    uygulamadan açılması; metin ilk sürümün kapsamına göre son haline getirilir.
-- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001…TD-005).
+  - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmedi.
+  - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda.
+  - Sekmelerin İngilizcesi (TD-005) ve gizli tutulan bölümler (TD-008).
+  - Giriş kodları Cloudflare'in ücretsiz planında yalnızca doğrulanmış adreslere ulaşıyor; mağazadan
+    gelen kullanıcılar için bu sınırın kalkması gerekir.
+- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-005…TD-008).
 
 ## Geçerli kısıtlar
 
@@ -52,17 +42,18 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - Ev verisi taşıyan her tabloda RLS ve pgTAP izolasyon testi zorunludur — [ADR-0004](decisions/0004-household-tenancy-and-row-level-security.md)
 - Finans: gider bir kez tanınır, ekstre ödemesi transferdir; tutarlar kuruş tam sayı — [ADR-0009](decisions/0009-household-finance-ledger-model.md)
 - Stok miktarı mutlak değer değil, hareket (delta) olarak yazılır — [ADR-0005](decisions/0005-offline-first-sync-with-outbox.md)
+- Ekranlar ağa çıkmaz, yalnızca `HouseholdStore`'u değiştirir; her yazma tekrar gönderilebilir olmalıdır — [ADR-0010](decisions/0010-household-snapshot-and-change-queue.md)
 - Parola yok; auth hataları hesap varlığını sızdırmaz; token yalnızca Keychain'de saklanır — [ADR-0006](decisions/0006-auth-email-otp-and-sign-in-with-apple.md)
 - En güncel SDK ve iOS 27 HIG; minimum iOS 26.0, iOS 27 API'leri `#available` ile ve iOS 26 karşılığıyla; ekranlar iki sürümde de görülür — [ADR-0007](decisions/0007-ios-27-sdk-and-hig-with-ios-26-floor.md)
 
 ## Sonraki adımlar
 
-1. Alışveriş dilimini bitirmek ([plan](plans/2026-11-20-app-shell-and-shopping.md)):
-   adapter ve sekmelerdeki alışveriş ekranının gerçek listeye bağlanması (FR-041 dahil).
-2. Aile ve davet (FR-004…FR-007): hash'li, tek kullanımlık, 72 saat geçerli kod.
-3. Finans defteri (household-finance.md, ADR-0009), ardından stok ve eşyalar; Bugün bunlardan beslenir.
-4. FR-002: Sign in with Apple (Q-005 Team ID gelince), TD-002, ilk TestFlight.
-5. App Store'a ilk build'den önce: gizlilik politikası, demo hesap.
+1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
+2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı.
+3. Sekmelerin İngilizcesi (TD-005).
+4. App Store Connect: uygulama kaydı, ekran görüntüleri, açıklama, yaş derecelendirmesi, gizlilik
+   etiketleri, inceleme için demo hesap; ardından ilk TestFlight build'i.
+5. iCloud yedeği ve TD-007.
 
 **Doğrulanmadı:** iOS 26 görünümü (ADR-0007). Ekranlar şimdiye kadar yalnızca iOS 27.2 simülatöründe
 görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersion 26.3`.
@@ -84,11 +75,11 @@ görüldü. iOS 26 simülatörü: `xcodebuild -downloadPlatform iOS -buildVersio
 
 Tamamı [decisions/](decisions/) klasöründe; son beşi:
 
+- [0010 — Anlık görüntü ve değişiklik kuyruğu](decisions/0010-household-snapshot-and-change-queue.md)
 - [0009 — Ev finansı defter modeli](decisions/0009-household-finance-ledger-model.md)
 - [0008 — Paket testleri `xcodebuild` ile](decisions/0008-run-package-tests-through-xcodebuild.md)
 - [0007 — iOS 27 SDK ve HIG, iOS 26 tabanı](decisions/0007-ios-27-sdk-and-hig-with-ios-26-floor.md)
 - [0006 — E-posta OTP + Sign in with Apple](decisions/0006-auth-email-otp-and-sign-in-with-apple.md)
-- [0005 — Offline-first: GRDB + outbox, stokta delta](decisions/0005-offline-first-sync-with-outbox.md)
 
 ## Değişiklik süreci
 

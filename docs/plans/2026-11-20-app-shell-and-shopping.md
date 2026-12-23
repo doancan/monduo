@@ -1,6 +1,6 @@
 # Uygulama iskeleti ve alışveriş dilimi
 
-> Durum: Devam ediyor (1 ve 2 tamamlandı) · Gereksinimler: FR-040, FR-041 ·
+> Durum: Tamamlandı (2026-12-23; istemci tarafı ADR-0010 ile `DashboardFeature` içinde yapıldı) · Gereksinimler: FR-040, FR-041 ·
 > Tasarım: [app-experience.md](../product/features/app-experience.md)
 
 ## Amaç

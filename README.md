@@ -17,18 +17,21 @@ Monduo, bir evi birlikte yöneten ailelerin finansını, stoklarını, eşyalar�
 hatırlatıcılarını bir araya getirir. Ev verisi üyeler arasında ortaktır, kişisel harcamaları yalnızca
 sahibi görür.
 
-> **Durum:** Geliştirme aşamasında, App Store'da henüz yok. Web adresi monduoapp.com olacak.
+> **Durum:** Geliştirme aşamasında, App Store'da henüz yok. Web sitesi: [monduoapp.com](https://monduoapp.com).
 
 ## Özellikler
 
 | Alan | Kapsam | Durum |
 |---|---|---|
-| Hesap ve ev | E-posta koduyla parolasız giriş, ev oluşturma | Çalışıyor |
-| Alışveriş | Ortak liste; reyon, not ve sepet | Liste çalışıyor, diğerleri geliştiriliyor |
-| Aile | Üye daveti ve roller | Planlandı |
-| Finans | Ortak bütçe, kart ekstreleri, taksitler, hesaplaşma | Planlandı |
-| Stok ve eşyalar | Azalan ürünler, eşya konumu, garanti belgeleri | Planlandı |
-| Hatırlatıcılar | Ödeme, bakım ve ev görevleri | Planlandı |
+| Hesap ve ev | E-posta koduyla parolasız giriş, ev kurma, hesabı uygulamadan silme | Çalışıyor |
+| Aile | Davet kodu, roller, üye çıkarma ve ayrılma | Çalışıyor |
+| Alışveriş | Ortak liste; miktar, reyon, sepet, stoğa ve bütçeye aktarma | Çalışıyor |
+| Finans | Ortak bütçe, taksit, abonelik, kart ekstresi, birikim, hesaplaşma tutarı | Çalışıyor |
+| Stok ve eşyalar | Azalan ürünler, eşyanın yeri, satın alma ve garanti | Çalışıyor |
+| Hatırlatıcılar | Ödeme günleri ve biten garantiler (telefonda kurulur) | Çalışıyor |
+| Çevrimdışı kullanım | Değişiklikler telefonda bekler, bağlanınca gönderilir | Çalışıyor |
+| Apple ile giriş | Kod ve sunucu ayarı hazır | Deneniyor |
+| Belgeler, görevler | Garanti belgeleri, ev görevleri | Planlandı |
 
 Ayrıntılı durum ve yol haritası: [docs/README.md](docs/README.md).
 
