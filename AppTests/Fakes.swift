@@ -27,6 +27,9 @@ actor FakeAuth: AuthService {
     func signIn(email: EmailAddress, code: OneTimeCode) async throws(AuthError) -> UserID {
         UserID(UUID())
     }
+    func signIn(with credential: AppleCredential) async throws(AuthError) -> UserID {
+        UserID(UUID())
+    }
     func signOut() async throws(AuthError) {
         signOutCount += 1
         emit(nil)

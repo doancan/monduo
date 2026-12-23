@@ -81,6 +81,7 @@ AppTests/              uygulama testleri
 Packages/AppModules/   Swift modülleri: Core, DesignSystem, SupabaseBackend, özellik modülleri
 supabase/              migration'lar, veritabanı testleri, e-posta şablonu
 Config/                derleme ayarları
+site/                  web sitesi: monduoapp.com
 design/brand/          logo, ikon ve renklerin ana dosyaları
 docs/                  ürün, mimari, kararlar ve planlar
 project.yml            Xcode projesinin kaynağı (.xcodeproj üretilir, commit'lenmez)

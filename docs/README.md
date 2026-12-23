@@ -26,10 +26,21 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   koda taşındı. Sırada her alanı gerçek veriye bağlamak var.
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
+- **Canlı sunucu:** Supabase `ulsorkfqprhkpvhsjnyh` (Frankfurt). Ayarları `supabase/config.toml` içindeki
+  `[remotes.production]` bölümündedir. Yükleme: `supabase db push --remote=<ref>` ve
+  `supabase config push --remote=<ref>`; mail anahtarı `SUPABASE_AUTH_SMTP_PASS` ortam değişkeninden
+  okunur. Giriş kodları `noreply@monduoapp.com` adresinden Cloudflare Email Service ile gider; ücretsiz
+  planda yalnızca hesapta doğrulanmış adreslere ulaşır.
+- **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
+  gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
-  - Sign in with Apple (FR-002, Team ID bekliyor: Q-005).
+  - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmesi bekliyor.
+  - Hesap silme (FR-007): veritabanı ve sunucu fonksiyonu yazıldı, canlıya yüklenmedi; ekranı eksik.
+  - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda; asıl veri
+    sunucuda kalır.
   - Offline yazma (FR-044).
-  - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikası.
+  - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikasının
+    uygulamadan açılması; metin ilk sürümün kapsamına göre son haline getirilir.
 - **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001…TD-005).
 
 ## Geçerli kısıtlar

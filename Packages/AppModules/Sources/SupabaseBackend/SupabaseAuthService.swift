@@ -42,6 +42,17 @@ struct SupabaseAuthService: Core.AuthService {
         return UserID(session.user.id)
     }
 
+    func signIn(with credential: AppleCredential) async throws(Core.AuthError) -> UserID {
+        do {
+            let session = try await client.auth.signInWithIdToken(
+                credentials: OpenIDConnectCredentials(
+                    provider: .apple, idToken: credential.identityToken, nonce: credential.nonce))
+            return UserID(session.user.id)
+        } catch {
+            throw ErrorMapping.authError(from: error)
+        }
+    }
+
     /// Revokes every session of the user, on all devices.
     func signOut() async throws(Core.AuthError) {
         do {

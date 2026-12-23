@@ -7,7 +7,7 @@ PKG      := Packages/AppModules
 RESOLVED := $(PROJECT)/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 SIM_NAME ?= iPhone 17
 DEST     ?= platform=iOS Simulator,name=$(SIM_NAME),OS=latest
-BUNDLE_ID ?= app.monduo.Monduo
+BUNDLE_ID ?= com.monduoapp.monduo
 SWIFT_SOURCES := App AppTests $(PKG)/Sources $(PKG)/Tests $(PKG)/Package.swift
 
 # Pinned by version and digest; used when gitleaks is not installed locally.
@@ -33,7 +33,7 @@ generate: ## Generate the Xcode project from project.yml and pin package version
 	@mkdir -p $(dir $(RESOLVED))
 	@cp $(PKG)/Package.resolved $(RESOLVED)
 
-verify: generate format-check test-packages test-app ## All quality gates (format, strict build, tests)
+verify: generate format-check test-functions test-packages test-app ## All quality gates (format, strict build, tests)
 
 format: ## Rewrite Swift sources in the project style
 	swift format --in-place --recursive --parallel $(SWIFT_SOURCES)
@@ -47,6 +47,9 @@ test-packages: ## Unit tests of all Swift modules (warnings are errors), built l
 	set -o pipefail; cd $(PKG) && xcodebuild test -scheme AppModules-Package -destination 'platform=macOS' \
 		-skip-testing:SupabaseBackendIntegrationTests -onlyUsePackageVersionsFromResolvedFile \
 		| grep -E '(✔ Test run|✘|error:|\*\* TEST)'
+
+test-functions: ## Unit tests of the Edge Functions (Node, no Deno needed)
+	node --test $(wildcard supabase/functions/*/*.test.ts)
 
 test-app: ## Build the iOS app and run its tests on the simulator
 	set -o pipefail; xcodebuild test -project $(PROJECT) -scheme $(SCHEME) -destination '$(DEST)' \

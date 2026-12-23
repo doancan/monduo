@@ -1,11 +1,14 @@
 import Core
+import CryptoKit
 import Foundation
 import Observation
 
-/// Passwordless sign-in: request a code for an email address, then verify it.
+/// Passwordless sign-in: with Apple, or with a code sent to an email address.
 @Observable
 public final class SignInModel {
     public enum Step: Equatable {
+        /// Choosing between Apple and email.
+        case welcome
         case email
         case code(EmailAddress)
     }
@@ -19,7 +22,7 @@ public final class SignInModel {
     /// Mirrors the server's per-address resend limit (`auth.email.max_frequency`).
     public static let resendInterval: TimeInterval = 60
 
-    public private(set) var step = Step.email
+    public private(set) var step = Step.welcome
     public var email = "" {
         didSet { if email != oldValue { error = nil } }
     }
@@ -27,7 +30,10 @@ public final class SignInModel {
         didSet { if code != oldValue { error = nil } }
     }
     public private(set) var isSubmitting = false
+    public private(set) var isSigningInWithApple = false
     public private(set) var error: Failure?
+
+    public var isBusy: Bool { isSubmitting || isSigningInWithApple }
 
     public var isCodeComplete: Bool { (try? OneTimeCode(code)) != nil }
 
@@ -35,6 +41,7 @@ public final class SignInModel {
     private let now: () -> Date
     private let onSignedIn: (UserID) -> Void
     private var codeSentAt: Date?
+    private var appleNonce: String?
 
     /// - Parameters:
     ///   - now: The current time; injected so the resend countdown is testable.
@@ -49,7 +56,7 @@ public final class SignInModel {
     }
 
     public func requestCode() async {
-        guard !isSubmitting else { return }
+        guard !isBusy else { return }
         let address: EmailAddress
         do {
             address = try EmailAddress(email)
@@ -61,14 +68,14 @@ public final class SignInModel {
     }
 
     public func resendCode() async {
-        guard case .code(let address) = step, secondsUntilResend() == 0, !isSubmitting else {
+        guard case .code(let address) = step, secondsUntilResend() == 0, !isBusy else {
             return
         }
         await send(to: address)
     }
 
     public func verifyCode() async {
-        guard case .code(let address) = step, !isSubmitting else { return }
+        guard case .code(let address) = step, !isBusy else { return }
         let oneTimeCode: OneTimeCode
         do {
             oneTimeCode = try OneTimeCode(code)
@@ -85,6 +92,56 @@ public final class SignInModel {
             code = ""
             self.error = .auth(error)
         }
+    }
+
+    /// Starts a Sign in with Apple request and returns the hashed nonce to send with it.
+    public func beginAppleSignIn() -> String {
+        error = nil
+        let nonce = SymmetricKey(size: .bits256).withUnsafeBytes { Self.hex($0) }
+        appleNonce = nonce
+        return Self.hex(SHA256.hash(data: Data(nonce.utf8)))
+    }
+
+    /// Exchanges Apple's identity token for a session. Each nonce is used at most once.
+    public func finishAppleSignIn(identityToken: Data?) async {
+        guard !isBusy else { return }
+        guard let nonce = appleNonce, let identityToken,
+            let token = String(data: identityToken, encoding: .utf8)
+        else {
+            failAppleSignIn()
+            return
+        }
+        appleNonce = nil
+
+        isSigningInWithApple = true
+        defer { isSigningInWithApple = false }
+        do {
+            onSignedIn(
+                try await auth.signIn(with: AppleCredential(identityToken: token, nonce: nonce)))
+        } catch {
+            self.error = .auth(error)
+        }
+    }
+
+    /// Apple's sheet ended without a usable credential, other than by the user closing it.
+    public func failAppleSignIn() {
+        appleNonce = nil
+        error = .auth(.unexpected)
+    }
+
+    private static func hex(_ bytes: some Sequence<UInt8>) -> String {
+        bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    public func chooseEmail() {
+        error = nil
+        step = .email
+    }
+
+    /// Back to the first screen; the typed address is kept.
+    public func leaveEmail() {
+        error = nil
+        step = .welcome
     }
 
     public func changeEmail() {

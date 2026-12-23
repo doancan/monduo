@@ -1,7 +1,7 @@
 # Source of truth for the Xcode project. Generate with `make generate`; never commit the .xcodeproj.
 name: Monduo
 options:
-  bundleIdPrefix: app.monduo
+  bundleIdPrefix: com.monduoapp
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -51,6 +51,10 @@ targets:
         # Lets Debug builds reach the local Supabase stack over plain HTTP on loopback only.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+    entitlements:
+      path: App/Monduo.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     settings:
       base:
         PRODUCT_NAME: Monduo

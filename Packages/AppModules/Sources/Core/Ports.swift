@@ -8,6 +8,8 @@ public protocol AuthService: Sendable {
     /// Sends a one-time code. Succeeds identically whether or not an account exists.
     func requestCode(for email: EmailAddress) async throws(AuthError)
     func signIn(email: EmailAddress, code: OneTimeCode) async throws(AuthError) -> UserID
+    /// Creates the account on first use.
+    func signIn(with credential: AppleCredential) async throws(AuthError) -> UserID
     func signOut() async throws(AuthError)
 }
 
