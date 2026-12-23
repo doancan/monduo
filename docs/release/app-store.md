@@ -120,8 +120,8 @@ Toplanmayanlar: konum, kişiler, fotoğraf, kullanım verisi, tanılama, reklam 
 ## Yaş derecelendirmesi
 
 Bütün içerik sorularına **Yok**; sınırsız web erişimi, mesajlaşma, reklam, kumar, sağlık içeriği
-**Hayır**. Konum paylaşımı (Shared Location) ve flört/ilişki (Dating and Relationships): **Hayır**.
-Liste ve harcamalar yalnızca davetle girilen evin üyelerine görünür, herkese açık içerik
+**Hayır**. Konum paylaşımı (Shared Location) ve flört/ilişki (Dating and Relationships): **Hayır**. Sosyal medya özelliği
+(Social Media): **Hayır**; akış, takipçi, sohbet ya da herkese açık paylaşım yoktur. Liste ve harcamalar yalnızca davetle girilen evin üyelerine görünür, herkese açık içerik
 yoktur. Beklenen sonuç: **4+**.
 
 ## Diğer beyanlar
@@ -135,8 +135,8 @@ yoktur. Beklenen sonuç: **4+**.
 ```text
 Monduo is a shared household organiser: shopping list, supplies and a manually kept budget.
 
-Signing in: tap "Sign in with Apple". No demo account is needed; a new account can create a home in
-a few seconds and sees every feature.
+Signing in: tap "Continue with Apple", the only way to sign in. No demo account is needed; a new account can create a home in
+a few seconds and sees every feature. The name shown to other members is optional.
 
 Family sharing: Today > family button > Invite a member creates a code. A second account can join
 with "Join with an invite code" on the first screen.
@@ -145,13 +145,17 @@ Account deletion: Today > family button > Delete Account.
 
 The app does not connect to banks, process payments or give financial advice. Notifications are
 optional, local, and only announce payment days that the user entered.
+
+External services: Supabase (accounts and data, hosted in the EU), Apple (sign-in). No analytics, ads or AI.
+The app works the same in every region; amounts are in Turkish lira.
 ```
 
 ## Göndermeden önce
 
 - [ ] Apple ile giriş ve hesap silme gerçek bir iPhone'da denendi (FR-002). İnceleme notu buna dayanır.
 - [x] E-posta girişi mağaza derlemesinde gizli ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)).
-- [ ] Güncel destek ve gizlilik sayfaları yayında (`npm run deploy`).
+- [x] Güncel destek ve gizlilik sayfaları yayında.
 - [x] iOS 26 simülatöründe ekranlar görüldü (ADR-0007).
+- [ ] Gerçek iPhone'da çekilmiş kısa ekran kaydı inceleme notuna eklendi (giriş, ev kurma, hesap silme).
 - [ ] TestFlight derlemesi canlı sunucuyla açıldı.
 - [ ] DSA tacir durumu beyan edildi (AB'de yayınlanmasa da yeni uygulama göndermek için gerekir).

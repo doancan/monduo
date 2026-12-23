@@ -63,7 +63,7 @@ struct RootView: View {
     }
 }
 
-/// Privacy, sign-out and account deletion before there is a household.
+/// Privacy, support, sign-out and account deletion before there is a household.
 private struct AccountMenu: ToolbarContent {
     let root: RootModel
     @State private var deletion: DeleteAccountModel?
@@ -103,6 +103,10 @@ private struct AccountLinks: View {
     var body: some View {
         Link(destination: MonduoLinks.privacyPolicy) {
             Label("root.privacy", systemImage: "hand.raised")
+        }
+        .monduoAction()
+        Link(destination: MonduoLinks.support) {
+            Label("root.support", systemImage: "questionmark.circle")
         }
         .monduoAction()
         Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {

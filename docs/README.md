@@ -48,10 +48,9 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 ## Sonraki adımlar
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
-2. Destek ve gizlilik sayfalarının güncel halini yayınlamak (`site/`, `npm run deploy`).
-3. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
+2. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
-4. iCloud yedeği ve TD-007.
+3. iCloud yedeği ve TD-007.
 
 **iOS 26:** beş sekme 26.4 simülatöründe açık ve koyu görünümde görüldü, ana akış canlı sunucuyla
 dolaşıldı (ADR-0007).

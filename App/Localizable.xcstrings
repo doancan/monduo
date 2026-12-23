@@ -7204,6 +7204,23 @@
         }
       }
     },
+    "root.support": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destek"
+          }
+        }
+      }
+    },
     "root.unsentChanges.discard": {
       "extractionState": "manual",
       "localizations": {
