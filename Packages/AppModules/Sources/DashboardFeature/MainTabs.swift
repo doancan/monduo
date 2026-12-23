@@ -56,8 +56,11 @@
                 if let last = store.lastAdded {
                     UndoToast(
                         title: store.hidesAmounts
-                            ? "\(last.category) eklendi"
-                            : "\(last.amount.lira) \(last.category) eklendi"
+                            ? String(localized: "\(last.category.localizedIfBuiltIn) eklendi")
+                            : String(
+                                localized:
+                                    "\(last.amount.lira) \(last.category.localizedIfBuiltIn) eklendi"
+                            )
                     ) {
                         withAnimation { store.undoLastAdded() }
                     }

@@ -9,30 +9,42 @@ extension Aisle {
             .personalCare,
             [
                 "sampuan", "dis macunu", "dis fircasi", "krem", "deodorant", "tiras", "pamuk",
-                "bebek bezi", "islak mendil", "hijyenik ped", "sac",
+                "bebek bezi", "islak mendil", "hijyenik ped", "sac", "shampoo", "toothpaste",
+                "toothbrush", "diaper", "razor", "cotton",
             ]
         ),
         (
             .cleaning,
             [
                 "deterjan", "camasir suyu", "yumusatici", "sunger", "cop torbasi", "tuvalet kagidi",
-                "kagit havlu", "bulasik", "temizleyici", "pecete",
+                "kagit havlu", "bulasik", "temizleyici", "pecete", "detergent", "bleach", "sponge",
+                "toilet paper", "paper towel", "trash bag", "napkin",
             ]
         ),
-        (.bakery, ["ekmek", "simit", "pogaca", "borek", "kek", "lavas", "bazlama", "yufka"]),
+        (
+            .bakery,
+            [
+                "ekmek", "simit", "pogaca", "borek", "kek", "lavas", "bazlama", "yufka", "bread",
+                "bagel", "cake",
+            ]
+        ),
         (
             .pantry,
             [
                 "makarna", "pirinc", "bulgur", "mercimek", "nohut", "fasulye", "un", "seker", "tuz",
                 "yag", "zeytinyagi", "salca", "cay", "kahve", "baharat", "sirke", "konserve",
-                "cikolata", "biskuvi", "su", "tavuk", "kiyma", "et", "balik",
+                "cikolata", "biskuvi", "su", "tavuk", "kiyma", "et", "balik", "pasta", "rice",
+                "flour", "sugar", "salt",
+                "oil", "olive oil", "tea", "coffee", "water", "chicken", "beef", "fish",
+                "chocolate",
             ]
         ),
         (
             .dairy,
             [
                 "sut", "yogurt", "peynir", "yumurta", "tereyagi", "ayran", "kefir", "kaymak",
-                "zeytin", "bal", "recel", "sucuk", "salam",
+                "zeytin", "bal", "recel", "sucuk", "salam", "milk", "yoghurt", "cheese", "egg",
+                "butter", "olives", "honey", "jam",
             ]
         ),
         (
@@ -42,7 +54,8 @@ extension Aisle {
                 "limon",
                 "elma", "muz", "portakal", "mandalina", "uzum", "cilek", "karpuz", "kavun", "marul",
                 "maydanoz", "havuc", "ispanak", "kabak", "avokado", "armut", "kiraz", "mantar",
-                "dereotu", "nane", "roka",
+                "dereotu", "nane", "roka", "tomato", "potato", "onion", "garlic", "lemon", "apple",
+                "banana", "orange", "carrot", "cucumber", "lettuce", "grape", "mushroom",
             ]
         ),
     ]
@@ -84,7 +97,8 @@ extension HouseholdStore {
 
     private static let units: Set<String> = [
         "adet", "litre", "lt", "l", "kg", "kilo", "g", "gr", "gram", "ml", "paket", "kutu", "sise",
-        "rulo", "demet", "koli", "tane", "kavanoz", "dilim",
+        "rulo", "liter", "liters", "litres", "pack", "packs", "box", "boxes", "bottle", "bottles",
+        "can", "cans", "lb", "oz", "demet", "koli", "tane", "kavanoz", "dilim",
     ]
 
     /// "2 litre süt" → "2 litre" and "Süt"; a line without a leading number is all name.
@@ -92,7 +106,7 @@ extension HouseholdStore {
         let words = line.split(separator: " ").map(String.init)
         func capitalized(_ words: some Sequence<String>) -> String {
             let text = words.joined(separator: " ")
-            return text.prefix(1).uppercased(with: Locale(identifier: "tr_TR")) + text.dropFirst()
+            return text.prefix(1).uppercased(with: .current) + text.dropFirst()
         }
         guard words.count > 1, let first = words.first,
             Double(first.replacingOccurrences(of: ",", with: ".")) != nil

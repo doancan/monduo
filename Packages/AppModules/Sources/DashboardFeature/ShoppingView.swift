@@ -191,7 +191,7 @@
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                [entry.name, entry.quantity, "ekleyen \(entry.addedBy.name)"]
+                [entry.name, entry.quantity, String(localized: "ekleyen \(entry.addedBy.name)")]
                     .filter { !$0.isEmpty }.joined(separator: ", ")
             )
             .accessibilityValue(entry.isInCart ? "Sepette" : "Alınacak")

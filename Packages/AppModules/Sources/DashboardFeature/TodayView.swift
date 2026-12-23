@@ -21,8 +21,9 @@
 
         private var stockDetail: String {
             let empty = store.lowStock.filter { $0.quantity == 0 }.count
-            if store.stock.isEmpty { return "Henüz ürün yok" }
-            return empty > 0 ? "\(empty) ürün bitti" : "Minimumda olanlar"
+            if store.stock.isEmpty { return String(localized: "Henüz ürün yok") }
+            return empty > 0
+                ? String(localized: "\(empty) ürün bitti") : String(localized: "Minimumda olanlar")
         }
 
         var body: some View {
@@ -31,12 +32,15 @@
                     VStack(spacing: 16) {
                         if store.isSample {
                             Notice(
-                                text: "Örnek veri. Girdikleriniz kaydedilmez.",
+                                text: String(localized: "Örnek veri. Girdikleriniz kaydedilmez."),
                                 symbol: "info.circle")
                         }
                         if session?.isOffline ?? false {
                             Notice(
-                                text: "Sunucuya ulaşılamıyor. Değişiklikler bağlanınca gönderilir.",
+                                text: String(
+                                    localized:
+                                        "Sunucuya ulaşılamıyor. Değişiklikler bağlanınca gönderilir."
+                                ),
                                 symbol: "wifi.slash")
                         }
                         if !store.isSample,
@@ -56,16 +60,21 @@
                         LazyVGrid(columns: columns, spacing: 12) {
                             StatTile(
                                 symbol: "cart", tint: .accentColor,
-                                value: "\(store.shopping.filter { !$0.isInCart }.count) ürün",
-                                title: "Alışveriş listesi",
+                                value: String(
+                                    localized:
+                                        "\(store.shopping.filter { !$0.isInCart }.count) ürün"),
+                                title: String(localized: "Alışveriş listesi"),
                                 detail: store.shopping.isEmpty
-                                    ? "Liste boş"
-                                    : "\(Set(store.shopping.map(\.addedBy)).count) kişi ekledi"
+                                    ? String(localized: "Liste boş")
+                                    : String(
+                                        localized:
+                                            "\(Set(store.shopping.map(\.addedBy)).count) kişi ekledi"
+                                    )
                             ) { selection = .shopping }
                             StatTile(
                                 symbol: "shippingbox", tint: Color.monduoWarning,
-                                value: "\(store.lowStock.count) azalan",
-                                title: "Stok",
+                                value: String(localized: "\(store.lowStock.count) azalan"),
+                                title: String(localized: "Stok"),
                                 detail: stockDetail
                             ) { selection = .home }
                             StatTile(
@@ -73,22 +82,30 @@
                                 symbol: "calendar.badge.clock", tint: .accentColor,
                                 value: store.upcomingTotal.formatted(
                                     .currency(code: "TRY").precision(.fractionLength(0))),
-                                title: "Yaklaşan ödemeler",
+                                title: String(localized: "Yaklaşan ödemeler"),
                                 detail:
                                     store.payments.first.map {
-                                        "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
-                                    } ?? "Ödeme yok"
+                                        String(
+                                            localized:
+                                                "\(store.payments.count) ödeme · ilki \($0.due.formatted(.relative(presentation: .named)))"
+                                        )
+                                    } ?? String(localized: "Ödeme yok")
                             ) { selection = .budget }
                             StatTile(
                                 symbol: "chart.bar.xaxis", tint: Color.monduoWarning,
                                 value: store.watchedCategories.first.map {
-                                    "%\(Int(($0.ratio * 100).rounded()))"
-                                } ?? "Yolunda",
-                                title: store.watchedCategories.first.map { "\($0.name) limiti" }
-                                    ?? "Kategoriler",
+                                    $0.ratio.formatted(.percent.precision(.fractionLength(0)))
+                                } ?? String(localized: "Yolunda"),
+                                title: store.watchedCategories.first.map {
+                                    String(localized: "\($0.name.localizedIfBuiltIn) limiti")
+                                }
+                                    ?? String(localized: "Kategoriler"),
                                 detail: store.watchedCategories.count > 1
-                                    ? "+\(store.watchedCategories.count - 1) kategori %80 üzerinde"
-                                    : "Limitlere göre"
+                                    ? String(
+                                        localized:
+                                            "+\(store.watchedCategories.count - 1) kategori %80 üzerinde"
+                                    )
+                                    : String(localized: "Limitlere göre")
                             ) { selection = .budget }
                         }
 
@@ -194,7 +211,7 @@
 
         @ViewBuilder
         private var title: some View {
-            Text("\(store.monthName.capitalized(with: Locale(identifier: "tr_TR"))) bütçesi")
+            Text("\(store.monthName.capitalized(with: .current)) bütçesi")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.monduoSecondaryText)
             if !store.isFresh, store.monthlyBudget > 0 { StatusPill(isOnTrack: isUnderPlan) }
@@ -221,10 +238,13 @@
 
         private var paceSummary: String {
             if store.isFresh {
-                return "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür."
+                return String(
+                    localized:
+                        "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür.")
             }
             if store.monthlyBudget == 0 {
-                return "Aylık bütçenizi belirleyince plana göre durumunuz burada görünür."
+                return String(
+                    localized: "Aylık bütçenizi belirleyince plana göre durumunuz burada görünür.")
             }
             let difference = abs(
                 NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
@@ -232,22 +252,26 @@
             // The same number as on the Bütçe tab.
             let daily = store.dailyAllowance.formatted(
                 .currency(code: "TRY").precision(.fractionLength(0)))
-            let until =
-                store.tracksCash && !store.incomes.isEmpty ? "Sonraki maaşa" : "Ay sonuna"
-            return isUnderPlan
-                ? "Planın \(amount) altındasınız. \(until) kadar günde \(daily) harcanabilir."
-                : "Planın \(amount) üzerindesiniz. \(until) kadar günde \(daily) harcanabilir."
+            let pace =
+                isUnderPlan
+                ? String(localized: "Planın \(amount) altındasınız.")
+                : String(localized: "Planın \(amount) üzerindesiniz.")
+            let allowance =
+                store.tracksCash && !store.incomes.isEmpty
+                ? String(localized: "Sonraki maaşa kadar günde \(daily) harcanabilir.")
+                : String(localized: "Ay sonuna kadar günde \(daily) harcanabilir.")
+            return "\(pace) \(allowance)"
         }
 
         private var amounts: some View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     spent
-                    limit
+                    if store.monthlyBudget > 0 { limit }
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     spent
-                    limit
+                    if store.monthlyBudget > 0 { limit }
                 }
             }
         }
@@ -356,8 +380,8 @@
             .chartOverlay { _ in
                 // Legend as plain text so identity never depends on color alone.
                 HStack(spacing: 12) {
-                    LegendKey(label: "Harcama", dashed: false)
-                    LegendKey(label: "Plan", dashed: true)
+                    LegendKey(label: String(localized: "Harcama"), dashed: false)
+                    LegendKey(label: String(localized: "Plan"), dashed: true)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .allowsHitTesting(false)
@@ -434,9 +458,21 @@
 
         private func text(for step: HouseholdStore.SetupStep) -> (title: String, detail: String) {
             switch step {
-            case .invite: ("Aileni davet et", "Liste ve bütçe herkesle paylaşılır")
-            case .list: ("İlk ürünü ekle", "Alışveriş listesi evdeki herkese açık")
-            case .budget: ("Aylık bütçeni belirle", "Harcadıkça ayın gidişatını görürsün")
+            case .invite:
+                (
+                    String(localized: "Aileni davet et"),
+                    String(localized: "Liste ve bütçe herkesle paylaşılır")
+                )
+            case .list:
+                (
+                    String(localized: "İlk ürünü ekle"),
+                    String(localized: "Alışveriş listesi evdeki herkese açık")
+                )
+            case .budget:
+                (
+                    String(localized: "Aylık bütçeni belirle"),
+                    String(localized: "Harcadıkça ayın gidişatını görürsün")
+                )
             }
         }
 
@@ -562,7 +598,8 @@
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(
-                "\(title): \(isMoney && store.hidesAmounts ? "Tutar gizli" : value). \(detail)")
+                "\(title): \(isMoney && store.hidesAmounts ? String(localized: "Tutar gizli") : value). \(detail)"
+            )
         }
     }
 
@@ -582,7 +619,7 @@
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    CardHeader(title: "Azalanlar")
+                    CardHeader(title: String(localized: "Azalanlar"))
                     ForEach(store.lowStock.prefix(3)) { item in
                         let onList = store.isOnList(item)
                         Button {
@@ -596,7 +633,7 @@
                                     Text(
                                         item.quantity == 0
                                             ? "Bitti · \(item.place)"
-                                            : "\(item.quantity) \(item.unit) kaldı · \(item.place)"
+                                            : "\(item.quantity) \(item.unit.localizedIfBuiltIn) kaldı · \(item.place)"
                                     )
                                     .font(.subheadline)
                                     .foregroundStyle(Color.monduoSecondaryText)
@@ -637,7 +674,7 @@
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    CardHeader(title: "Yaklaşanlar")
+                    CardHeader(title: String(localized: "Yaklaşanlar"))
                     ForEach(store.upcoming) { event in
                         HStack(spacing: 12) {
                             DateChip(date: event.date)
@@ -687,7 +724,7 @@
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    CardHeader(title: "Ailede son hareketler")
+                    CardHeader(title: String(localized: "Ailede son hareketler"))
                     ForEach(store.activity) { activity in
                         HStack(alignment: .top, spacing: 12) {
                             MemberAvatar(member: activity.member)

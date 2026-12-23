@@ -23,7 +23,7 @@
                     Group {
                         Section {
                             Picker("Görünüm", selection: $mode) {
-                                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
+                                ForEach(Mode.allCases, id: \.self) { Text($0.localizedTitle) }
                             }
                             .contentSwitcherStyle()
                             .listRowBackground(Color.clear)
@@ -84,16 +84,19 @@
             }
             if store.stock.isEmpty {
                 EmptyHomeSection(
-                    title: "Henüz stok yok", symbol: "shippingbox",
+                    title: String(localized: "Henüz stok yok"), symbol: "shippingbox",
                     message:
-                        "Evde bitmesini istemediğiniz ürünleri ekleyin; azalınca Bugün ekranında görünür.",
-                    action: "Stok ürünü ekle"
+                        String(
+                            localized:
+                                "Evde bitmesini istemediğiniz ürünleri ekleyin; azalınca Bugün ekranında görünür."
+                        ),
+                    action: String(localized: "Stok ürünü ekle")
                 ) { isAddPresented = true }
             } else if items.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
             ForEach(places, id: \.self) { place in
-                Section(place.isEmpty ? "Yeri belirtilmemiş" : place) {
+                Section(place.isEmpty ? String(localized: "Yeri belirtilmemiş") : place) {
                     ForEach(items.filter { $0.place == place }) { item in
                         StockRow(item: item) { editing = item }
                     }
@@ -111,9 +114,11 @@
             }
             if store.belongings.isEmpty {
                 EmptyHomeSection(
-                    title: "Henüz eşya yok", symbol: "key",
-                    message: "Nereye koyduğunuzu unuttuğunuz eşyaları ve garantilerini kaydedin.",
-                    action: "Eşya ekle"
+                    title: String(localized: "Henüz eşya yok"), symbol: "key",
+                    message: String(
+                        localized:
+                            "Nereye koyduğunuzu unuttuğunuz eşyaları ve garantilerini kaydedin."),
+                    action: String(localized: "Eşya ekle")
                 ) { isAddPresented = true }
             } else if items.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -130,7 +135,7 @@
                                     Text(
                                         item.path.count > 1
                                             ? item.path.dropFirst().joined(separator: " › ")
-                                            : "Odada"
+                                            : String(localized: "Odada")
                                     )
                                     .font(.subheadline)
                                     .foregroundStyle(Color.monduoSecondaryText)
@@ -192,8 +197,11 @@
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name)
                         HStack(spacing: 6) {
-                            Text(item.quantity == 0 ? "Bitti" : "\(item.quantity) \(item.unit)")
-                                .monospacedDigit()
+                            Text(
+                                item.quantity == 0
+                                    ? "Bitti" : "\(item.quantity) \(item.unit.localizedIfBuiltIn)"
+                            )
+                            .monospacedDigit()
                             if item.isLow && item.quantity > 0 {
                                 Text("· Azaldı")
                                     .fontWeight(.semibold)
@@ -213,7 +221,7 @@
                     Text("\(item.name) miktarı")
                 }
                 .labelsHidden()
-                .accessibilityValue("\(item.quantity) \(item.unit)")
+                .accessibilityValue("\(item.quantity) \(item.unit.localizedIfBuiltIn)")
                 .sensoryFeedback(.selection, trigger: item.quantity)
             }
         }

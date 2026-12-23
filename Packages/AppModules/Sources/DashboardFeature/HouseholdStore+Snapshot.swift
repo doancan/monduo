@@ -199,7 +199,7 @@ extension HouseholdStore {
     }
 
     /// Shown for a member who has not entered a name.
-    static let unnamed = "Üye"
+    static let unnamed = String(localized: "Üye")
 
     private static let memberColors: [Color] = [
         .indigo, Color(red: 0.70, green: 0.33, blue: 0.10),
@@ -238,13 +238,13 @@ enum Aisle: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .produce: "Manav"
-        case .dairy: "Süt ve kahvaltı"
-        case .bakery: "Fırın"
-        case .pantry: "Temel gıda"
-        case .cleaning: "Temizlik"
-        case .personalCare: "Kişisel bakım"
-        case .other: "Diğer"
+        case .produce: String(localized: "Manav")
+        case .dairy: String(localized: "Süt ve kahvaltı")
+        case .bakery: String(localized: "Fırın")
+        case .pantry: String(localized: "Temel gıda")
+        case .cleaning: String(localized: "Temizlik")
+        case .personalCare: String(localized: "Kişisel bakım")
+        case .other: String(localized: "Diğer")
         }
     }
 
@@ -256,9 +256,9 @@ enum Aisle: String, CaseIterable {
 extension HouseholdRole {
     var title: String {
         switch self {
-        case .owner: "Sahip"
-        case .admin: "Yönetici"
-        case .member: "Üye"
+        case .owner: String(localized: "Sahip")
+        case .admin: String(localized: "Yönetici")
+        case .member: String(localized: "Üye")
         }
     }
 

@@ -70,19 +70,22 @@
 
             store.shopping = [
                 ShoppingEntry(
-                    name: "Süt", quantity: "2 litre", category: "Süt ve kahvaltı", addedBy: can,
+                    name: "Süt", quantity: "2 litre", category: Aisle.dairy.title, addedBy: can,
                     linkedStockID: milk.id),
                 ShoppingEntry(
-                    name: "Yumurta", quantity: "15'li", category: "Süt ve kahvaltı", addedBy: elif),
+                    name: "Yumurta", quantity: "15'li", category: Aisle.dairy.title, addedBy: elif),
                 ShoppingEntry(
-                    name: "Beyaz peynir", quantity: "500 g", category: "Süt ve kahvaltı",
+                    name: "Beyaz peynir", quantity: "500 g", category: Aisle.dairy.title,
                     addedBy: elif),
-                ShoppingEntry(name: "Domates", quantity: "1 kg", category: "Manav", addedBy: can),
-                ShoppingEntry(name: "Muz", quantity: "6 adet", category: "Manav", addedBy: deniz),
                 ShoppingEntry(
-                    name: "Bulaşık deterjanı", quantity: "1 adet", category: "Temizlik",
+                    name: "Domates", quantity: "1 kg", category: Aisle.produce.title, addedBy: can),
+                ShoppingEntry(
+                    name: "Muz", quantity: "6 adet", category: Aisle.produce.title, addedBy: deniz),
+                ShoppingEntry(
+                    name: "Bulaşık deterjanı", quantity: "1 adet", category: Aisle.cleaning.title,
                     addedBy: elif, linkedStockID: detergent.id),
-                ShoppingEntry(name: "Sünger", quantity: "3'lü", category: "Temizlik", addedBy: can),
+                ShoppingEntry(
+                    name: "Sünger", quantity: "3'lü", category: Aisle.cleaning.title, addedBy: can),
             ]
 
             store.belongings = [

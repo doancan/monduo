@@ -81,14 +81,16 @@ extension HouseholdStore {
         }
         let cards = statements.map {
             UpcomingPayment(
-                id: $0.id, title: "\($0.bank) ekstresi", amount: $0.amount, due: $0.due,
+                id: $0.id, title: String(localized: "\($0.bank) ekstresi"), amount: $0.amount,
+                due: $0.due,
                 symbol: "creditcard")
         }
         payments = (bills + cards).filter { $0.due <= horizon }.sorted { $0.due < $1.due }
         reminders = expiringWarranties.compactMap { item in
             item.warrantyEnds.map {
                 Reminder(
-                    id: item.id, title: item.name, detail: "Garanti bitiyor", due: $0,
+                    id: item.id, title: item.name, detail: String(localized: "Garanti bitiyor"),
+                    due: $0,
                     symbol: "checkmark.shield")
             }
         }
@@ -97,11 +99,12 @@ extension HouseholdStore {
             Activity(
                 id: expense.id,
                 member: members.first { $0.id == expense.ownerID } ?? expense.paidBy,
-                text: "\(expense.title) harcamasını kaydetti", date: expense.createdAt)
+                text: String(localized: "\(expense.title.localizedIfBuiltIn) harcamasını kaydetti"),
+                date: expense.createdAt)
         }
         let list = shopping.map {
             Activity(
-                id: $0.id, member: $0.addedBy, text: "listeye \($0.name) ekledi",
+                id: $0.id, member: $0.addedBy, text: String(localized: "listeye \($0.name) ekledi"),
                 date: $0.createdAt)
         }
         activity = Array((spending + list).sorted { $0.date > $1.date }.prefix(5))

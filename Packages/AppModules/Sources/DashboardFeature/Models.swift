@@ -11,7 +11,8 @@ struct Member: Identifiable, Hashable {
     var initial: String { String(name.prefix(1)) }
 
     /// Stands in for somebody who has left; the shared records stay.
-    static let former = Member(name: "Eski üye", role: "", color: .gray, isAdult: false)
+    static let former = Member(
+        name: String(localized: "Eski üye"), role: "", color: .gray, isAdult: false)
 }
 
 struct ShoppingEntry: Identifiable, Hashable {
@@ -67,9 +68,12 @@ enum Visibility: String, CaseIterable, Hashable {
 
     var explanation: String {
         switch self {
-        case .household: "Evdeki herkes görür, ortak bütçeye yazılır."
-        case .partners: "Yalnızca yetişkinler görür (ör. çocuklara sürpriz). Ortak bütçeye yazılır."
-        case .personal: "Yalnızca siz görürsünüz; ortak toplamlara hiç girmez."
+        case .household: String(localized: "Evdeki herkes görür, ortak bütçeye yazılır.")
+        case .partners:
+            String(
+                localized:
+                    "Yalnızca yetişkinler görür (ör. çocuklara sürpriz). Ortak bütçeye yazılır.")
+        case .personal: String(localized: "Yalnızca siz görürsünüz; ortak toplamlara hiç girmez.")
         }
     }
 }
@@ -131,10 +135,12 @@ enum BudgetMethod: String, CaseIterable, Hashable {
 
     var explanation: String {
         switch self {
-        case .payday: "Dönem maaş gününden maaş gününe sürer. Çoğu aile için önerilir."
-        case .monthly: "Dönem ayın 1'inden sonuna sürer."
-        case .envelope: "Her kategoriye baştan para ayrılır; zarf bitince o kategori durur."
-        case .zeroBased: "Gelirin her lirası bir kategoriye ya da hedefe atanır."
+        case .payday:
+            String(localized: "Dönem maaş gününden maaş gününe sürer. Çoğu aile için önerilir.")
+        case .monthly: String(localized: "Dönem ayın 1'inden sonuna sürer.")
+        case .envelope:
+            String(localized: "Her kategoriye baştan para ayrılır; zarf bitince o kategori durur.")
+        case .zeroBased: String(localized: "Gelirin her lirası bir kategoriye ya da hedefe atanır.")
         }
     }
 }
@@ -223,27 +229,56 @@ struct ServiceTemplate: Identifiable, Hashable {
     let typicalAmount: Decimal
 
     static let catalog: [ServiceTemplate] = [
-        .init(name: "Netflix", group: "Dizi ve film", symbol: "play.tv", typicalAmount: 229.99),
-        .init(name: "Disney+", group: "Dizi ve film", symbol: "sparkles.tv", typicalAmount: 134.99),
         .init(
-            name: "Amazon Prime", group: "Dizi ve film", symbol: "shippingbox", typicalAmount: 69.90
+            name: "Netflix", group: String(localized: "Dizi ve film"), symbol: "play.tv",
+            typicalAmount: 229.99),
+        .init(
+            name: "Disney+", group: String(localized: "Dizi ve film"), symbol: "sparkles.tv",
+            typicalAmount: 134.99),
+        .init(
+            name: "Amazon Prime", group: String(localized: "Dizi ve film"), symbol: "shippingbox",
+            typicalAmount: 69.90
         ),
-        .init(name: "Exxen", group: "Dizi ve film", symbol: "sportscourt", typicalAmount: 199.90),
-        .init(name: "BluTV", group: "Dizi ve film", symbol: "film", typicalAmount: 149.90),
         .init(
-            name: "YouTube Premium", group: "Müzik", symbol: "play.rectangle", typicalAmount: 79.99),
-        .init(name: "Spotify Aile", group: "Müzik", symbol: "music.note", typicalAmount: 149.99),
-        .init(name: "iCloud+", group: "Bulut", symbol: "icloud", typicalAmount: 79.99),
-        .init(name: "Google One", group: "Bulut", symbol: "externaldrive", typicalAmount: 69.99),
+            name: "Exxen", group: String(localized: "Dizi ve film"), symbol: "sportscourt",
+            typicalAmount: 199.90),
         .init(
-            name: "Turkcell", group: "İletişim", symbol: "antenna.radiowaves.left.and.right",
+            name: "BluTV", group: String(localized: "Dizi ve film"), symbol: "film",
+            typicalAmount: 149.90),
+        .init(
+            name: "YouTube Premium", group: String(localized: "Müzik"), symbol: "play.rectangle",
+            typicalAmount: 79.99),
+        .init(
+            name: "Spotify Aile", group: String(localized: "Müzik"), symbol: "music.note",
+            typicalAmount: 149.99),
+        .init(
+            name: "iCloud+", group: String(localized: "Bulut"), symbol: "icloud",
+            typicalAmount: 79.99),
+        .init(
+            name: "Google One", group: String(localized: "Bulut"), symbol: "externaldrive",
+            typicalAmount: 69.99),
+        .init(
+            name: "Turkcell", group: String(localized: "İletişim"),
+            symbol: "antenna.radiowaves.left.and.right",
             typicalAmount: 450),
-        .init(name: "Türk Telekom", group: "İletişim", symbol: "phone", typicalAmount: 420),
-        .init(name: "Superonline", group: "İletişim", symbol: "wifi", typicalAmount: 449),
-        .init(name: "Elektrik", group: "Faturalar", symbol: "bolt", typicalAmount: 1_240),
-        .init(name: "Doğalgaz", group: "Faturalar", symbol: "flame", typicalAmount: 1_870),
-        .init(name: "Su", group: "Faturalar", symbol: "drop", typicalAmount: 380),
-        .init(name: "Aidat", group: "Faturalar", symbol: "building.2", typicalAmount: 1_500),
+        .init(
+            name: "Türk Telekom", group: String(localized: "İletişim"), symbol: "phone",
+            typicalAmount: 420),
+        .init(
+            name: "Superonline", group: String(localized: "İletişim"), symbol: "wifi",
+            typicalAmount: 449),
+        .init(
+            name: String(localized: "Elektrik"), group: String(localized: "Faturalar"),
+            symbol: "bolt", typicalAmount: 1_240),
+        .init(
+            name: String(localized: "Doğalgaz"), group: String(localized: "Faturalar"),
+            symbol: "flame", typicalAmount: 1_870),
+        .init(
+            name: String(localized: "Su"), group: String(localized: "Faturalar"), symbol: "drop",
+            typicalAmount: 380),
+        .init(
+            name: String(localized: "Aidat"), group: String(localized: "Faturalar"),
+            symbol: "building.2", typicalAmount: 1_500),
     ]
 }
 

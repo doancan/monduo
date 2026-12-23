@@ -27,7 +27,7 @@
                 }
                 .safeAreaBar(edge: .top, spacing: 0) {
                     Picker("Bölüm", selection: $section) {
-                        ForEach(Section.allCases, id: \.self) { Text($0.rawValue) }
+                        ForEach(Section.allCases, id: \.self) { Text($0.localizedTitle) }
                     }
                     .contentSwitcherStyle()
                     .padding(.horizontal)
@@ -127,27 +127,36 @@
                             StatementsView()
                         } label: {
                             FinanceRow(
-                                symbol: "creditcard", title: "Kart ekstreleri",
+                                symbol: "creditcard", title: String(localized: "Kart ekstreleri"),
                                 detail: next.map {
-                                    "\($0.bank) son ödeme \($0.due.formatted(.relative(presentation: .named)))"
-                                } ?? "Bekleyen ekstre yok",
+                                    String(
+                                        localized:
+                                            "\($0.bank) son ödeme \($0.due.formatted(.relative(presentation: .named)))"
+                                    )
+                                } ?? String(localized: "Bekleyen ekstre yok"),
                                 amount: next?.amount ?? 0)
                         }
                         NavigationLink {
                             InstallmentsView()
                         } label: {
                             FinanceRow(
-                                symbol: "square.stack.3d.up", title: "Taksitler",
-                                detail: "\(store.activeInstallments.count) aktif · bu ay ödenecek",
+                                symbol: "square.stack.3d.up", title: String(localized: "Taksitler"),
+                                detail: String(
+                                    localized:
+                                        "\(store.activeInstallments.count) aktif · bu ay ödenecek"),
                                 amount: store.installmentsThisMonth)
                         }
                         NavigationLink {
                             SubscriptionsView()
                         } label: {
                             FinanceRow(
-                                symbol: "arrow.triangle.2.circlepath", title: "Abonelikler",
+                                symbol: "arrow.triangle.2.circlepath",
+                                title: String(localized: "Abonelikler"),
                                 detail:
-                                    "\(store.subscriptions.count) düzenli ödeme, faturalar dahil",
+                                    String(
+                                        localized:
+                                            "\(store.subscriptions.count) düzenli ödeme, faturalar dahil"
+                                    ),
                                 amount: store.subscriptionsMonthly)
                         }
                     }
@@ -189,36 +198,48 @@
 
         private var changeText: String {
             guard let change = store.changeFromSamePeriod else {
-                return "Geçen ayla kıyas, ilk ay tamamlanınca görünür."
+                return String(localized: "Geçen ayla kıyas, ilk ay tamamlanınca görünür.")
             }
             let day = Calendar.current.component(.day, from: .now)
             let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
-            let direction = change <= 0 ? "az" : "fazla"
             let comparison =
-                "Geçen ayın ilk \(day) gününe göre \(percent) \(direction) harcandı."
+                change <= 0
+                ? String(localized: "Geçen ayın ilk \(day) gününe göre \(percent) az harcandı.")
+                : String(localized: "Geçen ayın ilk \(day) gününe göre \(percent) fazla harcandı.")
             guard !store.hidesAmounts else { return comparison }
-            return "\(comparison) Bu dönem ortak gelir: \(store.monthlyIncome.lira)."
+            let income = String(localized: "Bu dönem ortak gelir: \(store.monthlyIncome.lira).")
+            return "\(comparison) \(income)"
         }
 
         @ViewBuilder
         private var summary: some View {
+            // Without a budget there is nothing left over or overspent to report.
+            let hasBudget = store.monthlyBudget > 0
             let remaining = store.monthlyBudget - store.spentThisMonth
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 12) {
-                    AmountRow("Bütçe", value: store.monthlyBudget.lira)
-                    AmountRow("Harcanan", value: store.spentThisMonth.lira)
-                    AmountRow("Kalan", value: remaining.lira)
+                    if hasBudget {
+                        AmountRow(String(localized: "Bütçe"), value: store.monthlyBudget.lira)
+                    }
+                    AmountRow(String(localized: "Harcanan"), value: store.spentThisMonth.lira)
+                    if hasBudget {
+                        AmountRow(String(localized: "Kalan"), value: remaining.lira)
+                    }
                 }
                 .monospacedDigit()
             } else {
                 HStack(spacing: 0) {
-                    figure("Bütçe", store.monthlyBudget, tint: .primary)
-                    Divider()
-                    figure("Harcanan", store.spentThisMonth, tint: .primary)
-                    Divider()
-                    figure(
-                        "Kalan", remaining,
-                        tint: remaining >= 0 ? Color.monduoIncome : Color.monduoWarning)
+                    if hasBudget {
+                        figure(String(localized: "Bütçe"), store.monthlyBudget, tint: .primary)
+                        Divider()
+                    }
+                    figure(String(localized: "Harcanan"), store.spentThisMonth, tint: .primary)
+                    if hasBudget {
+                        Divider()
+                        figure(
+                            String(localized: "Kalan"), remaining,
+                            tint: remaining >= 0 ? Color.monduoIncome : Color.monduoWarning)
+                    }
                 }
                 .padding(.vertical, 6)
             }

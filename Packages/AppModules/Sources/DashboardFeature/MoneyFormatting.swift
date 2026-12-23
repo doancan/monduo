@@ -1,10 +1,11 @@
 import Foundation
 
 extension Double {
-    /// Axis label in plain Turkish: "0", "500", "12,5 bin", "25 bin" (no ambiguous "B").
+    /// Axis label in plain words: "0", "500", "12,5 bin", "25 bin" (no ambiguous "B").
     var thousandsLabel: String {
         guard self >= 1_000 else { return formatted(.number.precision(.fractionLength(0))) }
-        return "\((self / 1_000).formatted(.number.precision(.fractionLength(0...1)))) bin"
+        let thousands = (self / 1_000).formatted(.number.precision(.fractionLength(0...1)))
+        return String(localized: "\(thousands) bin")
     }
 }
 

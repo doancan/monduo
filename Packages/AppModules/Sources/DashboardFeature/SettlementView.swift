@@ -80,7 +80,7 @@
                         Text("Bu dönem ortak harcamalar")
                     } footer: {
                         Text(
-                            "Bölüşüm: \(store.splitRule.rawValue). Kişisel kayıtlar hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+                            "Bölüşüm: \(store.splitRule.localizedTitle). Kişisel kayıtlar hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
                         )
                     }
                 }

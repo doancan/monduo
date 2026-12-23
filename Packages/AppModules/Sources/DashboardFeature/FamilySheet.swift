@@ -141,7 +141,7 @@
         var body: some View {
             HStack(spacing: 12) {
                 MemberAvatar(member: member)
-                Text(member == store.me ? "\(member.name) (siz)" : member.name)
+                Text(member == store.me ? String(localized: "\(member.name) (siz)") : member.name)
                 Spacer()
                 if let session, session.canManage, member != store.me {
                     Menu {
@@ -219,7 +219,10 @@
                         .foregroundStyle(Color.monduoSecondaryText)
                         ShareLink(
                             item:
-                                "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: \(invite.grouped)"
+                                String(
+                                    localized:
+                                        "Monduo'da evimize katıl. Uygulamada “Davet koduyla katıl” seçeneğine şu kodu yaz: \(invite.grouped)"
+                                )
                         ) {
                             Label("Kodu paylaş", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)

@@ -84,8 +84,9 @@
                     }
 
                     Section {
-                        AmountRow("Aylık bütçe", value: store.monthlyBudget.lira)
-                        AmountRow("Hesaplardaki para", value: store.cashOnHand.lira)
+                        AmountRow(String(localized: "Aylık bütçe"), value: store.monthlyBudget.lira)
+                        AmountRow(
+                            String(localized: "Hesaplardaki para"), value: store.cashOnHand.lira)
                         Button("Bütçeyi ayarla", systemImage: "slider.horizontal.3") {
                             isBudgetPresented = true
                         }
@@ -97,7 +98,7 @@
                                     showsAdvanced ? BudgetMethod.allCases : [.payday, .monthly],
                                     id: \.self
                                 ) {
-                                    Text($0.rawValue)
+                                    Text($0.localizedTitle)
                                 }
                             }
                             Toggle("Gelişmiş yöntemleri göster", isOn: $showsAdvanced.animation())
@@ -110,7 +111,7 @@
 
                     Section {
                         Picker("Ortak giderler", selection: $store.splitRule) {
-                            ForEach(SplitRule.allCases, id: \.self) { Text($0.rawValue) }
+                            ForEach(SplitRule.allCases, id: \.self) { Text($0.localizedTitle) }
                         }
                         ForEach(store.adults) { member in
                             LabeledContent(
@@ -140,7 +141,7 @@
                             }
                         }
                         Stepper(value: $store.safetyBuffer, in: 0...10_000, step: 250) {
-                            AmountRow("Tampon", value: store.safetyBuffer.lira)
+                            AmountRow(String(localized: "Tampon"), value: store.safetyBuffer.lira)
                         }
                     } header: {
                         Text("Kategoriler, hızlı tutarlar ve tampon")

@@ -47,26 +47,35 @@
                         .padding(.vertical, 4)
                     }
 
-                    Section("Sıradaki yenilemeler") {
-                        ForEach(store.subscriptions.sorted { $0.nextRenewal < $1.nextRenewal }) {
-                            subscription in
-                            NavigationLink {
-                                SubscriptionDetail(subscription: subscription)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    IconBadge(symbol: subscription.symbol, tint: .accentColor)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(subscription.name)
-                                        Text(renewalText(subscription))
-                                            .font(.subheadline)
-                                            .foregroundStyle(Color.monduoSecondaryText)
+                    if store.subscriptions.isEmpty {
+                        ContentUnavailableView(
+                            "Abonelik yok", systemImage: "arrow.triangle.2.circlepath",
+                            description: Text(
+                                "Sağ üstteki + ile fatura ve aboneliklerinizi ekleyin; ödeme günleri Bugün ekranında görünür."
+                            ))
+                    } else {
+                        Section("Sıradaki yenilemeler") {
+                            ForEach(store.subscriptions.sorted { $0.nextRenewal < $1.nextRenewal })
+                            {
+                                subscription in
+                                NavigationLink {
+                                    SubscriptionDetail(subscription: subscription)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        IconBadge(symbol: subscription.symbol, tint: .accentColor)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(subscription.name)
+                                            Text(renewalText(subscription))
+                                                .font(.subheadline)
+                                                .foregroundStyle(Color.monduoSecondaryText)
+                                        }
+                                        Spacer(minLength: 8)
+                                        Text(subscription.amount.lira)
+                                            .monospacedDigit()
+                                            .moneyPrivacy(store.hidesAmounts)
                                     }
-                                    Spacer(minLength: 8)
-                                    Text(subscription.amount.lira)
-                                        .monospacedDigit()
-                                        .moneyPrivacy(store.hidesAmounts)
+                                    .accessibilityElement(children: .combine)
                                 }
-                                .accessibilityElement(children: .combine)
                             }
                         }
                     }
@@ -91,7 +100,8 @@
                     [.day], from: Calendar.current.startOfDay(for: .now),
                     to: subscription.nextRenewal
                 ).day ?? 0
-            let when = days <= 1 ? "Yarın" : "\(days) gün sonra"
+            let when =
+                days <= 1 ? String(localized: "Yarın") : String(localized: "\(days) gün sonra")
             return "\(when) · \(subscription.nextRenewal.formatted(.dateTime.day().month(.wide)))"
         }
     }
@@ -133,7 +143,9 @@
                             "Sonraki ödeme",
                             value: subscription.nextRenewal.formatted(
                                 .dateTime.day().month(.wide).weekday(.wide)))
-                        LabeledContent("Ne zamandır", value: "\(subscription.monthsActive) ay")
+                        LabeledContent(
+                            "Ne zamandır",
+                            value: String(localized: "\(subscription.monthsActive) ay"))
                         LabeledContent("Bugüne kadar", value: subscription.totalPaid.lira)
                             .moneyPrivacy(store.hidesAmounts)
                         LabeledContent("Yılda", value: (subscription.amount * 12).lira)
