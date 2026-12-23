@@ -3,14 +3,12 @@
     import DesignSystem
     import SwiftUI
 
-    /// Shared list grouped like a store walk. Checked items drop into "Sepette"; "Bitir" closes the
-    /// loop into stock and budget.
+    /// Shared list grouped like a store walk. Checked items drop into "Sepette"; "Alışverişi bitir"
+    /// closes the loop into stock and budget.
     struct ShoppingView: View {
         @Environment(HouseholdStore.self) private var store
         @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFinishPresented = false
-        @State private var newItem = ""
-        @FocusState private var isAdding: Bool
 
         private var pending: [ShoppingEntry] { store.shopping.filter { !$0.isInCart } }
         private var inCart: [ShoppingEntry] { store.shopping.filter(\.isInCart) }
@@ -28,79 +26,15 @@
                 }
                 .map { ($0.key, $0.value) }
         }
-        private var suggestions: [StockItem] { store.lowStock.filter { !store.isOnList($0) } }
 
         var body: some View {
             NavigationStack {
                 List {
                     Group {
-                        Section {
-                            HStack(spacing: 12) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(Color.monduoAccentText)
-                                    .accessibilityHidden(true)
-                                TextField("Ürün ekle (ör. 2 litre süt)", text: $newItem)
-                                    .textInput(.sentence)
-                                    .submitLabel(.done)
-                                    .focused($isAdding)
-                                    .onSubmit(add)
-                            }
-                        }
+                        AddItemSection()
 
-                        let usuals = store.usuals.filter { name in
-                            !store.shopping.contains { $0.name == name && !$0.isInCart }
-                        }
-                        if !usuals.isEmpty {
-                            Section {
-                                ScrollView(.horizontal) {
-                                    HStack(spacing: 8) {
-                                        ForEach(usuals, id: \.self) { name in
-                                            Button {
-                                                withAnimation { store.addToList(usual: name) }
-                                            } label: {
-                                                Label(name, systemImage: "arrow.counterclockwise")
-                                                    .font(.subheadline)
-                                            }
-                                            .buttonStyle(.bordered)
-                                            .buttonBorderShape(.capsule)
-                                            .accessibilityLabel("\(name) tekrar ekle")
-                                        }
-                                    }
-                                }
-                                .scrollIndicators(.hidden)
-                                .listRowInsets(
-                                    EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                            } header: {
-                                Text("Sık aldıklarınız")
-                            }
-                        }
-
-                        if !suggestions.isEmpty {
-                            Section {
-                                ScrollView(.horizontal) {
-                                    HStack(spacing: 8) {
-                                        ForEach(suggestions) { item in
-                                            Button {
-                                                withAnimation { store.addToList(item) }
-                                            } label: {
-                                                Label(item.name, systemImage: "plus")
-                                                    .font(.subheadline)
-                                            }
-                                            .buttonStyle(.bordered)
-                                            .buttonBorderShape(.capsule)
-                                        }
-                                    }
-                                }
-                                .scrollIndicators(.hidden)
-                                .listRowInsets(
-                                    EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                            } header: {
-                                Text("Azalan stoklardan")
-                            }
-                        }
-
-                        if pending.isEmpty && inCart.isEmpty {
+                        if store.shopping.isEmpty {
+                            SuggestionSections()
                             ContentUnavailableView(
                                 "Liste boş", systemImage: "cart",
                                 description: Text(
@@ -121,10 +55,22 @@
                                 ForEach(inCart) { entry in
                                     ShoppingRow(entry: entry)
                                 }
+                                Button {
+                                    isFinishPresented = true
+                                } label: {
+                                    Text("Alışverişi bitir")
+                                        .frame(maxWidth: .infinity)
+                                        .prominentButtonLabel()
+                                }
+                                .buttonStyle(.glassProminent)
+                                .controlSize(.large)
                             } header: {
                                 Text("Sepette · \(inCart.count)")
                             }
                         }
+
+                        // In the store the list is what matters; ideas can wait below it.
+                        if !store.shopping.isEmpty { SuggestionSections() }
                     }
                     .monduoRow()
                 }
@@ -133,13 +79,7 @@
                 .navigationTitle("Alışveriş")
                 .navigationSubtitle("\(pending.count) ürün · \(store.householdName)")
                 .toolbar {
-                    if !inCart.isEmpty {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Bitir", systemImage: "checkmark") { isFinishPresented = true }
-                                .labelStyle(.titleAndIcon)
-                        }
-                    }
-                    QuickAddToolbarItem(store: store)
+                    QuickAddToolbarItem(store: store, kind: .shopping)
                 }
                 .sheet(isPresented: $isFinishPresented) {
                     FinishShoppingSheet()
@@ -147,13 +87,126 @@
                 .animation(.snappy, value: store.shopping)
             }
         }
+    }
 
-        /// Adds the line and keeps the keyboard, so a whole list can be typed in one go.
-        private func add() {
-            guard !newItem.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-            store.addToList(line: newItem)
-            newItem = ""
-            isAdding = true
+    /// Takes one item or a whole pasted list and says what became of it.
+    private struct AddItemSection: View {
+        private struct Confirmation: Equatable {
+            let id = UUID()
+            let message: String
+        }
+
+        @Environment(HouseholdStore.self) private var store
+        @State private var line = ""
+        @State private var confirmation: Confirmation?
+        @FocusState private var isFocused: Bool
+
+        var body: some View {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.monduoAccentText)
+                            .accessibilityHidden(true)
+                        // Several lines, so that a pasted list keeps its line breaks. Return is
+                        // handled whether it arrives as a submit or as a line break.
+                        TextField("Ürün ekle (ör. 2 litre süt)", text: $line, axis: .vertical)
+                            .textInput(.sentence)
+                            .submitLabel(.done)
+                            .focused($isFocused)
+                            .onSubmit { if !line.isEmpty { add(line) } }
+                            .onChange(of: line) { old, new in
+                                guard new.contains(where: \.isNewline) else { return }
+                                // Return in the middle of a word must not cut it in two.
+                                let isReturnKey =
+                                    new.count == old.count + 1
+                                    && new.filter { !$0.isNewline } == old
+                                add(isReturnKey ? old : new)
+                            }
+                    }
+                    if let confirmation {
+                        Text(confirmation.message)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                            .transition(.opacity)
+                    }
+                }
+                .task(id: confirmation) {
+                    guard let confirmation else { return }
+                    AccessibilityNotification.Announcement(confirmation.message).post()
+                    do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                    withAnimation { self.confirmation = nil }
+                }
+            }
+        }
+
+        /// Keeps the keyboard, so a whole list can be typed in one go; Return on an empty field
+        /// puts it away.
+        private func add(_ typed: String) {
+            line = ""
+            guard let message = store.addToList(line: typed) else {
+                isFocused = false
+                return
+            }
+            withAnimation { confirmation = Confirmation(message: message) }
+            isFocused = true
+        }
+    }
+
+    /// One tap for what the household buys often and for what is running out.
+    private struct SuggestionSections: View {
+        @Environment(HouseholdStore.self) private var store
+
+        private var usuals: [String] {
+            store.usuals.filter { store.waitingEntry(named: $0) == nil }
+        }
+        private var lowStock: [StockItem] { store.lowStock.filter { !store.isOnList($0) } }
+
+        var body: some View {
+            if !usuals.isEmpty {
+                Section("Sık aldıklarınız") {
+                    SuggestionRow {
+                        ForEach(usuals, id: \.self) { name in
+                            Button {
+                                withAnimation { store.addToList(usual: name) }
+                            } label: {
+                                Label(name, systemImage: "arrow.counterclockwise")
+                                    .font(.subheadline)
+                            }
+                            .accessibilityLabel("\(name) tekrar ekle")
+                        }
+                    }
+                }
+            }
+            if !lowStock.isEmpty {
+                Section("Azalan stoklardan") {
+                    SuggestionRow {
+                        ForEach(lowStock) { item in
+                            Button {
+                                withAnimation { store.addToList(item) }
+                            } label: {
+                                Label(item.name, systemImage: "plus")
+                                    .font(.subheadline)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private struct SuggestionRow<Chips: View>: View {
+        @ViewBuilder let chips: Chips
+
+        var body: some View {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { chips }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+            }
+            .scrollIndicators(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         }
     }
 
@@ -208,7 +261,7 @@
                 withAnimation { store.remove(entry) }
             }
             Button("Düzenle", systemImage: "pencil") { isEditing = true }
-                .tint(Color.monduoAccentText)
+                .tint(Color.monduoAccent)
         }
     }
 

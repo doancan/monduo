@@ -80,6 +80,8 @@
                         .buttonStyle(.glassProminent)
                     }
                 }
+                // A swipe down must not throw away a typed total; "Vazgeç" still leaves.
+                .interactiveDismissDisabled(total != nil)
                 .onAppear {
                     guard !didAppear else { return }
                     didAppear = true
