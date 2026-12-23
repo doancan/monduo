@@ -623,6 +623,16 @@ final class HouseholdStore {
         }
     }
 
+    /// Corrects what a list item says; who added it and whether it is in the cart stay.
+    func update(_ entry: ShoppingEntry, name: String, quantity: String, category: String) {
+        let name = name.fitted(80)
+        guard !name.isEmpty, let index = shopping.firstIndex(where: { $0.id == entry.id })
+        else { return }
+        shopping[index].name = name
+        shopping[index].quantity = quantity.fitted(20)
+        shopping[index].category = category
+    }
+
     func adjust(_ item: StockItem, by delta: Int) {
         guard let index = stock.firstIndex(where: { $0.id == item.id }) else { return }
         stock[index].quantity = max(0, stock[index].quantity + delta)

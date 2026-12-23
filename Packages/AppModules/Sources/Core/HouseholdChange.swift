@@ -25,6 +25,8 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
     case saveInstallment(InstallmentRecord)
     case saveExpense(ExpenseRecord)
     case addToList(ShoppingRecord)
+    /// Kept apart from adding and from the cart: a correction must not undo either.
+    case editListItem(UUID, name: String, quantity: String?, category: String)
     case setInCart(UUID, at: Date?)
     /// A change of quantity, never a new total: two people using something at once both count.
     case moveStock(id: UUID, item: UUID, delta: Int)
@@ -115,6 +117,15 @@ extension HouseholdSnapshot {
         let listed = Dictionary(
             old.shopping.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for entry in shopping where listed[entry.id] == nil { changes.append(.addToList(entry)) }
+        for entry in shopping {
+            guard let old = listed[entry.id],
+                (old.name, old.quantity, old.category)
+                    != (entry.name, entry.quantity, entry.category)
+            else { continue }
+            changes.append(
+                .editListItem(
+                    entry.id, name: entry.name, quantity: entry.quantity, category: entry.category))
+        }
         for entry in shopping where entry.inCartAt != listed[entry.id]?.inCartAt {
             changes.append(.setInCart(entry.id, at: entry.inCartAt))
         }

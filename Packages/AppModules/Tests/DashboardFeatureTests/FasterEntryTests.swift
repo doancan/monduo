@@ -113,4 +113,23 @@ struct FasterEntryTests {
             parts: [.init(category: "Temizlik", amount: 100)])
         #expect(store.expenses.map(\.category) == ["Temizlik"])
     }
+
+    // MARK: Correcting a list item
+
+    @Test func correctingAListItemSendsOnlyTheCorrection() {
+        store.addToList(name: "Süt", quantity: "1", category: Aisle.dairy.title)
+        store.toggleCart(store.shopping[0])
+        let before = store.snapshot
+        let entry = store.shopping[0]
+        store.update(
+            entry, name: " Yarım yağlı süt ", quantity: "2 litre", category: Aisle.dairy.title)
+        #expect(
+            store.snapshot.changes(from: before) == [
+                .editListItem(
+                    entry.id, name: "Yarım yağlı süt", quantity: "2 litre",
+                    category: Aisle.dairy.rawValue)
+            ])
+        store.update(entry, name: "  ", quantity: "", category: Aisle.dairy.title)
+        #expect(store.shopping[0].name == "Yarım yağlı süt")
+    }
 }
