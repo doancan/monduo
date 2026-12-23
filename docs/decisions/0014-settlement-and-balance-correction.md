@@ -1,0 +1,38 @@
+# 0014. Hesaplaşma ödemeleri, devreden borç ve bakiye düzeltme
+
+- **Durum:** Kabul ([ADR-0013](0013-computed-account-balances.md)'ü tamamlar)
+- **Tarih:** 2026-12-24
+
+## Bağlam
+
+Üyeler borçlarını ödediklerini kaydedemiyor, ödenmeyen borç ayın 1'inde siliniyordu. Ortak hesaptan
+ödenen giderler üyeler arasında borç doğuruyordu. Bakiyeyi düzeltmek, sunucunun saydığı ama telefonun
+görmediği bugünkü hareketler yüzünden bir sonraki eşitlemede yanlış sonuç veriyordu.
+
+## Karar
+
+- **Hesaplaşma ödemesi** ayrı bir kayıttır (`settlement_payments`): harcama değildir, borcu azaltır,
+  kısmi olabilir.
+- **Borç devreder.** Hesaplaşma, Aralık 2026'dan bu yana tüm ortak harcamaları, taksit paylarını ve
+  ödemeleri sayar; öncesi uygulama dışında kapanmış kabul edilir. 400 günden eski, hesaplaşmaya giren
+  giderler anlık görüntüde kalmaya devam eder; ayrı bir devir kaydı ya da özet yoktur.
+- **Ortak hesaptan ödenen gider kimsenin borcu değildir.** Sunucu bunu `from_shared_money` ile
+  saklar, böylece hesap silinince borç doğmaz.
+- **Bakiye düzeltme:** anlık görüntü her hesap için son günlerde sunucunun saydığı günlük net tutarı
+  (`counted_days`) ve ödenmiş ekstreleri (`paid_statements`) taşır. Telefon, göremediği bugünkü
+  hareketleri yeni başlangıç tutarında hesaba katar.
+
+## Alternatifler
+
+- **Ay ay kapatma ya da devir bakiyesi saklamak:** eski kayıt düzeltilince devir bayatlar.
+- **Yalnızca son 12 ayı saymak:** pencere kayınca, kaydı düşen harcamanın ödemesi ters borç doğurur.
+- **Düzeltmeyi sunucuda hesaplamak:** telefonun gönderdiği başlangıç tutarıyla çakışır ve tekrar
+  gönderimde sonradan yapılan harcamayı yutar.
+
+## Sonuçlar
+
+- **Olumlu:** devreden borç her zaman kayıtlardan yeniden hesaplanır.
+- **Olumsuz / maliyet:** bölüşüm kuralı ya da gelirler değişirse açık ve kapanmış tüm aylar yeni
+  oranla hesaplanır. Anlık görüntü yıllar içinde ortak giderlerle büyür. Düzeltme, telefonun son
+  eşitlemesinden sonra başka bir üyenin yaptığı gizli harcamayı bilemez.
+- **Takip:** `supabase/tests/database/money_correctness.test.sql`, `MoneyCorrectnessTests`.
