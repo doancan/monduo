@@ -64,6 +64,9 @@
                 QuickAddSheet()
                     .presentationDetents([.medium, .large])
             }
+            .onChange(of: QuickActions.shared.pending, initial: true) {
+                if let kind = QuickActions.shared.take() { store.quickAdd(kind) }
+            }
             .modifier(SessionFailureAlert(session: session))
             .environment(store)
             .environment(session)

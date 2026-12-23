@@ -11130,6 +11130,57 @@
           }
         }
       }
+    },
+    "Harcama ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add expense"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harcama ekle"
+          }
+        }
+      }
+    },
+    "Monduo'yu yeni harcama ekranında açar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Monduo ready to enter an expense."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo'yu yeni harcama ekranında açar."
+          }
+        }
+      }
+    },
+    "Monduo'yu alışveriş listesine ekleme ekranında açar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Monduo ready to add to the shopping list."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monduo'yu alışveriş listesine ekleme ekranında açar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

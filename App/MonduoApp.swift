@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct MonduoApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var launch = AppLaunch.fromMainBundle()
 
     var body: some Scene {

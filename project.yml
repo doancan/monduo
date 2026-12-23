@@ -44,6 +44,14 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         NSFaceIDUsageDescription: Monduo'yu açarken kayıtlarınızı sizden başkasının görmemesi için.
+        # Titles are translated in InfoPlist.xcstrings; the types are in HomeScreenActions.swift.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.monduoapp.monduo.add-expense
+            UIApplicationShortcutItemTitle: Harcama ekle
+            UIApplicationShortcutItemIconSymbolName: turkishlirasign.circle
+          - UIApplicationShortcutItemType: com.monduoapp.monduo.add-to-list
+            UIApplicationShortcutItemTitle: Listeye ekle
+            UIApplicationShortcutItemIconSymbolName: cart.badge.plus
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # The language row in the system's settings for the app, also with one language on the phone.
         UIPrefersShowingLanguageSettings: true
