@@ -70,11 +70,27 @@ struct SignInModelTests {
         return model
     }
 
-    // MARK: Email step
+    // MARK: Welcome
 
-    @Test func startsAtTheEmailStep() {
-        #expect(makeModel().step == .email)
+    @Test func startsByOfferingBothWays() {
+        #expect(makeModel().step == .welcome)
     }
+
+    @Test func goingBackFromEmailKeepsTheAddress() async {
+        let model = makeModel()
+        model.chooseEmail()
+        #expect(model.step == .email)
+        model.email = "ayse@"
+        await model.requestCode()
+
+        model.leaveEmail()
+
+        #expect(model.step == .welcome)
+        #expect(model.email == "ayse@")
+        #expect(model.error == nil)
+    }
+
+    // MARK: Email step
 
     @Test func requestingACodeMovesToTheCodeStep() async throws {
         let model = await modelAtCodeStep()
@@ -86,6 +102,7 @@ struct SignInModelTests {
 
     @Test func aMalformedEmailIsRejectedLocally() async {
         let model = makeModel()
+        model.chooseEmail()
         model.email = "ayse@"
 
         await model.requestCode()
@@ -98,6 +115,7 @@ struct SignInModelTests {
     @Test func aRateLimitedRequestStaysOnTheEmailStep() async {
         await service.setRequestResults([.failure(.rateLimited)])
         let model = makeModel()
+        model.chooseEmail()
         model.email = "ayse@example.com"
 
         await model.requestCode()

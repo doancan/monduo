@@ -1,23 +1,6 @@
 {
   "sourceLanguage": "tr",
   "strings": {
-    "signIn.code.changeEmail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change email"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "E-postayı değiştir"
-          }
-        }
-      }
-    },
     "signIn.code.invalid": {
       "extractionState": "manual",
       "localizations": {
@@ -103,23 +86,6 @@
         }
       }
     },
-    "signIn.code.submit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giriş yap"
-          }
-        }
-      }
-    },
     "signIn.code.submitting": {
       "extractionState": "manual",
       "localizations": {
@@ -160,13 +126,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use your Apple Account, or a 6-digit code we'll email you. No password needed."
+            "value": "We'll send you a 6-digit code. No password needed."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple hesabınızla ya da e-postanıza göndereceğimiz 6 haneli kodla girin. Parola yok."
+            "value": "Size 6 haneli bir kod göndereceğiz. Parola yok."
           }
         }
       }
@@ -262,13 +228,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in"
+            "value": "Your email"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giriş yapın"
+            "value": "E-posta adresiniz"
           }
         }
       }
@@ -279,13 +245,81 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in the same way each time; a different way may open a separate account."
+            "value": "If you signed in with Apple before, go back and continue with Apple; otherwise a separate account may be opened."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hep aynı yöntemle giriş yapın; farklı bir yöntem ayrı bir hesap açabilir."
+            "value": "Daha önce Apple ile girdiyseniz geri dönüp yine Apple ile devam edin; aksi hâlde ayrı bir hesap açılabilir."
+          }
+        }
+      }
+    },
+    "signIn.welcome.email": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Email"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta ile devam et"
+          }
+        }
+      }
+    },
+    "signIn.welcome.privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizlilik politikası"
+          }
+        }
+      }
+    },
+    "signIn.welcome.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shopping and budget, together with your family."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alışveriş ve bütçe, ailenizle birlikte."
+          }
+        }
+      }
+    },
+    "signIn.welcome.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home, in one place"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evin düzeni tek yerde"
           }
         }
       }

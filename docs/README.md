@@ -34,6 +34,8 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 - **Web sitesi:** [monduoapp.com](https://monduoapp.com), kaynağı `site/` klasöründe (tr + en: tanıtım,
   gizlilik politikası, destek). `site/` içinde `npm install`, ardından `npm run deploy` ile yayınlanır.
 - **Eksik:**
+  - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmesi bekliyor.
+  - Hesap silme (FR-007): veritabanı ve sunucu fonksiyonu yazıldı, canlıya yüklenmedi; ekranı eksik.
   - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda; asıl veri
     sunucuda kalır.
   - Offline yazma (FR-044).

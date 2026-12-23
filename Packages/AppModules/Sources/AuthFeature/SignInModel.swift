@@ -7,6 +7,8 @@ import Observation
 @Observable
 public final class SignInModel {
     public enum Step: Equatable {
+        /// Choosing between Apple and email.
+        case welcome
         case email
         case code(EmailAddress)
     }
@@ -20,7 +22,7 @@ public final class SignInModel {
     /// Mirrors the server's per-address resend limit (`auth.email.max_frequency`).
     public static let resendInterval: TimeInterval = 60
 
-    public private(set) var step = Step.email
+    public private(set) var step = Step.welcome
     public var email = "" {
         didSet { if email != oldValue { error = nil } }
     }
@@ -129,6 +131,17 @@ public final class SignInModel {
 
     private static func hex(_ bytes: some Sequence<UInt8>) -> String {
         bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    public func chooseEmail() {
+        error = nil
+        step = .email
+    }
+
+    /// Back to the first screen; the typed address is kept.
+    public func leaveEmail() {
+        error = nil
+        step = .welcome
     }
 
     public func changeEmail() {
