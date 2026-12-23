@@ -48,8 +48,6 @@
 
                     Section {
                         AmountRow(String(localized: "Aylık bütçe"), value: store.monthlyBudget.lira)
-                        AmountRow(
-                            String(localized: "Hesaplardaki para"), value: store.cashOnHand.lira)
                         Button("Bütçeyi ayarla", systemImage: "slider.horizontal.3") {
                             isBudgetPresented = true
                         }

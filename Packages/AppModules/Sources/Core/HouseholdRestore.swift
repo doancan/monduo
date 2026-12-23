@@ -7,7 +7,12 @@ extension HouseholdSnapshot {
     ///
     /// The backup may come from another household, e.g. after deleting the account and starting over.
     /// Its identifiers could still be in use there, so the records get new ones, derived from the old.
-    public func restoring(_ backup: HouseholdSnapshot) -> HouseholdSnapshot {
+    ///
+    /// An account comes back with the balance it had, counted from `day`. The restored records are
+    /// already part of it, so they lose their link to it.
+    public func restoring(
+        _ backup: HouseholdSnapshot, on day: CalendarDay = CalendarDay(.now)
+    ) -> HouseholdSnapshot {
         let isSameHousehold = backup.household.id == household.id
         func newID(_ id: UUID) -> UUID { isSameHousehold ? id : id.derived(for: household.id) }
         let memberIDs = Set(members.map(\.userId))
@@ -58,6 +63,11 @@ extension HouseholdSnapshot {
             result.statements.addMissing(
                 backup.statements.filter { $0.paidOn == nil }, newID: newID)
         }
+        result.accounts.addMissing(backup.accounts, newID: newID) {
+            $0.openingKurus = $0.balanceKurus
+            $0.openedOn = day
+            $0.ownerId = member($0.ownerId)
+        }
         result.belongings.addMissing(backup.belongings, newID: newID)
         result.installments.addMissing(backup.installments, newID: newID) {
             $0.categoryId = $0.categoryId.flatMap { categoryIDs[$0] }
@@ -67,6 +77,7 @@ extension HouseholdSnapshot {
         let plans = Set(result.installments.map(\.id))
         result.expenses.addMissing(backup.expenses, newID: newID) {
             $0.categoryId = $0.categoryId.flatMap { categoryIDs[$0] }
+            $0.accountId = nil
             $0.installmentPlanId = $0.installmentPlanId.map(newID).flatMap {
                 plans.contains($0) ? $0 : nil
             }
@@ -81,7 +92,9 @@ extension HouseholdSnapshot {
         ) {
             $0.memberId = member($0.memberId) ?? me
         }
-        if !isSameHousehold, let saved = backup.settings {
+        if !isSameHousehold, var saved = backup.settings {
+            // The accounts bring the money; as a total it would arrive a second time.
+            if !backup.accounts.isEmpty { saved.cashKurus = settings?.cashKurus ?? 0 }
             result.settings = settings?.filled(from: saved) ?? saved
         }
         return result
@@ -92,6 +105,7 @@ extension HouseholdSnapshot {
         let shared = shopping.count + stock.count + belongings.count + categories.count
         let payments = installments.count + subscriptions.count + statements.count
         return shared + payments + expenses.count + goals.count + incomes.count
+            + accounts.count
     }
 }
 
@@ -126,6 +140,7 @@ extension SubscriptionRecord: Restorable {}
 extension StatementRecord: Restorable {}
 extension GoalRecord: Restorable {}
 extension IncomeRecord: Restorable {}
+extension AccountRecord: Restorable {}
 
 extension Array where Element: Restorable {
     fileprivate mutating func addMissing(

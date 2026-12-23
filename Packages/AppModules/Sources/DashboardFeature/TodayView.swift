@@ -262,7 +262,7 @@
             let difference = abs(
                 NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
             let amount = difference.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
-            // The same number as on the Bütçe tab.
+            // The same number as on the Finans tab.
             let daily = store.dailyAllowance.formatted(
                 .currency(code: "TRY").precision(.fractionLength(0)))
             let pace =

@@ -44,6 +44,9 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
     public var statements: [StatementRecord]
     public var goals: [GoalRecord]
     public var incomes: [IncomeRecord]
+    public var accounts: [AccountRecord]
+    /// Newest first.
+    public var transfers: [TransferRecord]
 
     public init(
         me: UUID, household: Home, members: [Member], shopping: [ShoppingRecord] = [],
@@ -51,7 +54,8 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         settings: BudgetSettings? = nil, categories: [CategoryRecord] = [],
         expenses: [ExpenseRecord] = [], installments: [InstallmentRecord] = [],
         subscriptions: [SubscriptionRecord] = [], statements: [StatementRecord] = [],
-        goals: [GoalRecord] = [], incomes: [IncomeRecord] = []
+        goals: [GoalRecord] = [], incomes: [IncomeRecord] = [], accounts: [AccountRecord] = [],
+        transfers: [TransferRecord] = []
     ) {
         self.me = me
         self.household = household
@@ -67,5 +71,32 @@ public struct HouseholdSnapshot: Codable, Equatable, Sendable {
         self.statements = statements
         self.goals = goals
         self.incomes = incomes
+        self.accounts = accounts
+        self.transfers = transfers
+    }
+}
+
+extension HouseholdSnapshot {
+    /// Written out for the keys that came after version 1.0: its caches and backups lack them, and a
+    /// cache that cannot be read would take the unsent changes with it.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func list<Record: Decodable>(_ key: CodingKeys) throws -> [Record] {
+            try values.decode([Record].self, forKey: key)
+        }
+        func newerList<Record: Decodable>(_ key: CodingKeys) throws -> [Record] {
+            try values.decodeIfPresent([Record].self, forKey: key) ?? []
+        }
+        self.init(
+            me: try values.decode(UUID.self, forKey: .me),
+            household: try values.decode(Home.self, forKey: .household),
+            members: try list(.members), shopping: try list(.shopping), stock: try list(.stock),
+            belongings: try list(.belongings),
+            settings: try values.decodeIfPresent(BudgetSettings.self, forKey: .settings),
+            categories: try list(.categories), expenses: try list(.expenses),
+            installments: try list(.installments), subscriptions: try list(.subscriptions),
+            statements: try list(.statements), goals: try list(.goals),
+            incomes: try list(.incomes), accounts: try newerList(.accounts),
+            transfers: try newerList(.transfers))
     }
 }

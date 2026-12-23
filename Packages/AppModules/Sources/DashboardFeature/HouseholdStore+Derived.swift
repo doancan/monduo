@@ -8,8 +8,10 @@ extension HouseholdStore {
     /// Recomputes everything that follows from the records. One pass over the spending, run when the
     /// records change, so that scrolling and drawing never pay for it.
     func recalculate(now: Date = .now) {
+        guard !isLoading else { return }
+        recalculateBalances()
         // The sample's totals are made up and richer than its few records.
-        guard !isSample, !isLoading else { return }
+        guard !isSample else { return }
         let calendar = Calendar.current
         let thisMonth = Installment.monthIndex(now)
         let today = calendar.component(.day, from: now)

@@ -92,6 +92,8 @@ struct Expense: Identifiable, Hashable {
     /// Who recorded it, when known. Only they can make it personal.
     var ownerID: Member.ID?
     var createdAt: Date = .now
+    /// The account it was paid from; nil by credit card, which is paid with the statement.
+    var accountID: Account.ID?
     var isPersonal: Bool { visibility == .personal }
 }
 

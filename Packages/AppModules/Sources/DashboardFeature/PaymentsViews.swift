@@ -8,6 +8,7 @@
         @Environment(HouseholdStore.self) private var store
         @State private var isAddPresented = false
         @State private var editing: CardStatement?
+        @State private var paying: CardStatement?
 
         var body: some View {
             List {
@@ -39,7 +40,7 @@
                             .onTapGesture { editing = statement }
                             .swipeActions {
                                 Button("Ödendi", systemImage: "checkmark") {
-                                    withAnimation { store.markPaid(statement) }
+                                    pay(statement)
                                 }
                                 .tint(Color.monduoAccentText)
                             }
@@ -65,6 +66,15 @@
             }
             .sheet(isPresented: $isAddPresented) { StatementEditor(statement: nil) }
             .sheet(item: $editing) { StatementEditor(statement: $0) }
+            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
+        }
+
+        private func pay(_ statement: CardStatement) {
+            guard store.accounts(payableBy: store.me).isEmpty else {
+                paying = statement
+                return
+            }
+            withAnimation { store.markPaid(statement) }
         }
     }
 

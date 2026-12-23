@@ -11,9 +11,9 @@
         var body: some View {
             List {
                 Group {
-                    if !store.transfers.isEmpty, !isSettled {
+                    if !store.settlements.isEmpty, !isSettled {
                         Section {
-                            ForEach(store.transfers) { transfer in
+                            ForEach(store.settlements) { transfer in
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("\(transfer.from.name) → \(transfer.to.name)")
                                         .font(.headline)

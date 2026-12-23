@@ -29,6 +29,7 @@
         @State private var visibility = Visibility.household
         @State private var date = Date.now
         @State private var installmentCount = 1
+        @State private var account: Account.ID?
         @State private var isRefund = false
         @State private var cardLast4: String?
         @State private var parsedFromMessage = false
@@ -119,6 +120,7 @@
                 .onAppear {
                     kind = Kind(rawValue: lastKind) ?? .expense
                     payer = store.me
+                    account = PaymentSource.remembered(in: store)
                     if !store.categories.contains(where: { $0.name == category }) {
                         category = store.categories.first?.name ?? "Diğer"
                     }
@@ -171,6 +173,19 @@
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                // Next to the amount: it decides which balance goes down. Instalments are always on
+                // a card.
+                if installmentCount == 1, !store.accounts(payableBy: payer).isEmpty {
+                    PaymentSourcePicker(payer: payer, selection: $account)
+                        .onChange(of: payer) {
+                            // A personal account pays only for its owner.
+                            if !store.accounts(payableBy: payer).contains(where: {
+                                $0.id == account
+                            }) {
+                                account = nil
+                            }
+                        }
+                }
             }
 
             Section("Kategori") {
@@ -314,6 +329,8 @@
                 installmentCount = result.installmentCount ?? 1
                 isRefund = result.isRefund
                 cardLast4 = result.cardLast4
+                // Banks send this message for card payments.
+                account = nil
                 parsedFromMessage = true
             }
         }
@@ -336,7 +353,8 @@
                 } else {
                     store.addExpense(
                         title: title, amount: total, category: category, visibility: visibility,
-                        paidBy: payer, date: date)
+                        paidBy: payer, date: date, from: account)
+                    if !store.accounts.isEmpty { PaymentSource.remember(account) }
                 }
             case .stock:
                 break

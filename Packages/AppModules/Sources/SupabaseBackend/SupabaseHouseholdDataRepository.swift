@@ -20,7 +20,7 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
             while true {
                 let data = try await client.from("expenses")
                     .select(
-                        "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at"
+                        "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at,account_id"
                     )
                     .order("id")
                     .range(from: expenses.count, to: expenses.count + page - 1)
@@ -118,7 +118,7 @@ enum HouseholdWire {
         ],
         "expenses": [
             "id", "title", "category_id", "amount_kurus", "spent_on", "visibility",
-            "installment_plan_id", "paid_by",
+            "installment_plan_id", "paid_by", "account_id",
         ],
         "subscriptions": [
             "id", "name", "amount_kurus", "day", "symbol", "started_on", "last_paid_on",
@@ -126,6 +126,10 @@ enum HouseholdWire {
         "card_statements": ["id", "bank", "amount_kurus", "due_on"],
         "savings_goals": ["id", "name", "symbol", "saved_kurus", "target_kurus", "deadline"],
         "incomes": ["id", "member_id", "title", "amount_kurus", "day"],
+        "accounts": ["id", "name", "kind", "opening_kurus", "opened_on", "visibility"],
+        "account_transfers": [
+            "id", "from_account_id", "to_account_id", "amount_kurus", "moved_on",
+        ],
     ]
 
     private static func table(_ table: HouseholdChange.Table) -> String {
@@ -140,6 +144,8 @@ enum HouseholdWire {
         case .statements: "card_statements"
         case .goals: "savings_goals"
         case .incomes: "incomes"
+        case .accounts: "accounts"
+        case .transfers: "account_transfers"
         }
     }
 
@@ -257,12 +263,15 @@ enum HouseholdWire {
         case .saveBelonging(let record): return try save(record, in: "belongings")
         case .saveSubscription(let record): return try save(record, in: "subscriptions")
         case .saveStatement(let record): return try save(record, in: "card_statements")
-        case .payStatement(let id, let day):
+        case .payStatement(let id, let day, let account):
+            var values: [String: AnyJSON] = ["paid_on": .string(day.text)]
+            values["paid_account_id"] = account.map { .string($0.uuidString.lowercased()) }
             return Request(
-                table: "card_statements",
-                operation: .update(["paid_on": .string(day.text)], column: "id", ids: [id]))
+                table: "card_statements", operation: .update(values, column: "id", ids: [id]))
         case .saveGoal(let record): return try save(record, in: "savings_goals")
         case .saveIncome(let record): return try save(record, in: "incomes")
+        case .saveAccount(let record): return try save(record, in: "accounts")
+        case .saveTransfer(let record): return try save(record, in: "account_transfers")
         case .saveInstallment(let record): return try save(record, in: "installment_plans")
         case .saveExpense(let record): return try save(record, in: "expenses")
         case .addToList(let record):

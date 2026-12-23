@@ -418,12 +418,11 @@
         }
     }
 
-    /// The two numbers the budget starts from.
+    /// The number the budget starts from.
     struct BudgetEditor: View {
         @Environment(HouseholdStore.self) private var store
-        @State private var opened: (Decimal?, Decimal?) = (nil, nil)
+        @State private var opened: Decimal?
         @State private var budget: Decimal?
-        @State private var cash: Decimal?
 
         var body: some View {
             EditorSheet(title: String(localized: "Bütçeyi ayarla"), canSave: true, save: save) {
@@ -432,25 +431,16 @@
                 } footer: {
                     Text("Bu ay ortak harcamalara ayırdığınız toplam tutar.")
                 }
-                Section {
-                    AmountField(String(localized: "Hesaplardaki para"), amount: $cash)
-                } footer: {
-                    Text(
-                        "Bugün harcanabilecek para. Bankanıza bağlanılmaz; bakiye değiştikçe buradan güncelleyin."
-                    )
-                }
             }
             .onAppear {
                 budget = store.monthlyBudget > 0 ? store.monthlyBudget : nil
-                cash = store.cashOnHand != 0 ? store.cashOnHand : nil
-                opened = (budget, cash)
+                opened = budget
             }
         }
 
         private func save() {
-            // Only what was edited: the other amount may have changed meanwhile.
-            if budget != opened.0 { store.monthlyBudget = max(0, budget ?? 0) }
-            if cash != opened.1 { store.cashOnHand = cash ?? 0 }
+            // Only when edited: somebody else may have changed it meanwhile.
+            if budget != opened { store.monthlyBudget = max(0, budget ?? 0) }
         }
     }
 #endif

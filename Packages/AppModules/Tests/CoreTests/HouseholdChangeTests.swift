@@ -61,6 +61,44 @@ struct HouseholdChangeTests {
         #expect(changes == [.saveExpense(moved), .delete(.categories, old.id)])
     }
 
+    @Test func aCacheOfTheFirstVersionStillOpens() throws {
+        var old = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot { _ in }))
+                as? [String: Any])
+        old["accounts"] = nil
+        old["transfers"] = nil
+        let data = try JSONSerialization.data(withJSONObject: old)
+        #expect(try JSONDecoder().decode(HouseholdSnapshot.self, from: data) == snapshot { _ in })
+
+        // A payment queued before accounts existed.
+        let queued = HouseholdChange.payStatement(UUID(), on: CalendarDay(.now))
+        let text = String(decoding: try JSONEncoder().encode(queued), as: UTF8.self)
+        #expect(!text.contains("from"))
+        #expect(
+            try JSONDecoder().decode(HouseholdChange.self, from: Data(text.utf8)) == queued)
+    }
+
+    @Test func anAccountIsSavedBeforeAndDeletedAfterWhatRefersToIt() {
+        let account = AccountRecord(
+            id: UUID(), name: "Nakit", kind: .cash, openingKurus: 5, openedOn: CalendarDay(.now),
+            balanceKurus: 5)
+        let expense = ExpenseRecord(
+            id: UUID(), title: "Süt", amountKurus: 1, spentOn: CalendarDay(.now),
+            visibility: .household, accountId: account.id)
+        let empty = snapshot { _ in }
+        let full = snapshot {
+            $0.accounts = [account]
+            $0.expenses = [expense]
+        }
+        // The balance follows from the movements, so it is never sent.
+        var sent = account
+        sent.balanceKurus = 0
+        #expect(full.changes(from: empty) == [.saveAccount(sent), .saveExpense(expense)])
+        #expect(
+            empty.changes(from: full)
+                == [.delete(.expenses, expense.id), .delete(.accounts, account.id)])
+    }
+
     @Test func puttingAnItemInTheCartOnlyUpdatesTheCart() {
         let entry = ShoppingRecord(id: UUID(), name: "Ekmek", category: "bakery")
         var inCart = entry

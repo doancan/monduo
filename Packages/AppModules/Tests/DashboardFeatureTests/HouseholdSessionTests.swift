@@ -414,7 +414,7 @@ struct DerivedNumbersTests {
         #expect(store.activeInstallments[0].paidCount == 3)
         // Both had a share last month.
         #expect(store.lastMonthSpent == 2_000)
-        #expect(store.transfers.first?.amount == 500)
+        #expect(store.settlements.first?.amount == 500)
     }
 
     @Test func onlyThisMonthIsSettled() {
@@ -426,7 +426,7 @@ struct DerivedNumbersTests {
                     paidBy: HouseholdSessionTests.partner)
             ]
         }
-        #expect(store.transfers.isEmpty)
+        #expect(store.settlements.isEmpty)
         #expect(store.lastMonthSpent == 1_000)
     }
 
@@ -533,7 +533,7 @@ struct DailyAllowanceTests {
         store.monthlyBudget = Decimal(store.daysLeftInMonth * 100)
         #expect(store.dailyAllowance == 100)
 
-        store.cashOnHand = 50_000
+        store.addAccount(name: "Vadesiz", kind: .bank, balance: 50_000, isPersonal: false)
         #expect(store.dailyAllowance == store.safeToSpend.perDay)
     }
 
@@ -588,12 +588,13 @@ struct BillTests {
 
     @Test func payingABillTakesTheMoneyFromTheAccount() {
         let store = HouseholdStore(HouseholdSessionTests.household())
-        store.cashOnHand = 10_000
+        store.addAccount(name: "Vadesiz", kind: .bank, balance: 10_000, isPersonal: false)
+        let account = store.accounts[0].id
         store.save(
             Subscription(name: "Netflix", amount: 230, day: 12, symbol: "play.tv"),
             in: \.subscriptions)
-        store.markPaid(store.subscriptions[0])
-        store.markPaid(store.subscriptions[0])
+        store.markPaid(store.subscriptions[0], from: account)
+        store.markPaid(store.subscriptions[0], from: account)
         #expect(store.cashOnHand == 9_770)
         #expect(store.expenses.count == 1)
         store.undoLastAdded()
