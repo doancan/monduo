@@ -11,6 +11,8 @@ extension RepositoryError {
         case .notAuthenticated: String(localized: "error.notAuthenticated", bundle: .module)
         case .forbidden: String(localized: "error.forbidden", bundle: .module)
         case .alreadyInHousehold: String(localized: "error.alreadyInHousehold", bundle: .module)
+        case .lastOwner: String(localized: "error.lastOwner", bundle: .module)
+        case .tooManyAttempts: String(localized: "error.rateLimited", bundle: .module)
         case .rejected: String(localized: "error.rejected", bundle: .module)
         case .unexpected: String(localized: "error.unexpected", bundle: .module)
         }

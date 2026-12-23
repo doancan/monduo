@@ -29,6 +29,7 @@
         @State private var cardLast4: String?
         @State private var parsedFromMessage = false
         @State private var messageNotRecognized = false
+        @State private var isStockPresented = false
         @FocusState private var isAmountFocused: Bool
 
         private var canSave: Bool {
@@ -56,13 +57,19 @@
                         case .expense: expenseSections
                         case .shopping:
                             Section {
-                                TextField("Ne alınacak?", text: $name)
+                                TextField("Ne alınacak? (ör. 2 litre süt)", text: $name)
+                                    .textInput(.sentence)
                                     .submitLabel(.done)
+                                    .onSubmit { if canSave { save() } }
                             } footer: {
                                 Text("Listeye eklenir; evdeki herkes görür.")
                             }
                         case .stock:
-                            Section("Hızlıca düş") {
+                            Section {
+                                Button("Yeni ürün", systemImage: "plus") { isStockPresented = true }
+                                    .monduoAction()
+                            }
+                            Section(store.stock.isEmpty ? "" : "Hızlıca düş") {
                                 ForEach(store.stock.prefix(6)) { item in
                                     HStack {
                                         Text(item.name)
@@ -108,9 +115,13 @@
                 .onAppear {
                     kind = Kind(rawValue: lastKind) ?? .expense
                     payer = store.me
+                    if !store.categories.contains(where: { $0.name == category }) {
+                        category = store.categories.first?.name ?? "Diğer"
+                    }
                     isAmountFocused = kind == .expense
                 }
                 .onChange(of: kind) { lastKind = kind.rawValue }
+                .sheet(isPresented: $isStockPresented) { StockEditor(item: nil) }
             }
         }
 
@@ -203,7 +214,7 @@
                     }
                 }
                 Picker("Görünürlük", selection: $visibility) {
-                    ForEach(Visibility.allCases, id: \.self) { item in
+                    ForEach(store.visibilities, id: \.self) { item in
                         Label(item.rawValue, systemImage: item.symbol).tag(item)
                     }
                 }
@@ -284,11 +295,13 @@
         private func save() {
             switch kind {
             case .shopping:
-                store.addToList(name: name)
+                store.addToList(line: name)
             case .expense:
                 let total = (amount ?? 0) * (isRefund ? -1 : 1)
+                let merchant = merchant.fitted(120)
                 let title = merchant.isEmpty ? category : merchant
-                if installmentCount > 1 {
+                // A refund comes back in one piece.
+                if installmentCount > 1, !isRefund {
                     store.addInstallmentPurchase(
                         title: title, total: total, count: installmentCount,
                         card: cardLast4.map { "Kart •••• \($0)" } ?? "Kart", category: category,

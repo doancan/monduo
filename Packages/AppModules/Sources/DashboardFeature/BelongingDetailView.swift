@@ -5,8 +5,20 @@
 
     /// One belonging: where it is, its warranty, purchase and documents.
     struct BelongingDetailView: View {
-        let item: Belonging
+        @Environment(HouseholdStore.self) private var store
+        @Environment(\.dismiss) private var dismiss
+        private let initial: Belonging
+        @State private var isEditing = false
         @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 88
+
+        init(item: Belonging) {
+            initial = item
+        }
+
+        /// The current version: it may be edited here or by somebody else.
+        private var item: Belonging {
+            store.belongings.first { $0.id == initial.id } ?? initial
+        }
 
         var body: some View {
             List {
@@ -53,7 +65,10 @@
                                 Calendar.current.dateComponents([.day], from: .now, to: ends).day
                                 ?? 0
                             LabeledContent("Kalan") {
-                                if days <= 31 {
+                                if days < 0 {
+                                    Text("Süresi doldu")
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                } else if days <= 31 {
                                     HStack(spacing: 6) {
                                         Image(systemName: "exclamationmark.triangle.fill")
                                             .accessibilityHidden(true)
@@ -70,14 +85,18 @@
                         }
                     }
 
-                    Section("Satın alma") {
-                        LabeledContent(
-                            "Tarih",
-                            value: item.purchased.formatted(date: .abbreviated, time: .omitted))
-                        if item.price > 0 {
-                            LabeledContent("Fiyat", value: item.price.lira)
+                    if let purchased = item.purchased {
+                        Section("Satın alma") {
+                            LabeledContent(
+                                "Tarih",
+                                value: purchased.formatted(date: .abbreviated, time: .omitted))
+                            if item.price > 0 {
+                                AmountRow("Fiyat", value: item.price.lira)
+                            }
+                            if !item.store.isEmpty {
+                                LabeledContent("Mağaza", value: item.store)
+                            }
                         }
-                        LabeledContent("Mağaza", value: item.store)
                     }
 
                     if let maintenance = item.maintenance {
@@ -86,11 +105,8 @@
                         }
                     }
 
-                    Section("Belgeler") {
-                        if item.documents.isEmpty {
-                            Text("Belge yok")
-                                .foregroundStyle(Color.monduoSecondaryText)
-                        } else {
+                    if !item.documents.isEmpty {
+                        Section("Belgeler") {
                             ForEach(item.documents, id: \.self) { document in
                                 Label(document, systemImage: "doc.text")
                             }
@@ -102,6 +118,15 @@
             .monduoScreen()
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Düzenle") { isEditing = true }
+                }
+            }
+            .sheet(isPresented: $isEditing) { BelongingEditor(item: item) }
+            .onChange(of: store.belongings.contains { $0.id == initial.id }) { _, exists in
+                if !exists { dismiss() }
+            }
         }
     }
 #endif

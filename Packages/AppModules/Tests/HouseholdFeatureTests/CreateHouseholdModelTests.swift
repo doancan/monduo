@@ -29,6 +29,57 @@ actor FakeHouseholdRepository: HouseholdRepository {
         try createResult.get()
         return Household(id: HouseholdID(UUID()), name: name)
     }
+
+    var joinResult: Result<Bool, RepositoryError> = .success(true)
+    private(set) var memberName: MemberName?
+
+    func setJoinResult(_ result: Result<Bool, RepositoryError>) { joinResult = result }
+    func setMemberName(_ name: MemberName) async throws(RepositoryError) { memberName = name }
+    func join(code: String, memberName: MemberName?) async throws(RepositoryError) -> Bool {
+        self.memberName = memberName
+        return try joinResult.get()
+    }
+    func createInvite() async throws(RepositoryError) -> HouseholdInvite { throw .forbidden }
+    func leave() async throws(RepositoryError) {}
+    func removeMember(_ member: UserID) async throws(RepositoryError) {}
+    func setRole(_ role: HouseholdRole, of member: UserID) async throws(RepositoryError) {}
+}
+
+@MainActor
+@Suite("Join household model")
+struct JoinHouseholdModelTests {
+    let repository = FakeHouseholdRepository()
+
+    func makeModel(onJoined: @escaping () async -> Void = {}) -> JoinHouseholdModel {
+        let model = JoinHouseholdModel(repository: repository, onJoined: onJoined)
+        model.code = "abcd-ef23"
+        model.memberName = " Can "
+        return model
+    }
+
+    @Test func aWorkingCodeOpensTheHousehold() async {
+        var isJoined = false
+        await makeModel { isJoined = true }.join()
+        #expect(isJoined)
+        #expect(await repository.memberName?.value == "Can")
+    }
+
+    @Test func aWrongCodeIsExplained() async {
+        await repository.setJoinResult(.success(false))
+        let model = makeModel { Issue.record("Nobody joined") }
+        await model.join()
+        #expect(model.error == .codeNotAccepted)
+        model.code = "ABCDEFG"
+        #expect(model.error == nil)
+        #expect(!model.canSubmit)
+    }
+
+    @Test func anAnswerThatGotLostDoesNotBlockJoining() async {
+        await repository.setJoinResult(.failure(.alreadyInHousehold))
+        var isJoined = false
+        await makeModel { isJoined = true }.join()
+        #expect(isJoined)
+    }
 }
 
 @MainActor
@@ -48,6 +99,7 @@ struct CreateHouseholdModelTests {
         await model.create()
 
         #expect(reported?.name.value == "Yılmaz Ailesi")
+        #expect(await repository.memberName == nil)
         #expect(model.error == nil)
     }
 

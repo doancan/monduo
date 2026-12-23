@@ -7,14 +7,15 @@
     /// loop into stock and budget.
     struct ShoppingView: View {
         @Environment(HouseholdStore.self) private var store
+        @Environment(HouseholdSession.self) private var session: HouseholdSession?
         @State private var isFinishPresented = false
+        @State private var newItem = ""
+        @FocusState private var isAdding: Bool
 
         private var pending: [ShoppingEntry] { store.shopping.filter { !$0.isInCart } }
         private var inCart: [ShoppingEntry] { store.shopping.filter(\.isInCart) }
         /// A store walk, not the alphabet: produce first, cleaning last, anything else after.
-        private static let aisleOrder = [
-            "Manav", "Süt ve kahvaltı", "Temizlik", "Stoktan", "Diğer",
-        ]
+        private static let aisleOrder = Aisle.allCases.map(\.title)
 
         private var groups: [(String, [ShoppingEntry])] {
             Dictionary(grouping: pending, by: \.category)
@@ -33,6 +34,20 @@
             NavigationStack {
                 List {
                     Group {
+                        Section {
+                            HStack(spacing: 12) {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(Color.accentColor)
+                                    .accessibilityHidden(true)
+                                TextField("Ürün ekle (ör. 2 litre süt)", text: $newItem)
+                                    .textInput(.sentence)
+                                    .submitLabel(.done)
+                                    .focused($isAdding)
+                                    .onSubmit(add)
+                            }
+                        }
+
                         let usuals = store.usuals.filter { name in
                             !store.shopping.contains { $0.name == name && !$0.isInCart }
                         }
@@ -89,7 +104,7 @@
                             ContentUnavailableView(
                                 "Liste boş", systemImage: "cart",
                                 description: Text(
-                                    "Sağ üstteki + ile ürün ekleyin. Evdeki herkes aynı listeyi görür."
+                                    "Yukarıya yazıp ekleyin. Evdeki herkes aynı listeyi görür."
                                 ))
                         }
 
@@ -114,6 +129,7 @@
                     .monduoRow()
                 }
                 .monduoScreen()
+                .refreshable { await session?.refresh() }
                 .navigationTitle("Alışveriş")
                 .navigationSubtitle("\(pending.count) ürün · \(store.householdName)")
                 .toolbar {
@@ -130,6 +146,14 @@
                 }
                 .animation(.snappy, value: store.shopping)
             }
+        }
+
+        /// Adds the line and keeps the keyboard, so a whole list can be typed in one go.
+        private func add() {
+            guard !newItem.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+            store.addToList(line: newItem)
+            newItem = ""
+            isAdding = true
         }
     }
 
@@ -166,7 +190,10 @@
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(entry.name), \(entry.quantity), ekleyen \(entry.addedBy.name)")
+            .accessibilityLabel(
+                [entry.name, entry.quantity, "ekleyen \(entry.addedBy.name)"]
+                    .filter { !$0.isEmpty }.joined(separator: ", ")
+            )
             .accessibilityValue(entry.isInCart ? "Sepette" : "Alınacak")
             .sensoryFeedback(.selection, trigger: entry.isInCart)
             .swipeActions {

@@ -1,3 +1,5 @@
+import Foundation
+
 /// Sign-in and session state. Implemented by a backend adapter; features depend only on this.
 public protocol AuthService: Sendable {
     /// The user of the locally stored session, if any. Does not touch the network.
@@ -22,6 +24,42 @@ public protocol HouseholdRepository: Sendable {
     func currentHousehold() async throws(RepositoryError) -> Household?
     /// Creates a household with the caller as owner, atomically.
     func createHousehold(named name: HouseholdName) async throws(RepositoryError) -> Household
+    /// How the signed-in member is shown to the others.
+    func setMemberName(_ name: MemberName) async throws(RepositoryError)
+    /// Joins the household of an invite code. `false` for a code that is wrong, used or expired;
+    /// the server does not say which.
+    func join(code: String, memberName: MemberName?) async throws(RepositoryError) -> Bool
+    /// Creates a single-use code and voids the previous one. Owners and admins only.
+    func createInvite() async throws(RepositoryError) -> HouseholdInvite
+    /// Takes the signed-in member out; the last person takes the household along.
+    func leave() async throws(RepositoryError)
+    func removeMember(_ member: UserID) async throws(RepositoryError)
+    func setRole(_ role: HouseholdRole, of member: UserID) async throws(RepositoryError)
+}
+
+/// The shared data of the signed-in user's household.
+public protocol HouseholdDataRepository: Sendable {
+    /// Everything at once, or `nil` when the user has no household.
+    func snapshot() async throws(RepositoryError) -> HouseholdSnapshot?
+    /// Applies the changes in order. Sending the same ones again changes nothing.
+    func apply(_ changes: [HouseholdChange], to household: UUID) async throws(RepositoryError)
+}
+
+/// What the app last knew about a household and what it still has to send, kept on the device.
+public struct CachedHousehold: Codable, Equatable, Sendable {
+    public var snapshot: HouseholdSnapshot
+    public var unsent: [HouseholdChange]
+
+    public init(snapshot: HouseholdSnapshot, unsent: [HouseholdChange]) {
+        self.snapshot = snapshot
+        self.unsent = unsent
+    }
+}
+
+public protocol HouseholdCache: Sendable {
+    func load(for user: UserID) async -> CachedHousehold?
+    func save(_ household: CachedHousehold, for user: UserID) async
+    func clear() async
 }
 
 public protocol ShoppingListRepository: Sendable {

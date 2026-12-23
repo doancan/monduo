@@ -44,31 +44,34 @@ actor FakeAuth: AuthService {
 }
 
 actor FakeHouseholds: HouseholdRepository {
-    var result: Result<Household?, RepositoryError>
-    private(set) var loads = 0
-
-    init(_ result: Result<Household?, RepositoryError>) { self.result = result }
-
-    func set(_ result: Result<Household?, RepositoryError>) { self.result = result }
-
-    func currentHousehold() async throws(RepositoryError) -> Household? {
-        loads += 1
-        return try result.get()
-    }
+    func currentHousehold() async throws(RepositoryError) -> Household? { nil }
 
     func createHousehold(named name: HouseholdName) async throws(RepositoryError) -> Household {
         Household(id: HouseholdID(UUID()), name: name)
     }
+
+    func setMemberName(_ name: MemberName) async throws(RepositoryError) {}
+    func join(code: String, memberName: MemberName?) async throws(RepositoryError) -> Bool { false }
+    func createInvite() async throws(RepositoryError) -> HouseholdInvite { throw .forbidden }
+    func leave() async throws(RepositoryError) {}
+    func removeMember(_ member: UserID) async throws(RepositoryError) {}
+    func setRole(_ role: HouseholdRole, of member: UserID) async throws(RepositoryError) {}
 }
 
-struct EmptyShoppingList: ShoppingListRepository {
-    func items(
-        in household: HouseholdID, page: PageRequest
-    ) async throws(RepositoryError) -> [ShoppingItem] { [] }
+actor FakeHouseholdData: HouseholdDataRepository {
+    var result: Result<HouseholdSnapshot?, RepositoryError>
+    private(set) var loads = 0
 
-    func add(
-        _ draft: ShoppingItemDraft, to household: HouseholdID
-    ) async throws(RepositoryError) -> ShoppingItem {
-        ShoppingItem(id: draft.id, name: draft.name, createdAt: .now)
+    init(_ result: Result<HouseholdSnapshot?, RepositoryError>) { self.result = result }
+
+    func set(_ result: Result<HouseholdSnapshot?, RepositoryError>) { self.result = result }
+
+    func snapshot() async throws(RepositoryError) -> HouseholdSnapshot? {
+        loads += 1
+        return try result.get()
     }
+
+    func apply(
+        _ changes: [HouseholdChange], to household: UUID
+    ) async throws(RepositoryError) {}
 }

@@ -11,10 +11,23 @@
 
         @State private var store: HouseholdStore
         @State private var selection: Tab
+        @Environment(\.scenePhase) private var scenePhase
+        private let session: HouseholdSession?
+        private let accountSection: AnyView?
 
         init(store: HouseholdStore, initialTab: Tab = .today) {
             _store = State(initialValue: store)
             _selection = State(initialValue: initialTab)
+            session = nil
+            accountSection = nil
+        }
+
+        /// - Parameter account: Rows for privacy, sign-out and account deletion in the family sheet.
+        public init(session: HouseholdSession, @ViewBuilder account: () -> some View) {
+            _store = State(initialValue: session.store)
+            _selection = State(initialValue: .today)
+            self.session = session
+            accountSection = AnyView(account())
         }
 
         public var body: some View {
@@ -61,7 +74,32 @@
                 QuickAddSheet()
                     .presentationDetents([.medium, .large])
             }
+            .modifier(SessionFailureAlert(session: session))
             .environment(store)
+            .environment(session)
+            .environment(\.accountSection, accountSection)
+            // Also the first load: a cached household is on the screen before the server answers.
+            .task(id: scenePhase) {
+                if scenePhase == .active { await session?.refresh() }
+            }
+        }
+    }
+
+    /// Tells the member when the server refused a change; the screens already show its version.
+    private struct SessionFailureAlert: ViewModifier {
+        let session: HouseholdSession?
+
+        func body(content: Content) -> some View {
+            content.alert(
+                "Değişiklik kaydedilemedi",
+                isPresented: Binding(
+                    get: { session?.failure != nil },
+                    set: { if !$0 { session?.failure = nil } })
+            ) {
+                Button("Tamam", role: .cancel) {}
+            } message: {
+                Text(session?.failure?.userMessage ?? "")
+            }
         }
     }
 
@@ -70,7 +108,11 @@
             /// The app on made-up data, for running it without a backend.
             /// - Parameter tab: The tab to open first, by raw value; Today when `nil` or unknown.
             public static func sample(tab: String? = nil) -> MainTabs {
-                MainTabs(store: .sample(), initialTab: tab.flatMap(Tab.init) ?? .today)
+                // `-household new` shows what somebody sees right after creating a household.
+                let isNew = UserDefaults.standard.string(forKey: "household") == "new"
+                return MainTabs(
+                    store: isNew ? .justCreated() : .sample(),
+                    initialTab: tab.flatMap(Tab.init) ?? .today)
             }
         }
     #endif

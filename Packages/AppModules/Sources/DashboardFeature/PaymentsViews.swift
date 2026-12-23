@@ -6,10 +6,18 @@
     /// Card statements that are due, soonest first.
     struct StatementsView: View {
         @Environment(HouseholdStore.self) private var store
+        @State private var isAddPresented = false
+        @State private var editing: CardStatement?
 
         var body: some View {
             List {
                 Group {
+                    if store.statements.isEmpty {
+                        ContentUnavailableView(
+                            "Bekleyen ekstre yok", systemImage: "creditcard",
+                            description: Text(
+                                "Sağ üstteki + ile son ödeme gününü ve tutarı ekleyin."))
+                    }
                     Section {
                         ForEach(store.statements.sorted { $0.due < $1.due }) { statement in
                             HStack(spacing: 12) {
@@ -27,6 +35,8 @@
                                     .monospacedDigit()
                                     .moneyPrivacy(store.hidesAmounts)
                             }
+                            .contentShape(.rect)
+                            .onTapGesture { editing = statement }
                             .swipeActions {
                                 Button("Ödendi", systemImage: "checkmark") {
                                     withAnimation { store.markPaid(statement) }
@@ -34,17 +44,27 @@
                                 .tint(Color.accentColor)
                             }
                             .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
                         }
                     } footer: {
-                        Text(
-                            "Ödediğiniz ekstreyi sola kaydırıp işaretleyin. Ekstre ödemesi yeni gider sayılmaz."
-                        )
+                        if !store.statements.isEmpty {
+                            Text(
+                                "Ödediğiniz ekstreyi sola kaydırıp işaretleyin. Ekstre ödemesi yeni gider sayılmaz."
+                            )
+                        }
                     }
                 }
                 .monduoRow()
             }
             .monduoScreen()
             .navigationTitle("Kart ekstreleri")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Ekstre ekle", systemImage: "plus") { isAddPresented = true }
+                }
+            }
+            .sheet(isPresented: $isAddPresented) { StatementEditor(statement: nil) }
+            .sheet(item: $editing) { StatementEditor(statement: $0) }
         }
     }
 
@@ -63,40 +83,54 @@
                             "Bütçeye her ay yalnızca o ayın taksiti yazılır; toplam tutar tek seferde düşmez."
                         )
                     }
-                    Section("Aktif taksitler") {
-                        ForEach(store.installments) { installment in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(installment.title)
-                                        Text("\(installment.card) · \(installment.category)")
+                    if store.activeInstallments.isEmpty {
+                        ContentUnavailableView(
+                            "Aktif taksit yok", systemImage: "square.stack.3d.up",
+                            description: Text(
+                                "Hızlı ekle'de harcama girerken taksit sayısını seçin."))
+                    } else {
+                        Section("Aktif taksitler") {
+                            ForEach(store.activeInstallments) { installment in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(installment.title)
+                                            Text("\(installment.card) · \(installment.category)")
+                                                .font(.subheadline)
+                                                .foregroundStyle(Color.monduoSecondaryText)
+                                        }
+                                        Spacer(minLength: 8)
+                                        VStack(alignment: .trailing, spacing: 2) {
+                                            Text("\(installment.monthly.lira) / ay")
+                                                .monospacedDigit()
+                                            Text(
+                                                "\(installment.paidCount)/\(installment.totalCount) taksit"
+                                            )
                                             .font(.subheadline)
-                                            .foregroundStyle(Color.monduoSecondaryText)
-                                    }
-                                    Spacer(minLength: 8)
-                                    VStack(alignment: .trailing, spacing: 2) {
-                                        Text("\(installment.monthly.lira) / ay")
                                             .monospacedDigit()
-                                        Text(
-                                            "\(installment.paidCount)/\(installment.totalCount) taksit"
-                                        )
-                                        .font(.subheadline)
+                                            .foregroundStyle(Color.monduoSecondaryText)
+                                        }
+                                        .moneyPrivacy(store.hidesAmounts)
+                                    }
+                                    ProgressView(
+                                        value: Double(installment.paidCount),
+                                        total: Double(installment.totalCount))
+                                    Text("Kalan \(installment.remaining.lira)")
+                                        .font(.footnote)
                                         .monospacedDigit()
                                         .foregroundStyle(Color.monduoSecondaryText)
-                                    }
-                                    .moneyPrivacy(store.hidesAmounts)
+                                        .moneyPrivacy(store.hidesAmounts)
                                 }
-                                ProgressView(
-                                    value: Double(installment.paidCount),
-                                    total: Double(installment.totalCount))
-                                Text("Kalan \(installment.remaining.lira)")
-                                    .font(.footnote)
-                                    .monospacedDigit()
-                                    .foregroundStyle(Color.monduoSecondaryText)
-                                    .moneyPrivacy(store.hidesAmounts)
+                                .padding(.vertical, 4)
+                                .accessibilityElement(children: .combine)
+                                .swipeActions {
+                                    Button("Sil", systemImage: "trash", role: .destructive) {
+                                        withAnimation {
+                                            store.delete(installment, from: \.installments)
+                                        }
+                                    }
+                                }
                             }
-                            .padding(.vertical, 4)
-                            .accessibilityElement(children: .combine)
                         }
                     }
                 }

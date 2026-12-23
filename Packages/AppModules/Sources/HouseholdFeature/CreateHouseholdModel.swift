@@ -12,6 +12,8 @@ public final class CreateHouseholdModel {
     public var name = "" {
         didSet { if name != oldValue { error = nil } }
     }
+    /// How the others will see this member. Optional.
+    public var memberName = ""
     public private(set) var isSubmitting = false
     public private(set) var error: Failure?
 
@@ -37,12 +39,23 @@ public final class CreateHouseholdModel {
         isSubmitting = true
         defer { isSubmitting = false }
         do {
-            onCreated(try await repository.createHousehold(named: householdName))
+            let household = try await repository.createHousehold(named: householdName)
+            // The household exists already; a missing name can be entered later in the app.
+            if let memberName = try? MemberName(memberName) {
+                try? await repository.setMemberName(memberName)
+            }
+            onCreated(household)
         } catch .alreadyInHousehold {
             // Created from another device meanwhile: continue with that household.
             await continueWithExistingHousehold()
         } catch {
             self.error = .repository(error)
+        }
+    }
+
+    public func makeJoinModel() -> JoinHouseholdModel {
+        JoinHouseholdModel(repository: repository) { [weak self] in
+            await self?.continueWithExistingHousehold()
         }
     }
 

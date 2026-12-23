@@ -9,14 +9,19 @@ import Testing
 struct RootModelTests {
     let user = UserID(UUID())
 
-    func household() throws -> Household {
-        Household(id: HouseholdID(UUID()), name: try HouseholdName("Yılmaz Ailesi"))
+    let cache = HouseholdFileCache(
+        directory: .temporaryDirectory.appending(path: UUID().uuidString))
+
+    func household() -> HouseholdSnapshot {
+        HouseholdSnapshot(
+            me: user.rawValue, household: .init(id: UUID(), name: "Yılmaz Ailesi"),
+            members: [.init(userId: user.rawValue, role: .owner, displayName: "Elif")])
     }
 
-    func makeRoot(auth: FakeAuth, households: FakeHouseholds) -> RootModel {
+    func makeRoot(auth: FakeAuth, households: FakeHouseholdData) -> RootModel {
         RootModel(
             services: AppServices(
-                auth: auth, households: households, shoppingList: EmptyShoppingList()))
+                auth: auth, households: FakeHouseholds(), householdData: households, cache: cache))
     }
 
     /// Waits until the root reaches a screen matching `predicate` (state changes are async).
@@ -25,7 +30,7 @@ struct RootModelTests {
     }
 
     @Test func withoutASessionTheUserSignsIn() async {
-        let root = makeRoot(auth: FakeAuth(user: nil), households: FakeHouseholds(.success(nil)))
+        let root = makeRoot(auth: FakeAuth(user: nil), households: FakeHouseholdData(.success(nil)))
 
         await root.start()
 
@@ -33,58 +38,73 @@ struct RootModelTests {
     }
 
     @Test func aSignedInUserWithoutAHouseholdCreatesOne() async {
-        let root = makeRoot(auth: FakeAuth(user: user), households: FakeHouseholds(.success(nil)))
+        let root = makeRoot(
+            auth: FakeAuth(user: user), households: FakeHouseholdData(.success(nil)))
 
         await root.start()
 
         #expect(root.screen.isCreateHousehold)
     }
 
-    @Test func aSignedInMemberSeesTheShoppingList() async throws {
-        let home = try household()
-        let root = makeRoot(auth: FakeAuth(user: user), households: FakeHouseholds(.success(home)))
+    @Test func aSignedInMemberSeesTheHousehold() async throws {
+        let home = household()
+        let root = makeRoot(
+            auth: FakeAuth(user: user), households: FakeHouseholdData(.success(home)))
 
         await root.start()
 
-        #expect(root.screen.shoppingListHousehold == home)
+        #expect(root.screen.session?.householdID == home.household.id)
     }
 
     @Test func aFailedHouseholdLoadCanBeRetried() async throws {
-        let households = FakeHouseholds(.failure(.offline))
+        let households = FakeHouseholdData(.failure(.offline))
         let root = makeRoot(auth: FakeAuth(user: user), households: households)
         await root.start()
         #expect(root.screen == .householdFailed(.offline))
 
-        let home = try household()
+        let home = household()
         await households.set(.success(home))
         await root.retryHousehold()
 
-        #expect(root.screen.shoppingListHousehold == home)
+        #expect(root.screen.session?.householdID == home.household.id)
     }
 
     @Test func signingInLoadsTheHousehold() async throws {
-        let home = try household()
-        let root = makeRoot(auth: FakeAuth(user: nil), households: FakeHouseholds(.success(home)))
+        let home = household()
+        let root = makeRoot(
+            auth: FakeAuth(user: nil), households: FakeHouseholdData(.success(home)))
         await root.start()
 
         await root.didSignIn(user)
 
-        #expect(root.screen.shoppingListHousehold == home)
+        #expect(root.screen.session?.householdID == home.household.id)
     }
 
-    @Test func creatingAHouseholdShowsItsList() async throws {
-        let root = makeRoot(auth: FakeAuth(user: user), households: FakeHouseholds(.success(nil)))
+    @Test func aHouseholdKnownOnTheDeviceOpensWithoutTheServer() async {
+        let home = household()
+        await cache.save(CachedHousehold(snapshot: home, unsent: []), for: user)
+        let households = FakeHouseholdData(.failure(.offline))
+        let root = makeRoot(auth: FakeAuth(user: user), households: households)
+
         await root.start()
-        let home = try household()
 
-        root.didCreateHousehold(home)
+        #expect(root.screen.session?.householdID == home.household.id)
+        #expect(await households.loads == 0)
+    }
 
-        #expect(root.screen.shoppingListHousehold == home)
+    @Test func aHouseholdOfAnotherAccountIsNotOpened() async {
+        await cache.save(CachedHousehold(snapshot: household(), unsent: []), for: UserID(UUID()))
+        let root = makeRoot(
+            auth: FakeAuth(user: user), households: FakeHouseholdData(.success(nil)))
+
+        await root.start()
+
+        #expect(root.screen.isCreateHousehold)
     }
 
     @Test func losingTheSessionReturnsToSignIn() async throws {
         let auth = FakeAuth(user: user)
-        let root = makeRoot(auth: auth, households: FakeHouseholds(.success(try household())))
+        let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
         await root.start()
         let listening = Task { await root.observeSession() }
 
@@ -97,7 +117,7 @@ struct RootModelTests {
 
     @Test func theInitialSessionEventDoesNotReloadTheHousehold() async throws {
         let auth = FakeAuth(user: user)
-        let households = FakeHouseholds(.success(try household()))
+        let households = FakeHouseholdData(.success(household()))
         let root = makeRoot(auth: auth, households: households)
         await root.start()
         let listening = Task { await root.observeSession() }
@@ -112,18 +132,19 @@ struct RootModelTests {
 
     @Test func signingOutEndsTheSession() async throws {
         let auth = FakeAuth(user: user)
-        let root = makeRoot(auth: auth, households: FakeHouseholds(.success(try household())))
+        let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
         await root.start()
 
         await root.signOut()
 
         #expect(await auth.signOutCount == 1)
+        #expect(await cache.load(for: user) == nil)
         #expect(root.screen.isSignIn)
     }
 
     @Test func deletingTheAccountReturnsToSignIn() async throws {
         let auth = FakeAuth(user: user)
-        let root = makeRoot(auth: auth, households: FakeHouseholds(.success(try household())))
+        let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
         await root.start()
 
         await root.makeDeleteAccountModel().delete()

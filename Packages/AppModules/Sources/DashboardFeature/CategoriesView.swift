@@ -23,8 +23,16 @@
                         }
                     } footer: {
                         Text(
-                            "Çubuktaki ince çizgi, harcama dönem boyunca eşit dağılsaydı bugün nerede olunacağını gösterir. Limitin %80'inde ve aşıldığında bildirim gelir. Düzenlemek için dokunun."
+                            "Çubuktaki ince çizgi, harcama dönem boyunca eşit dağılsaydı bugün nerede olunacağını gösterir. Limitin %80'ine gelince Bugün ekranında görünür. Düzenlemek için dokunun."
                         )
+                    }
+                    Section {
+                        Button("Yeni kategori", systemImage: "plus") {
+                            editing = BudgetCategory(
+                                name: "", symbol: "house", color: Color(hex: "#2970BD"), spent: 0,
+                                limit: 0)
+                        }
+                        .monduoAction()
                     }
                     if !store.availableSuggestions.isEmpty {
                         Section("Önerilen") {
@@ -70,10 +78,13 @@
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dismiss) private var dismiss
         let category: BudgetCategory
+        @State private var name = ""
         @State private var limit: Decimal = 0
         @State private var symbol = ""
         @State private var color = Color.accentColor
         @State private var isDeleteConfirming = false
+
+        private var isNew: Bool { category.name.isEmpty }
 
         private let symbols = [
             "cart", "bolt", "car", "popcorn", "cross.case", "sofa", "graduationcap",
@@ -91,6 +102,9 @@
             NavigationStack {
                 Form {
                     Group {
+                        Section("Ad") {
+                            TextField("Kategori adı", text: $name).textInput(.sentence)
+                        }
                         Section("Aylık limit") {
                             TextField(
                                 "Limit", value: $limit,
@@ -131,7 +145,7 @@
                                         Circle().fill(option)
                                             .frame(width: 32, height: 32)
                                             .overlay {
-                                                if option == color {
+                                                if option.hex == color.hex {
                                                     Image(systemName: "checkmark").foregroundStyle(
                                                         .white)
                                                 }
@@ -142,30 +156,33 @@
                                 }
                             }
                         }
-                        Section {
-                            Button("Kategoriyi sil", role: .destructive) {
-                                isDeleteConfirming = true
-                            }
-                            .monduoAction(role: .destructive)
-                            .confirmationDialog(
-                                "\(category.name) silinsin mi?", isPresented: $isDeleteConfirming,
-                                titleVisibility: .visible
-                            ) {
-                                Button("Sil", role: .destructive) {
-                                    store.deleteCategory(category)
-                                    dismiss()
+                        if !isNew {
+                            Section {
+                                Button("Kategoriyi sil", role: .destructive) {
+                                    isDeleteConfirming = true
                                 }
-                            } message: {
-                                Text(
-                                    "Bu kategorideki \(store.expenseCount(in: category)) harcama silinmez, “Diğer” kategorisine taşınır."
-                                )
+                                .monduoAction(role: .destructive)
+                                .confirmationDialog(
+                                    "\(category.name) silinsin mi?",
+                                    isPresented: $isDeleteConfirming,
+                                    titleVisibility: .visible
+                                ) {
+                                    Button("Sil", role: .destructive) {
+                                        store.deleteCategory(category)
+                                        dismiss()
+                                    }
+                                } message: {
+                                    Text(
+                                        "Bu kategorideki \(store.expenseCount(in: category)) harcama silinmez, “Diğer” kategorisine taşınır."
+                                    )
+                                }
                             }
                         }
                     }
                     .monduoRow()
                 }
                 .monduoScreen()
-                .navigationTitle(category.name)
+                .navigationTitle(isNew ? "Yeni kategori" : category.name)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -173,21 +190,19 @@
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
-                            if let index = store.categories.firstIndex(where: {
-                                $0.id == category.id
-                            }) {
-                                store.categories[index].limit = limit
-                                store.categories[index].symbol = symbol
-                                store.categories[index].color = color
-                            }
+                            store.update(
+                                category, name: name, symbol: symbol, color: color,
+                                limit: max(0, limit))
                             dismiss()
                         } label: {
                             Text("Kaydet").prominentButtonLabel()
                         }
                         .buttonStyle(.glassProminent)
+                        .disabled(name.fitted(40).isEmpty)
                     }
                 }
                 .onAppear {
+                    name = category.name
                     limit = category.limit
                     symbol = category.symbol
                     color = category.color

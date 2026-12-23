@@ -5,13 +5,14 @@ import SupabaseBackend
 nonisolated struct AppServices: Sendable {
     let auth: any AuthService
     let households: any HouseholdRepository
-    let shoppingList: any ShoppingListRepository
+    let householdData: any HouseholdDataRepository
+    let cache: any HouseholdCache
 
     static func live(_ configuration: AppConfiguration) -> AppServices {
         let supabase = SupabaseServices(
             configuration: configuration.backend, sessionStorage: .keychain)
         return AppServices(
             auth: supabase.auth, households: supabase.households,
-            shoppingList: supabase.shoppingList)
+            householdData: supabase.householdData, cache: HouseholdFileCache())
     }
 }

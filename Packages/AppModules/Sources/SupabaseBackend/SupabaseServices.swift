@@ -15,6 +15,7 @@ public final class SupabaseServices: Sendable {
     public let auth: any AuthService
     public let households: any HouseholdRepository
     public let shoppingList: any ShoppingListRepository
+    public let householdData: any HouseholdDataRepository
 
     public init(configuration: SupabaseBackendConfiguration, sessionStorage: SessionStorage) {
         let transport = URLSessionConfiguration.default
@@ -37,5 +38,6 @@ public final class SupabaseServices: Sendable {
         auth = SupabaseAuthService(client: client)
         households = SupabaseHouseholdRepository(client: client)
         shoppingList = SupabaseShoppingListRepository(client: client)
+        householdData = SupabaseHouseholdDataRepository(client: client)
     }
 }

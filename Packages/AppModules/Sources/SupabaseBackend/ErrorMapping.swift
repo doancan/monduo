@@ -21,8 +21,10 @@ enum ErrorMapping {
         if let error = error as? PostgrestError {
             switch error.code {
             case "HM001": return .alreadyInHousehold
+            case "HM002": return .lastOwner
+            case "HM003": return .tooManyAttempts
             case "42501": return .forbidden
-            case "23502", "23505", "23514", "22001": return .rejected
+            case "22001", "22003", "23502", "23503", "23505", "23514": return .rejected
             case "PGRST301", "PGRST302", "PGRST303": return .notAuthenticated
             default:
                 logger.error(

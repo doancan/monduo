@@ -10,6 +10,7 @@
         @State private var query = ""
         @State private var group: String?
         @State private var selected: ServiceTemplate?
+        @State private var name = ""
         @State private var amount: Decimal?
         @State private var day = Calendar.current.component(.day, from: .now)
 
@@ -32,8 +33,12 @@
                         Form {
                             Group {
                                 Section {
-                                    Label(selected.name, systemImage: selected.symbol)
-                                        .font(.headline)
+                                    HStack(spacing: 12) {
+                                        IconBadge(symbol: selected.symbol, tint: .accentColor)
+                                        TextField("Adı", text: $name)
+                                            .font(.headline)
+                                            .textInput(.sentence)
+                                    }
                                     TextField(
                                         "Tutar", value: $amount, format: .currency(code: "TRY")
                                     )
@@ -42,7 +47,7 @@
                                     Stepper("Her ay \(day). gün", value: $day, in: 1...31)
                                 } footer: {
                                     Text(
-                                        "Ödeme gününden önce hatırlatılır ve güvenle harcanabilir tutardan düşülür."
+                                        "Yaklaşan ödemelerde görünür ve güvenle harcanabilir tutardan düşülür."
                                     )
                                 }
                             }
@@ -132,16 +137,18 @@
         private func choose(_ template: ServiceTemplate) {
             withAnimation {
                 selected = template
+                name = template.name
                 amount = template.typicalAmount > 0 ? template.typicalAmount : nil
             }
         }
 
         private func save() {
             guard let selected, let amount, amount > 0 else { return }
-            store.subscriptions.append(
+            let name = name.fitted(80)
+            store.save(
                 Subscription(
-                    name: selected.name, amount: amount, day: day, symbol: selected.symbol,
-                    since: .now))
+                    name: name.isEmpty ? selected.name : name, amount: amount, day: day,
+                    symbol: selected.symbol, since: .now), in: \.subscriptions)
             dismiss()
         }
     }

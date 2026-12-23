@@ -1,7 +1,7 @@
 import AuthFeature
+import DashboardFeature
 import DesignSystem
 import HouseholdFeature
-import ShoppingFeature
 import SwiftUI
 
 /// Shows the screen the root model selects. Each screen gets its own navigation stack.
@@ -53,16 +53,15 @@ struct RootView: View {
                 CreateHouseholdView(model: model)
                     .toolbar { AccountMenu(root: root) }
             }
-        case .shoppingList(let model):
-            NavigationStack {
-                ShoppingListView(model: model)
-                    .toolbar { AccountMenu(root: root) }
-            }
+        case .household(let session):
+            MainTabs(session: session) { AccountSection(root: root) }
+                // A different household starts with fresh tabs.
+                .id(ObjectIdentifier(session))
         }
     }
 }
 
-/// Privacy, sign-out and account deletion, reachable from every signed-in screen.
+/// Privacy, sign-out and account deletion before there is a household.
 private struct AccountMenu: ToolbarContent {
     let root: RootModel
     @State private var deletion: DeleteAccountModel?
@@ -70,19 +69,54 @@ private struct AccountMenu: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Link(destination: MonduoLinks.privacyPolicy) {
-                    Label("root.privacy", systemImage: "hand.raised")
-                }
-                Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {
-                    Task { await root.signOut() }
-                }
-                Divider()
-                Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
-                    deletion = root.makeDeleteAccountModel()
-                }
+                AccountActions(root: root, deletion: $deletion)
             } label: {
                 Label("root.account", systemImage: "person.crop.circle")
             }
+            .modifier(AccountDialogs(root: root, deletion: $deletion))
+        }
+    }
+}
+
+/// The same actions as rows of the family sheet.
+private struct AccountSection: View {
+    let root: RootModel
+    @State private var deletion: DeleteAccountModel?
+
+    var body: some View {
+        Section("root.account") {
+            AccountActions(root: root, deletion: $deletion)
+        }
+        .modifier(AccountDialogs(root: root, deletion: $deletion))
+    }
+}
+
+private struct AccountActions: View {
+    let root: RootModel
+    @Binding var deletion: DeleteAccountModel?
+
+    var body: some View {
+        Link(destination: MonduoLinks.privacyPolicy) {
+            Label("root.privacy", systemImage: "hand.raised")
+        }
+        .monduoAction()
+        Button("root.signOut", systemImage: "rectangle.portrait.and.arrow.right") {
+            Task { await root.signOut() }
+        }
+        .monduoAction()
+        Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
+            deletion = root.makeDeleteAccountModel()
+        }
+        .monduoAction(role: .destructive)
+    }
+}
+
+private struct AccountDialogs: ViewModifier {
+    let root: RootModel
+    @Binding var deletion: DeleteAccountModel?
+
+    func body(content: Content) -> some View {
+        content
             .sheet(
                 isPresented: Binding(
                     get: { deletion != nil }, set: { if !$0 { deletion = nil } })
@@ -99,7 +133,6 @@ private struct AccountMenu: ToolbarContent {
             } message: {
                 Text(root.signOutError?.userMessage ?? "")
             }
-        }
     }
 }
 

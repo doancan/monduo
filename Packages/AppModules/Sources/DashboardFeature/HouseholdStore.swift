@@ -2,28 +2,31 @@ import Core
 import Observation
 import SwiftUI
 
-/// The household's data and the rules on top of it, shared by every tab. Held in memory only:
-/// each area moves to its own repository as it is connected to the backend.
+/// The household's data and the rules on top of it, shared by every tab. It knows nothing about the
+/// server: `HouseholdSession` fills it and sends what changes.
 @Observable
 final class HouseholdStore {
-    let householdName: String
+    var householdID = UUID()
+    var householdName: String
     /// True for made-up data, which the app labels as such.
     var isSample = false
-    let members: [Member]
+    var members: [Member]
     /// The signed-in member; listed first.
     var me: Member { members[0] }
 
-    var shopping: [ShoppingEntry] = []
+    var shopping: [ShoppingEntry] = [] { didSet { recalculate() } }
     var stock: [StockItem] = []
-    var belongings: [Belonging] = []
-    var expenses: [Expense] = []
+    var belongings: [Belonging] = [] { didSet { recalculate() } }
+    var expenses: [Expense] = [] { didSet { recalculate() } }
     var categories: [BudgetCategory] = []
     var payments: [UpcomingPayment] = []
     var reminders: [Reminder] = []
-    var installments: [Installment] = []
-    var subscriptions: [Subscription] = []
-    var statements: [CardStatement] = []
+    var installments: [Installment] = [] { didSet { recalculate() } }
+    var subscriptions: [Subscription] = [] { didSet { recalculate() } }
+    var statements: [CardStatement] = [] { didSet { recalculate() } }
     var goals: [SavingsGoal] = []
+    /// While a whole snapshot is being put in place; derived numbers follow once at the end.
+    var isLoading = false
     static let limitWarningRatio = 0.8
     var incomes: [IncomeSource] = []
     /// Money in the members' current accounts today.
@@ -52,24 +55,41 @@ final class HouseholdStore {
     /// The quick-add sheet, opened from the trailing + of any tab.
     var isQuickAddPresented = false
     var hasInvitedFamily: Bool { members.count > 1 }
+    /// "Eşimle" needs to know who the adults are, which the server does not store yet.
+    var visibilities: [Visibility] {
+        isSample ? Visibility.allCases : [.household, .personal]
+    }
+    /// A few words that are sure to find something.
+    var searchSuggestions: [String] {
+        guard !isSample else { return ["HDMI kablo", "Garanti", "Pil", "Fatura"] }
+        return Array(
+            (belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
+                + expenses.prefix(2).map(\.title)).uniqued().prefix(5))
+    }
     /// Things this household buys again and again.
     var usuals: [String] = []
     var recentSearches: [String] = []
     /// A household that has just been created: no list, stock or spending yet.
-    var isFresh: Bool { shopping.isEmpty && stock.isEmpty && expenses.isEmpty }
-    var setupSteps: [(title: String, detail: String, isDone: Bool)] {
-        [
-            ("Aileni davet et", "Liste ve bütçe herkesle paylaşılır", hasInvitedFamily),
-            ("İlk ürünü listeye ekle", "Sağ üstteki + ile birkaç saniyede", !shopping.isEmpty),
-            ("Aylık bütçeni belirle", "Harcadıkça ayın gidişatını görürsün", false),
-        ]
+    var isFresh: Bool { shopping.isEmpty && stock.isEmpty && expenses.isEmpty && !hasBudget }
+    var hasBudget: Bool { monthlyBudget > 0 || cashOnHand > 0 || !incomes.isEmpty }
+
+    enum SetupStep: CaseIterable { case invite, list, budget }
+
+    func isDone(_ step: SetupStep) -> Bool {
+        switch step {
+        case .invite: hasInvitedFamily
+        case .list: !shopping.isEmpty || !stock.isEmpty
+        case .budget: monthlyBudget > 0
+        }
     }
 
     /// Recently used merchants for one-tap entry, newest first, without duplicates.
     var recentMerchants: [(title: String, category: String, amount: Decimal)] {
         var seen = Set<String>()
         return expenses.compactMap { expense in
-            guard !seen.contains(expense.title), expense.visibility != .personal else { return nil }
+            guard !seen.contains(expense.title), !expense.isPersonal, expense.amount > 0 else {
+                return nil
+            }
             seen.insert(expense.title)
             return (expense.title, expense.category, expense.amount)
         }
@@ -109,10 +129,43 @@ final class HouseholdStore {
         for index in expenses.indices where expenses[index].category == category.name {
             expenses[index].category = "Diğer"
         }
-        if let other = categories.firstIndex(where: { $0.name == "Diğer" }) {
-            categories[other].spent += category.spent
+        for index in installments.indices where installments[index].category == category.name {
+            installments[index].category = "Diğer"
         }
         categories.removeAll { $0.id == category.id }
+        addSampleSpending(category.spent, to: "Diğer")
+        recalculate()
+    }
+
+    /// Edits a category or adds a new one. Its spending follows a changed name.
+    func update(
+        _ category: BudgetCategory, name: String, symbol: String, color: Color, limit: Decimal
+    ) {
+        let wanted = name.fitted(40)
+        let isTaken = categories.contains { $0.id != category.id && $0.name == wanted }
+        let name = wanted.isEmpty || isTaken ? category.name : wanted
+        guard !name.isEmpty else { return }
+        guard let index = categories.firstIndex(where: { $0.id == category.id }) else {
+            categories.append(
+                BudgetCategory(
+                    id: category.id, name: name, symbol: symbol, color: color, spent: 0,
+                    limit: limit))
+            return
+        }
+        categories[index].name = name
+        categories[index].symbol = symbol
+        categories[index].color = color
+        categories[index].limit = limit
+        guard name != category.name else { return }
+        isLoading = true
+        for index in expenses.indices where expenses[index].category == category.name {
+            expenses[index].category = name
+        }
+        for index in installments.indices where installments[index].category == category.name {
+            installments[index].category = name
+        }
+        isLoading = false
+        recalculate()
     }
 
     func expenseCount(in category: BudgetCategory) -> Int {
@@ -122,25 +175,31 @@ final class HouseholdStore {
     /// The last expense added from quick add, kept briefly so the toast can undo it.
     var lastAdded: Expense?
 
-    /// The instalment plan created together with `lastAdded`, if any.
-    private var lastAddedPlan: Installment.ID?
-
     func undoLastAdded() {
         guard let last = lastAdded else { return }
-        if let plan = lastAddedPlan { installments.removeAll { $0.id == plan } }
-        lastAddedPlan = nil
-        expenses.removeAll { $0.id == last.id }
-        if last.visibility != .personal,
-            let index = categories.firstIndex(where: { $0.name == last.category })
-        {
-            categories[index].spent -= last.amount
-        }
+        delete(last)
         lastAdded = nil
+    }
+
+    /// Deletes a record, and the instalment plan it started.
+    func delete(_ expense: Expense) {
+        guard expenses.contains(where: { $0.id == expense.id }) else { return }
+        if let plan = expense.planID { installments.removeAll { $0.id == plan } }
+        expenses.removeAll { $0.id == expense.id }
+        if !expense.isPersonal { addSampleSpending(-expense.amount, to: expense.category) }
+    }
+
+    /// The sample's category totals are made up, so they are adjusted instead of recalculated.
+    private func addSampleSpending(_ amount: Decimal, to category: String) {
+        guard isSample, let index = categories.firstIndex(where: { $0.name == category }) else {
+            return
+        }
+        categories[index].spent += amount
     }
 
     func addToList(usual name: String) {
         guard !shopping.contains(where: { $0.name == name && !$0.isInCart }) else { return }
-        shopping.append(ShoppingEntry(name: name, quantity: "", category: "Diğer", addedBy: me))
+        addToList(name: name, category: Aisle.guess(name).title)
     }
 
     func remember(search query: String) {
@@ -159,8 +218,11 @@ final class HouseholdStore {
 
     // MARK: Derived
 
-    var spentThisMonth: Decimal { categories.reduce(0) { $0 + $1.spent } }
-    var installmentsThisMonth: Decimal { installments.reduce(0) { $0 + $1.monthly } }
+    /// Spending of this month whose category is gone or was never chosen.
+    var uncategorizedSpent: Decimal = 0
+    var spentThisMonth: Decimal { categories.reduce(uncategorizedSpent) { $0 + $1.spent } }
+    var activeInstallments: [Installment] { installments.filter(\.isActive) }
+    var installmentsThisMonth: Decimal { activeInstallments.reduce(0) { $0 + $1.monthly } }
     var subscriptionsMonthly: Decimal { subscriptions.reduce(0) { $0 + $1.amount } }
     /// Change against last month as a ratio (−0.14 = 14% less).
     var changeFromLastMonth: Double? {
@@ -182,7 +244,7 @@ final class HouseholdStore {
     }
     var expiringWarranties: [Belonging] {
         belongings.filter {
-            ($0.warrantyEnds?.timeIntervalSinceNow ?? .infinity) < 60 * 60 * 24 * 31
+            (0..<60 * 60 * 24 * 31).contains($0.warrantyEnds?.timeIntervalSinceNow ?? .infinity)
         }
     }
 
@@ -190,6 +252,8 @@ final class HouseholdStore {
 
     /// Spending per day of the month, from the 1st.
     var dailySpending: [Double] = []
+    /// Shared spending of this month, with the shares of earlier instalment purchases.
+    var sharedThisMonth: [Expense] = []
 
     /// Cumulative spending from the 1st of the month to today.
     var cumulativeSpending: [SpendPoint] {
@@ -225,7 +289,7 @@ final class HouseholdStore {
     }
 
     struct UpcomingEvent: Identifiable {
-        let id = UUID()
+        var id: String { "\(title) \(date.timeIntervalSince1970)" }
         let date: Date
         let title: String
         let detail: String
@@ -247,8 +311,8 @@ final class HouseholdStore {
         return (fromPayments + fromReminders).sorted { $0.date < $1.date }.prefix(5).map { $0 }
     }
 
-    struct Activity: Identifiable {
-        let id = UUID()
+    struct Activity: Identifiable, Hashable {
+        var id = UUID()
         let member: Member
         let text: String
         let date: Date
@@ -317,8 +381,7 @@ final class HouseholdStore {
             lines.append(.init(title: "\(statement.bank) ekstresi", amount: statement.amount))
         }
         let billsDue = subscriptions.filter { subscription in
-            let due = Self.nextOccurrence(of: subscription.day)
-            return due < nextDate
+            subscription.nextRenewal < nextDate
         }
         if !billsDue.isEmpty {
             lines.append(
@@ -371,7 +434,10 @@ final class HouseholdStore {
 
     /// Shared and partners-only spending this period: who paid what, who owes what.
     var balances: [Balance] {
-        let shared = expenses.filter { $0.visibility != .personal }
+        // Somebody who has left can no longer pay or be paid.
+        let shared = (isSample ? expenses : sharedThisMonth).filter {
+            $0.visibility != .personal && $0.paidBy != .former
+        }
         let total = shared.reduce(Decimal(0)) { $0 + $1.amount }
         return adults.map { member in
             let paid = shared.filter { $0.paidBy == member }.reduce(Decimal(0)) { $0 + $1.amount }
@@ -401,19 +467,40 @@ final class HouseholdStore {
         guard !isOnList(item) else { return }
         shopping.append(
             ShoppingEntry(
-                name: item.name, quantity: "1 \(item.unit)", category: "Stoktan", addedBy: me,
+                name: item.name, quantity: "1 \(item.unit)", category: Aisle.guess(item.name).title,
+                addedBy: me,
                 linkedStockID: item.id))
     }
 
-    func addToList(name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        shopping.append(ShoppingEntry(name: trimmed, quantity: "", category: "Diğer", addedBy: me))
+    func addToList(name: String, quantity: String = "", category: String = "Diğer") {
+        let name = name.fitted(80)
+        guard !name.isEmpty else { return }
+        shopping.append(
+            ShoppingEntry(
+                name: name, quantity: quantity.fitted(20), category: category, addedBy: me))
+    }
+
+    /// Adds a new record or replaces the one with the same id.
+    func save<Item: Identifiable>(
+        _ item: Item, in list: ReferenceWritableKeyPath<HouseholdStore, [Item]>
+    ) {
+        if let index = self[keyPath: list].firstIndex(where: { $0.id == item.id }) {
+            self[keyPath: list][index] = item
+        } else {
+            self[keyPath: list].append(item)
+        }
+    }
+
+    func delete<Item: Identifiable>(
+        _ item: Item, from list: ReferenceWritableKeyPath<HouseholdStore, [Item]>
+    ) {
+        self[keyPath: list].removeAll { $0.id == item.id }
     }
 
     func toggleCart(_ entry: ShoppingEntry) {
         guard let index = shopping.firstIndex(where: { $0.id == entry.id }) else { return }
         shopping[index].isInCart.toggle()
+        shopping[index].inCartAt = shopping[index].isInCart ? .now : nil
     }
 
     func remove(_ entry: ShoppingEntry) {
@@ -431,37 +518,28 @@ final class HouseholdStore {
             if let stockID = entry.linkedStockID,
                 let index = stock.firstIndex(where: { $0.id == stockID })
             {
-                stock[index].quantity += 1
+                stock[index].quantity += entry.boughtCount
             }
         }
         shopping.removeAll(where: \.isInCart)
         if total > 0 {
-            expenses.insert(
-                Expense(
-                    title: "Market alışverişi", category: "Market", amount: total, date: .now,
-                    paidBy: me, visibility: .household),
-                at: 0)
-            if let index = categories.firstIndex(where: { $0.name == "Market" }) {
-                categories[index].spent += total
-            }
+            let market = categories.contains { $0.name == "Market" } ? "Market" : "Diğer"
+            addExpense(title: "Market alışverişi", amount: total, category: market)
         }
     }
 
     func addExpense(
         title: String, amount: Decimal, category: String, visibility: Visibility = .household,
-        paidBy: Member? = nil, date: Date = .now
+        paidBy: Member? = nil, date: Date = .now, planID: Installment.ID? = nil
     ) {
+        // Nobody else can have paid for what only I may see.
+        let payer = visibility == .personal ? me : paidBy ?? me
         let expense = Expense(
-            title: title, category: category, amount: amount, date: date, paidBy: paidBy ?? me,
-            visibility: visibility)
+            title: title, category: category, amount: amount, date: date, paidBy: payer,
+            visibility: visibility, planID: planID, ownerID: me.id)
         expenses.insert(expense, at: 0)
         lastAdded = expense
-        lastAddedPlan = nil
-        if visibility != .personal,
-            let index = categories.firstIndex(where: { $0.name == category })
-        {
-            categories[index].spent += amount
-        }
+        if visibility != .personal { addSampleSpending(amount, to: category) }
     }
 
     /// Records a purchase in instalments: only the first share counts in this period (FR-074).
@@ -472,13 +550,13 @@ final class HouseholdStore {
         let shares = Installment.shares(of: total, count: count)
         guard shares.count > 1 else { return }
         let plan = Installment(
-            title: title, card: card, category: category, monthly: shares[1], paidCount: 1,
-            totalCount: count)
+            title: title, card: card, category: category, monthly: shares[1], totalCount: count,
+            startedOn: date, visibility: visibility,
+            paidBy: visibility == .personal ? me : paidBy ?? me, ownerID: me.id)
         installments.append(plan)
         addExpense(
             title: title, amount: shares[0], category: category, visibility: visibility,
-            paidBy: paidBy, date: date)
-        lastAddedPlan = plan.id
+            paidBy: paidBy, date: date, planID: plan.id)
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
@@ -490,12 +568,35 @@ final class HouseholdStore {
 
     /// Takes one of the member's own shared records out of the shared budget.
     func makePersonal(_ expense: Expense) {
-        guard expense.paidBy == me, expense.visibility != .personal,
+        guard canMakePersonal(expense),
             let index = expenses.firstIndex(where: { $0.id == expense.id })
         else { return }
-        expenses[index].visibility = .personal
-        if let category = categories.firstIndex(where: { $0.name == expense.category }) {
-            categories[category].spent -= expense.amount
+        if let plan = installments.firstIndex(where: { $0.id == expense.planID }) {
+            installments[plan].visibility = .personal
         }
+        expenses[index].visibility = .personal
+        addSampleSpending(-expense.amount, to: expense.category)
+    }
+
+    func canMakePersonal(_ expense: Expense) -> Bool {
+        expense.paidBy == me && !expense.isPersonal && (expense.ownerID ?? me.id) == me.id
+    }
+
+    /// Writes this month's payment as spending and moves the bill to its next date.
+    func markPaid(_ subscription: Subscription) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
+            return
+        }
+        subscriptions[index].lastPaid = subscriptions[index].nextRenewal
+        let bills = categories.contains { $0.name == "Faturalar" } ? "Faturalar" : "Diğer"
+        addExpense(title: subscription.name, amount: subscription.amount, category: bills)
+    }
+}
+
+extension Sequence where Element: Hashable {
+    /// The elements in order, each only once.
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
     }
 }

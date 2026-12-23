@@ -7,6 +7,9 @@
     struct PlanList: View {
         @Environment(HouseholdStore.self) private var store
         @State private var showsAdvanced = false
+        @State private var isIncomePresented = false
+        @State private var isBudgetPresented = false
+        @State private var editingIncome: IncomeSource?
 
         var body: some View {
             @Bindable var store = store
@@ -23,6 +26,9 @@
                                         .monospacedDigit()
                                         .moneyPrivacy(store.hidesAmounts)
                                 }
+                                .contentShape(.rect)
+                                .onTapGesture { editingIncome = income }
+                                .accessibilityAddTraits(.isButton)
                                 Stepper(value: $income.day, in: 1...31) {
                                     // "Her ay 15. gün": avoids generating the Turkish suffix after a number.
                                     Text("Her ay \(income.day). gün")
@@ -30,6 +36,8 @@
                             }
                             .padding(.vertical, 2)
                         }
+                        Button("Gelir ekle", systemImage: "plus") { isIncomePresented = true }
+                            .monduoAction()
                     } header: {
                         Text("Gelirler ve maaş günleri")
                     } footer: {
@@ -39,21 +47,28 @@
                     }
 
                     Section {
-                        Picker("Yöntem", selection: $store.budgetMethod) {
-                            ForEach(
-                                showsAdvanced ? BudgetMethod.allCases : [.payday, .monthly],
-                                id: \.self
-                            ) {
-                                Text($0.rawValue)
-                            }
+                        AmountRow("Aylık bütçe", value: store.monthlyBudget.lira)
+                        AmountRow("Hesaplardaki para", value: store.cashOnHand.lira)
+                        Button("Bütçeyi ayarla", systemImage: "slider.horizontal.3") {
+                            isBudgetPresented = true
                         }
-                        LabeledContent("Aylık esnek bütçe", value: store.monthlyBudget.lira)
-                            .moneyPrivacy(store.hidesAmounts)
-                        Toggle("Gelişmiş yöntemleri göster", isOn: $showsAdvanced.animation())
+                        .monduoAction()
+                        // The other methods are designed but change nothing yet.
+                        if store.isSample {
+                            Picker("Yöntem", selection: $store.budgetMethod) {
+                                ForEach(
+                                    showsAdvanced ? BudgetMethod.allCases : [.payday, .monthly],
+                                    id: \.self
+                                ) {
+                                    Text($0.rawValue)
+                                }
+                            }
+                            Toggle("Gelişmiş yöntemleri göster", isOn: $showsAdvanced.animation())
+                        }
                     } header: {
-                        Text("Bütçe yöntemi")
+                        Text("Bütçe")
                     } footer: {
-                        Text(store.budgetMethod.explanation)
+                        if store.isSample { Text(store.budgetMethod.explanation) }
                     }
 
                     Section {
@@ -98,23 +113,29 @@
                         )
                     }
 
-                    Section {
-                        Toggle("Eşim harcama ekleyince", isOn: $store.notifyOnPartnerExpense)
-                        Toggle("Çocuklar harcama ekleyince", isOn: $store.notifyOnChildExpense)
-                        Toggle("Kategori limitinin %80'i ve aşımı", isOn: $store.notifyOnLimit)
-                        Toggle("Ödeme ve ekstre günü", isOn: $store.notifyOnPaymentDue)
-                    } header: {
-                        Text("Bildirimlerim")
-                    } footer: {
-                        Text(
-                            "Bu ayarlar yalnızca sizin içindir; her üye kendi bildirimlerini seçer."
-                        )
+                    // Notifications are not sent yet, so real households are not offered a choice.
+                    if store.isSample {
+                        Section {
+                            Toggle("Eşim harcama ekleyince", isOn: $store.notifyOnPartnerExpense)
+                            Toggle("Çocuklar harcama ekleyince", isOn: $store.notifyOnChildExpense)
+                            Toggle("Kategori limitinin %80'i ve aşımı", isOn: $store.notifyOnLimit)
+                            Toggle("Ödeme ve ekstre günü", isOn: $store.notifyOnPaymentDue)
+                        } header: {
+                            Text("Bildirimlerim")
+                        } footer: {
+                            Text(
+                                "Bu ayarlar yalnızca sizin içindir; her üye kendi bildirimlerini seçer."
+                            )
+                        }
                     }
                 }
                 .monduoRow()
             }
             .monduoScreen()
             .listSectionSpacing(.compact)
+            .sheet(isPresented: $isIncomePresented) { IncomeEditor(income: nil) }
+            .sheet(isPresented: $isBudgetPresented) { BudgetEditor() }
+            .sheet(item: $editingIncome) { IncomeEditor(income: $0) }
         }
     }
 #endif

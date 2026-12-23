@@ -8,6 +8,9 @@ public enum TextInputKind {
     case sentence
     case email
     case oneTimeCode
+    /// Letters and digits typed from another screen or read aloud.
+    case inviteCode
+    case givenName
 }
 
 extension View {
@@ -35,6 +38,16 @@ private struct TextInputModifier: ViewModifier {
                 content
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
+                    .autocorrectionDisabled()
+            case .inviteCode:
+                content
+                    .keyboardType(.asciiCapable)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            case .givenName:
+                content
+                    .textContentType(.givenName)
+                    .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
             }
         #else

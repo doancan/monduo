@@ -25,14 +25,17 @@
                             }
                             .padding(.vertical, 6)
                             .accessibilityElement(children: .combine)
-                            Button {
-                                withAnimation { isSettled = true }
-                            } label: {
-                                Label("Hesaplaştık", systemImage: "checkmark.circle")
-                                    .frame(maxWidth: .infinity)
-                                    .prominentButtonLabel()
+                            // Real households cannot record the transfer yet.
+                            if store.isSample {
+                                Button {
+                                    withAnimation { isSettled = true }
+                                } label: {
+                                    Label("Hesaplaştık", systemImage: "checkmark.circle")
+                                        .frame(maxWidth: .infinity)
+                                        .prominentButtonLabel()
+                                }
+                                .buttonStyle(.glassProminent)
                             }
-                            .buttonStyle(.glassProminent)
                         }
                     } else {
                         ContentUnavailableView(

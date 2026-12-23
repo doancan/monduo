@@ -1,0 +1,271 @@
+import Foundation
+
+// The rows of a household. Ids come from the device, so a resent write is harmless.
+
+/// Who can see a spending record (ADR-0009).
+public enum RecordVisibility: String, Codable, Sendable {
+    case household, partners, personal
+}
+
+/// A line of the shared shopping list.
+public struct ShoppingRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var quantity: String?
+    public var category: String
+    public var stockItemId: UUID?
+    public var inCartAt: Date?
+    public var createdBy: UUID?
+    public var createdAt: Date?
+
+    public init(
+        id: UUID, name: String, quantity: String? = nil, category: String, stockItemId: UUID? = nil,
+        inCartAt: Date? = nil, createdBy: UUID? = nil, createdAt: Date? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.quantity = quantity
+        self.category = category
+        self.stockItemId = stockItemId
+        self.inCartAt = inCartAt
+        self.createdBy = createdBy
+        self.createdAt = createdAt
+    }
+}
+
+/// A consumable that is counted. `quantity` only changes through movements.
+public struct StockRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var unit: String
+    public var minimum: Int
+    public var place: String
+    public var symbol: String
+    public var quantity: Int
+
+    public init(
+        id: UUID, name: String, unit: String, minimum: Int, place: String, symbol: String,
+        quantity: Int
+    ) {
+        self.id = id
+        self.name = name
+        self.unit = unit
+        self.minimum = minimum
+        self.place = place
+        self.symbol = symbol
+        self.quantity = quantity
+    }
+}
+
+/// A thing the household keeps, and where it is.
+public struct BelongingRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var symbol: String
+    public var room: String
+    public var place: String
+    public var purchasedOn: CalendarDay?
+    public var priceKurus: Int?
+    public var store: String
+    public var warrantyEndsOn: CalendarDay?
+    public var maintenance: String
+
+    public init(
+        id: UUID, name: String, symbol: String, room: String, place: String,
+        purchasedOn: CalendarDay? = nil, priceKurus: Int? = nil, store: String,
+        warrantyEndsOn: CalendarDay? = nil, maintenance: String
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.room = room
+        self.place = place
+        self.purchasedOn = purchasedOn
+        self.priceKurus = priceKurus
+        self.store = store
+        self.warrantyEndsOn = warrantyEndsOn
+        self.maintenance = maintenance
+    }
+}
+
+/// A budget category with its monthly limit.
+public struct CategoryRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var symbol: String
+    public var color: String
+    public var limitKurus: Int
+
+    public init(
+        id: UUID, name: String, symbol: String, color: String, limitKurus: Int
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.color = color
+        self.limitKurus = limitKurus
+    }
+}
+
+/// One spending record; negative for a refund. A missing category means "other".
+public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var title: String
+    public var categoryId: UUID?
+    public var amountKurus: Int
+    public var spentOn: CalendarDay
+    public var visibility: RecordVisibility
+    public var installmentPlanId: UUID?
+    public var paidBy: UUID?
+    public var ownerId: UUID?
+    public var createdAt: Date?
+
+    public init(
+        id: UUID, title: String, categoryId: UUID? = nil, amountKurus: Int, spentOn: CalendarDay,
+        visibility: RecordVisibility, installmentPlanId: UUID? = nil, paidBy: UUID? = nil,
+        ownerId: UUID? = nil, createdAt: Date? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.categoryId = categoryId
+        self.amountKurus = amountKurus
+        self.spentOn = spentOn
+        self.visibility = visibility
+        self.installmentPlanId = installmentPlanId
+        self.paidBy = paidBy
+        self.ownerId = ownerId
+        self.createdAt = createdAt
+    }
+}
+
+/// A purchase paid in monthly shares. The first share is an expense of its own.
+public struct InstallmentRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var title: String
+    public var card: String
+    public var categoryId: UUID?
+    public var monthlyKurus: Int
+    public var totalCount: Int
+    public var startedOn: CalendarDay
+    public var visibility: RecordVisibility
+    public var paidBy: UUID?
+    public var ownerId: UUID?
+
+    public init(
+        id: UUID, title: String, card: String, categoryId: UUID? = nil, monthlyKurus: Int,
+        totalCount: Int, startedOn: CalendarDay, visibility: RecordVisibility, paidBy: UUID? = nil,
+        ownerId: UUID? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.card = card
+        self.categoryId = categoryId
+        self.monthlyKurus = monthlyKurus
+        self.totalCount = totalCount
+        self.startedOn = startedOn
+        self.visibility = visibility
+        self.paidBy = paidBy
+        self.ownerId = ownerId
+    }
+}
+
+/// A bill or subscription that comes back every month.
+public struct SubscriptionRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var amountKurus: Int
+    public var day: Int
+    public var symbol: String
+    public var startedOn: CalendarDay
+    public var lastPaidOn: CalendarDay?
+
+    public init(
+        id: UUID, name: String, amountKurus: Int, day: Int, symbol: String, startedOn: CalendarDay,
+        lastPaidOn: CalendarDay? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.amountKurus = amountKurus
+        self.day = day
+        self.symbol = symbol
+        self.startedOn = startedOn
+        self.lastPaidOn = lastPaidOn
+    }
+}
+
+/// A card statement waiting to be paid.
+public struct StatementRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var bank: String
+    public var amountKurus: Int
+    public var dueOn: CalendarDay
+
+    public init(
+        id: UUID, bank: String, amountKurus: Int, dueOn: CalendarDay
+    ) {
+        self.id = id
+        self.bank = bank
+        self.amountKurus = amountKurus
+        self.dueOn = dueOn
+    }
+}
+
+/// A shared savings goal.
+public struct GoalRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var symbol: String
+    public var savedKurus: Int
+    public var targetKurus: Int
+    public var deadline: CalendarDay
+
+    public init(
+        id: UUID, name: String, symbol: String, savedKurus: Int, targetKurus: Int,
+        deadline: CalendarDay
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.savedKurus = savedKurus
+        self.targetKurus = targetKurus
+        self.deadline = deadline
+    }
+}
+
+/// A member's regular income.
+public struct IncomeRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var memberId: UUID
+    public var title: String
+    public var amountKurus: Int
+    public var day: Int
+
+    public init(
+        id: UUID, memberId: UUID, title: String, amountKurus: Int, day: Int
+    ) {
+        self.id = id
+        self.memberId = memberId
+        self.title = title
+        self.amountKurus = amountKurus
+        self.day = day
+    }
+}
+
+/// Budget choices of the household.
+public struct BudgetSettings: Codable, Equatable, Sendable {
+    public var monthlyBudgetKurus: Int
+    public var cashKurus: Int
+    public var bufferKurus: Int
+    public var method: String
+    public var splitRule: String
+
+    public init(
+        monthlyBudgetKurus: Int, cashKurus: Int, bufferKurus: Int, method: String, splitRule: String
+    ) {
+        self.monthlyBudgetKurus = monthlyBudgetKurus
+        self.cashKurus = cashKurus
+        self.bufferKurus = bufferKurus
+        self.method = method
+        self.splitRule = splitRule
+    }
+}

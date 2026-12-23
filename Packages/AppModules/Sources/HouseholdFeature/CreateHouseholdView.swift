@@ -47,6 +47,23 @@ public struct CreateHouseholdView: View {
                         bundle: .module)
                 }
             }
+
+            MemberNameSection(name: $model.memberName)
+
+            Section {
+                NavigationLink {
+                    JoinHouseholdView(model: model.makeJoinModel())
+                } label: {
+                    Label {
+                        Text("household.join.link", bundle: .module)
+                    } icon: {
+                        Image(systemName: "envelope.open")
+                    }
+                }
+                .monduoRow()
+            } footer: {
+                Text("household.join.linkFooter", bundle: .module)
+            }
         }
         .monduoScreen()
         .navigationTitle(Text("household.create.title", bundle: .module))
