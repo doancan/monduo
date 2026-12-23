@@ -8,8 +8,12 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
 
     func format(_ value: Decimal) -> String {
         let style = Decimal.FormatStyle.Currency(code: "TRY", locale: locale)
-        // Whole liras stay short, and a typed fraction is never cut off.
-        return value.formatted(style.precision(.fractionLength(0...fractionDigits)))
+        // As `lira` shows money: no decimals for whole amounts, never a single one.
+        var whole = Decimal()
+        var copy = value
+        NSDecimalRound(&whole, &copy, 0, .plain)
+        return value.formatted(
+            style.precision(.fractionLength(whole == value ? 0 : fractionDigits)))
     }
 
     var parseStrategy: Strategy { Strategy(locale: locale) }

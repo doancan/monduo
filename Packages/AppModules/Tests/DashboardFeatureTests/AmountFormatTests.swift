@@ -27,6 +27,11 @@ struct AmountFormatTests {
         #expect(throws: (any Error).self) { try turkish.parseStrategy.parse(text) }
     }
 
+    @Test func moneyNeverShowsASingleDecimal() {
+        #expect(turkish.format(12.5).hasSuffix("12,50"))
+        #expect(turkish.format(1_250).hasSuffix("1.250"))
+    }
+
     @Test(arguments: ["0", "12.5", "1250", "-45.99"])
     func whatIsShownReadsBack(_ text: String) throws {
         let value = try #require(Decimal(string: text))
