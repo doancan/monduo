@@ -1,0 +1,74 @@
+{
+  "sourceLanguage": "tr",
+  "strings": {
+    "${applicationName} harcama ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an expense in ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} harcama ekle"
+          }
+        }
+      }
+    },
+    "${applicationName} ile harcama ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an expense with ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} ile harcama ekle"
+          }
+        }
+      }
+    },
+    "${applicationName} listeye ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to my ${applicationName} list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} listeye ekle"
+          }
+        }
+      }
+    },
+    "${applicationName} alışveriş listesine ekle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the ${applicationName} shopping list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} alışveriş listesine ekle"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

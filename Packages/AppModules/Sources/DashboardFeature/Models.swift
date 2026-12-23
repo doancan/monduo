@@ -199,7 +199,7 @@ struct Installment: Identifiable, Hashable {
 }
 
 /// What Quick add opens with.
-enum QuickAddKind: String, CaseIterable {
+public enum QuickAddKind: String, CaseIterable, Sendable {
     case expense = "Harcama"
     case shopping = "Alışveriş"
     case stock = "Stok"
