@@ -213,47 +213,37 @@ final class HouseholdStore {
         expenses.filter { $0.category == category.name }.count
     }
 
-    /// The last expense added from quick add, kept briefly so the toast can undo it.
-    var lastAdded: Expense?
-
-    /// The bill `lastAdded` paid, as it was before.
-    private var paidBill: Subscription?
-
-    /// An expense just deleted by hand, with the plan that went along; it can be brought back.
-    struct Deletion: Identifiable {
-        let expense: Expense
-        let plan: Installment?
-        var id: UUID { expense.id }
+    /// The last step, kept briefly so that the toast can take it back.
+    struct Undo: Identifiable {
+        let id = UUID()
+        let message: String
+        /// Reverses the step record by record, so changes made by others in the meantime stay.
+        fileprivate let revert: @MainActor (HouseholdStore) -> Void
     }
-    var lastDeleted: Deletion?
+    var undo: Undo?
+
+    func undoLast() {
+        guard let last = undo else { return }
+        undo = nil
+        last.revert(self)
+    }
+
+    private func offerUndo(
+        _ message: String, revert: @escaping @MainActor (HouseholdStore) -> Void
+    ) {
+        undo = Undo(message: message, revert: revert)
+    }
 
     func deleteWithUndo(_ expense: Expense) {
-        guard expenses.contains(where: { $0.id == expense.id }) else { return }
+        guard let expense = expenses.first(where: { $0.id == expense.id }) else { return }
         let plan = installments.first { $0.id == expense.planID }
         delete(expense)
-        lastAdded = nil
-        lastDeleted = Deletion(expense: expense, plan: plan)
-    }
-
-    func undoLastDeleted() {
-        guard let last = lastDeleted else { return }
-        if let plan = last.plan { installments.append(plan) }
-        expenses.append(last.expense)
-        expenses.sort { $0.date > $1.date }
-        if !last.expense.isPersonal {
-            addSampleSpending(last.expense.amount, to: last.expense.category)
+        offerUndo(String(localized: "Harcama silindi")) { store in
+            if let plan { store.installments.append(plan) }
+            store.expenses.append(expense)
+            store.expenses.sort { $0.date > $1.date }
+            if !expense.isPersonal { store.addSampleSpending(expense.amount, to: expense.category) }
         }
-        lastDeleted = nil
-    }
-
-    func undoLastAdded() {
-        guard let last = lastAdded else { return }
-        delete(last)
-        if let index = subscriptions.firstIndex(where: { $0.id == paidBill?.id }) {
-            subscriptions[index].lastPaid = paidBill?.lastPaid
-        }
-        paidBill = nil
-        lastAdded = nil
     }
 
     /// Deletes a plan together with the share it put into spending, as the server does.
@@ -630,7 +620,11 @@ final class HouseholdStore {
     }
 
     func remove(_ entry: ShoppingEntry) {
-        shopping.removeAll { $0.id == entry.id }
+        guard let index = shopping.firstIndex(where: { $0.id == entry.id }) else { return }
+        let removed = shopping.remove(at: index)
+        offerUndo(String(localized: "\(removed.name) listeden silindi")) { store in
+            store.shopping.insert(removed, at: min(index, store.shopping.count))
+        }
     }
 
     func adjust(_ item: StockItem, by delta: Int) {
@@ -642,18 +636,31 @@ final class HouseholdStore {
     func finishShopping(
         addToStock: Set<ShoppingEntry.ID>, total: Decimal, from account: Account.ID? = nil
     ) {
-        for entry in shopping where entry.isInCart && addToStock.contains(entry.id) {
+        let bought = shopping.filter(\.isInCart)
+        var stocked: [(StockItem.ID, Int)] = []
+        for entry in bought where addToStock.contains(entry.id) {
             if let stockID = entry.linkedStockID,
                 let index = stock.firstIndex(where: { $0.id == stockID })
             {
                 stock[index].quantity += entry.boughtCount
+                stocked.append((stockID, entry.boughtCount))
             }
         }
         shopping.removeAll(where: \.isInCart)
+        undo = nil
         if total > 0 {
             addExpense(
                 title: String(localized: "Market alışverişi"), amount: total,
                 category: existingCategory("Market"), from: account)
+        }
+        offerUndo(String(localized: "Alışveriş bitti")) { [added = undo, stocked] store in
+            added?.revert(store)
+            for (id, count) in stocked {
+                if let item = store.stock.first(where: { $0.id == id }) {
+                    store.adjust(item, by: -count)
+                }
+            }
+            store.shopping.append(contentsOf: bought)
         }
     }
 
@@ -668,9 +675,36 @@ final class HouseholdStore {
             title: title, category: category, amount: amount, date: date, paidBy: payer,
             visibility: visibility, planID: planID, ownerID: me.id, accountID: account)
         expenses.insert(expense, at: 0)
-        lastAdded = expense
-        paidBill = nil
         if visibility != .personal { addSampleSpending(amount, to: category) }
+        let name = category.localizedIfBuiltIn
+        offerUndo(
+            hidesAmounts
+                ? String(localized: "\(name) eklendi")
+                : String(localized: "\(amount.lira) \(name) eklendi")
+        ) { $0.delete(expense) }
+    }
+
+    /// Puts a corrected record in place of the old one.
+    func update(_ expense: Expense) {
+        guard let index = expenses.firstIndex(where: { $0.id == expense.id }) else { return }
+        let old = expenses[index]
+        var new = expense
+        // Nobody else can have paid for what only I may see.
+        if new.isPersonal { new.paidBy = me }
+        if let plan = installments.firstIndex(where: { $0.id == old.planID }) {
+            // The first share and its date follow from the purchase.
+            new.amount = old.amount
+            new.date = old.date
+            var purchase = installments[plan]
+            purchase.title = new.title
+            purchase.category = new.category
+            purchase.visibility = new.visibility
+            purchase.paidBy = new.paidBy
+            installments[plan] = purchase
+        }
+        expenses[index] = new
+        if !old.isPersonal { addSampleSpending(-old.amount, to: old.category) }
+        if !new.isPersonal { addSampleSpending(new.amount, to: new.category) }
     }
 
     /// Records a purchase in instalments: only the first share counts in this period (FR-074).
@@ -699,18 +733,20 @@ final class HouseholdStore {
         record.paidAccountId = account
         paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
+        offerUndo(String(localized: "\(statement.bank) ekstresi ödendi")) { store in
+            store.paidStatements.removeAll { $0.id == statement.id }
+            if !store.statements.contains(where: { $0.id == statement.id }) {
+                store.statements.append(statement)
+            }
+        }
     }
 
     /// Takes one of the member's own shared records out of the shared budget.
     func makePersonal(_ expense: Expense) {
-        guard canMakePersonal(expense),
-            let index = expenses.firstIndex(where: { $0.id == expense.id })
-        else { return }
-        if let plan = installments.firstIndex(where: { $0.id == expense.planID }) {
-            installments[plan].visibility = .personal
-        }
-        expenses[index].visibility = .personal
-        addSampleSpending(-expense.amount, to: expense.category)
+        guard canMakePersonal(expense) else { return }
+        var personal = expense
+        personal.visibility = .personal
+        update(personal)
     }
 
     func canMakePersonal(_ expense: Expense) -> Bool {
@@ -741,7 +777,12 @@ final class HouseholdStore {
         addExpense(
             title: before.name, amount: before.amount, category: existingCategory("Faturalar"),
             from: account)
-        paidBill = before
+        offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
+            added?.revert(store)
+            if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {
+                store.subscriptions[index].lastPaid = before.lastPaid
+            }
+        }
     }
 }
 

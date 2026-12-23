@@ -9,6 +9,7 @@
         @State private var scope: Visibility?
         @State private var payer: Member?
         @State private var query = ""
+        @State private var editing: Expense?
 
         private var filtered: [Expense] {
             let key = query.searchKey
@@ -78,18 +79,24 @@
                     ForEach(days(of: filtered), id: \.0) { day, expenses in
                         Section {
                             ForEach(expenses) { expense in
-                                ExpenseRow(expense: expense)
-                                    .swipeActions {
-                                        Button("Sil", systemImage: "trash", role: .destructive) {
-                                            withAnimation { store.deleteWithUndo(expense) }
-                                        }
-                                        if store.canMakePersonal(expense) {
-                                            Button("Kişisel yap", systemImage: "lock") {
-                                                withAnimation { store.makePersonal(expense) }
-                                            }
-                                            .tint(.gray)
-                                        }
+                                Button {
+                                    editing = expense
+                                } label: {
+                                    ExpenseRow(expense: expense).contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Düzenler")
+                                .swipeActions {
+                                    Button("Sil", systemImage: "trash", role: .destructive) {
+                                        withAnimation { store.deleteWithUndo(expense) }
                                     }
+                                    if store.canMakePersonal(expense) {
+                                        Button("Kişisel yap", systemImage: "lock") {
+                                            withAnimation { store.makePersonal(expense) }
+                                        }
+                                        .tint(.gray)
+                                    }
+                                }
                             }
                         } header: {
                             HStack {
@@ -106,6 +113,7 @@
             }
             .monduoScreen()
             .searchable(text: $query, prompt: "İşyeri ya da kategori")
+            .sheet(item: $editing) { ExpenseEditor(expense: $0) }
         }
     }
 

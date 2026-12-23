@@ -710,7 +710,7 @@ struct BillTests {
         store.markPaid(store.subscriptions[0], from: account)
         #expect(store.cashOnHand == 9_770)
         #expect(store.expenses.count == 1)
-        store.undoLastAdded()
+        store.undoLast()
         #expect(store.cashOnHand == 10_000)
     }
 
@@ -731,7 +731,7 @@ struct BillTests {
             in: \.subscriptions)
         let due = store.subscriptions[0].nextRenewal(on: .now)
         store.markPaid(store.subscriptions[0])
-        store.undoLastAdded()
+        store.undoLast()
         #expect(store.subscriptions[0].nextRenewal(on: .now) == due)
         #expect(store.expenses.isEmpty)
     }
