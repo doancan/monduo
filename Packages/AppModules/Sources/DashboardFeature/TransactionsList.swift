@@ -24,6 +24,9 @@
             }
         }
 
+        /// A narrowed list gets a total, so what is shown can be checked against the month.
+        private var isFiltering: Bool { scope != nil || payer != nil || !query.isEmpty }
+
         private func days(of expenses: [Expense]) -> [(Date, [Expense])] {
             Dictionary(grouping: expenses) { Calendar.current.startOfDay(for: $0.date) }
                 .sorted { $0.key > $1.key }
@@ -37,17 +40,7 @@
                     Section {
                         ScrollView(.horizontal) {
                             HStack(spacing: 8) {
-                                FilterChip(title: String(localized: "Tümü"), isOn: scope == nil) {
-                                    scope = nil
-                                }
-                                ForEach(store.visibilities, id: \.self) { visibility in
-                                    FilterChip(
-                                        title: visibility.localizedTitle, symbol: visibility.symbol,
-                                        isOn: scope == visibility
-                                    ) {
-                                        scope = scope == visibility ? nil : visibility
-                                    }
-                                }
+                                // First, so it is on screen without scrolling the chips.
                                 Menu {
                                     Button("Herkes") { payer = nil }
                                     ForEach(store.adults) { member in
@@ -62,11 +55,35 @@
                                 }
                                 .buttonStyle(.bordered)
                                 .buttonBorderShape(.capsule)
+                                .tint(payer == nil ? .secondary : Color.monduoAccentText)
+
+                                FilterChip(title: String(localized: "Tümü"), isOn: scope == nil) {
+                                    scope = nil
+                                }
+                                ForEach(store.visibilities, id: \.self) { visibility in
+                                    FilterChip(
+                                        title: visibility.localizedTitle, symbol: visibility.symbol,
+                                        isOn: scope == visibility
+                                    ) {
+                                        scope = scope == visibility ? nil : visibility
+                                    }
+                                }
                             }
                         }
                         .scrollIndicators(.hidden)
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
+                    }
+
+                    if isFiltering {
+                        Section {
+                            let summary = store.monthSummary(of: filtered)
+                            LabeledContent(
+                                "Bu ay · \(summary.count) kayıt", value: summary.total.lira
+                            )
+                            .monospacedDigit()
+                            .moneyPrivacy(store.hidesAmounts)
+                        }
                     }
 
                     if filtered.isEmpty {

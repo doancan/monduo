@@ -21,31 +21,34 @@
                     }
                     Section {
                         ForEach(store.statements.sorted { $0.due < $1.due }) { statement in
-                            HStack(spacing: 12) {
-                                IconBadge(symbol: "creditcard", tint: .monduoAccentText)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(statement.bank)
-                                    Text(
-                                        "Son ödeme \(statement.due.formatted(.dateTime.day().month(.wide)))"
-                                    )
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.monduoSecondaryText)
+                            Button {
+                                editing = statement
+                            } label: {
+                                HStack(spacing: 12) {
+                                    IconBadge(symbol: "creditcard", tint: .monduoAccentText)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(statement.bank)
+                                        Text(
+                                            "Son ödeme \(statement.due.formatted(.dateTime.day().month(.wide)))"
+                                        )
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                    }
+                                    Spacer(minLength: 8)
+                                    Text(statement.amount.lira)
+                                        .monospacedDigit()
+                                        .moneyPrivacy(store.hidesAmounts)
                                 }
-                                Spacer(minLength: 8)
-                                Text(statement.amount.lira)
-                                    .monospacedDigit()
-                                    .moneyPrivacy(store.hidesAmounts)
+                                .contentShape(.rect)
+                                .accessibilityElement(children: .combine)
                             }
-                            .contentShape(.rect)
-                            .onTapGesture { editing = statement }
+                            .buttonStyle(.plain)
                             .swipeActions {
                                 Button("Ödendi", systemImage: "checkmark") {
                                     pay(statement)
                                 }
                                 .tint(Color.monduoAccentText)
                             }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isButton)
                         }
                     } footer: {
                         if !store.statements.isEmpty {

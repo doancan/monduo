@@ -6,7 +6,11 @@ import SwiftUI
 /// server: `HouseholdSession` fills it and sends what changes.
 @Observable
 final class HouseholdStore {
-    var householdID = UUID()
+    var householdID = UUID() {
+        didSet { isSetupCardDismissed = Self.isSetupCardDismissed(for: householdID) }
+    }
+    /// The first-run card on Today, closed for good by someone who lives alone.
+    private(set) var isSetupCardDismissed = false
     var householdName: String
     /// True for made-up data, which the app labels as such.
     var isSample = false
@@ -862,6 +866,42 @@ final class HouseholdStore {
                 store.subscriptions[index].amount = before.amount
             }
         }
+    }
+
+    /// Changes a bill's name, amount, day and symbol. Its history (id, since, lastPaid) stays.
+    func update(
+        _ subscription: Subscription, name: String, amount: Decimal, day: Int, symbol: String
+    ) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
+            return
+        }
+        let name = name.fitted(80)
+        if !name.isEmpty { subscriptions[index].name = name }
+        subscriptions[index].amount = amount
+        subscriptions[index].day = day
+        subscriptions[index].symbol = symbol
+    }
+
+    /// What the records add up to in the current month. Refunds are negative and reduce the total.
+    func monthSummary(of expenses: [Expense]) -> (count: Int, total: Decimal) {
+        let thisMonth = expenses.filter {
+            dayCalendar.isDate($0.date, equalTo: .now, toGranularity: .month)
+        }
+        return (thisMonth.count, thisMonth.reduce(0) { $0 + $1.amount })
+    }
+
+    /// Closes the first-run card for this household on this phone, for good.
+    func dismissSetupCard() {
+        UserDefaults.standard.set(true, forKey: Self.setupCardDismissedKey(for: householdID))
+        isSetupCardDismissed = true
+    }
+
+    static func setupCardDismissedKey(for household: UUID) -> String {
+        "setup.dismissed.\(household.uuidString)"
+    }
+
+    private static func isSetupCardDismissed(for household: UUID) -> Bool {
+        UserDefaults.standard.bool(forKey: setupCardDismissedKey(for: household))
     }
 }
 

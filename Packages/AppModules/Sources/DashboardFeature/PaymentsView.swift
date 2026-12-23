@@ -7,6 +7,8 @@
     /// comes from. Overdue payments stay on top until they are marked.
     struct PaymentsView: View {
         @Environment(HouseholdStore.self) private var store
+        @State private var isStatementPresented = false
+        @State private var isBillPresented = false
 
         var body: some View {
             let overdue = store.payments.filter { $0.isOverdue(on: .now) }
@@ -17,7 +19,7 @@
                         ContentUnavailableView(
                             "Yaklaşan ödeme yok", systemImage: "checkmark.circle",
                             description: Text(
-                                "Ekstre, fatura ve aboneliklerinizi aşağıdaki listelerden ekleyin.")
+                                "Sağ üstteki + ile ekstre, fatura ya da abonelik ekleyin.")
                         )
                     }
                     if !overdue.isEmpty {
@@ -40,6 +42,24 @@
             }
             .monduoScreen()
             .navigationTitle("Ödemeler")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Ekstre ekle", systemImage: "creditcard") {
+                            isStatementPresented = true
+                        }
+                        Button(
+                            "Fatura ya da abonelik ekle", systemImage: "arrow.triangle.2.circlepath"
+                        ) {
+                            isBillPresented = true
+                        }
+                    } label: {
+                        Label("Ekle", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $isStatementPresented) { StatementEditor(statement: nil) }
+            .sheet(isPresented: $isBillPresented) { AddSubscriptionSheet() }
         }
     }
 
