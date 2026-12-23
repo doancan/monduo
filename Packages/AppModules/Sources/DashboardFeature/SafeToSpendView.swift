@@ -27,7 +27,7 @@
         private var figures: some View {
             Text(
                 store.dailyAllowance.formatted(
-                    .currency(code: "TRY").precision(.fractionLength(0)))
+                    .wholeLira)
             )
             .font(.largeTitle.weight(.bold))
             .monospacedDigit()
@@ -96,7 +96,7 @@
         }
 
         private func amount(_ safe: SafeToSpend) -> some View {
-            Text(safe.perDay.formatted(.currency(code: "TRY").precision(.fractionLength(0))))
+            Text(safe.perDay.formatted(.wholeLira))
                 .font(.largeTitle.weight(.bold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -148,7 +148,7 @@
                             AmountRow(
                                 String(localized: "Günde"),
                                 value: safe.perDay.formatted(
-                                    .currency(code: "TRY").precision(.fractionLength(0)))
+                                    .wholeLira)
                             )
                             .fontWeight(.semibold)
                         } footer: {

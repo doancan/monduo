@@ -9,6 +9,18 @@ extension Double {
     }
 }
 
+extension FormatStyle where Self == Decimal.FormatStyle.Currency {
+    /// Lira with its own sign: regions outside Turkey would otherwise print "TRY".
+    static var lira: Self { .currency(code: "TRY").presentation(.narrow) }
+    static var wholeLira: Self { .lira.precision(.fractionLength(0)) }
+}
+
+extension FormatStyle where Self == FloatingPointFormatStyle<Double>.Currency {
+    static var wholeLira: Self {
+        .currency(code: "TRY").presentation(.narrow).precision(.fractionLength(0))
+    }
+}
+
 extension Decimal {
     /// Money that left the account, with its sign; a refund came back.
     var spentLira: String { self < 0 ? "+\((-self).lira)" : "−\(lira)" }
@@ -19,6 +31,6 @@ extension Decimal {
         var copy = self
         NSDecimalRound(&rounded, &copy, 0, .plain)
         let digits = rounded == self ? 0 : 2
-        return formatted(.currency(code: "TRY").precision(.fractionLength(digits)))
+        return formatted(.lira.precision(.fractionLength(digits)))
     }
 }

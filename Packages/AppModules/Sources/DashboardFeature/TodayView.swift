@@ -83,7 +83,7 @@
                                 isMoney: true,
                                 symbol: "calendar.badge.clock", tint: .monduoAccentText,
                                 value: store.upcomingTotal.formatted(
-                                    .currency(code: "TRY").precision(.fractionLength(0))),
+                                    .wholeLira),
                                 title: String(localized: "Yaklaşan ödemeler"),
                                 detail:
                                     store.payments.first.map {
@@ -261,10 +261,10 @@
             }
             let difference = abs(
                 NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
-            let amount = difference.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
+            let amount = difference.formatted(.wholeLira)
             // The same number as on the Finans tab.
             let daily = store.dailyAllowance.formatted(
-                .currency(code: "TRY").precision(.fractionLength(0)))
+                .wholeLira)
             let pace =
                 isUnderPlan
                 ? String(localized: "Planın \(amount) altındasınız.")
@@ -291,7 +291,7 @@
 
         private var spent: some View {
             Text(
-                store.spentThisMonth.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
+                store.spentThisMonth.formatted(.wholeLira)
             )
             .font(.largeTitle.weight(.semibold))
             .monospacedDigit()
@@ -301,7 +301,7 @@
 
         private var limit: some View {
             Text(
-                "/ \(store.monthlyBudget.formatted(.currency(code: "TRY").precision(.fractionLength(0))))"
+                "/ \(store.monthlyBudget.formatted(.wholeLira))"
             )
             .font(.title3)
             .foregroundStyle(Color.monduoSecondaryText)
@@ -364,7 +364,7 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                                 Text(
                                     selected.amount,
-                                    format: .currency(code: "TRY").precision(.fractionLength(0))
+                                    format: .wholeLira
                                 )
                                 .font(.caption.weight(.semibold))
                                 .monospacedDigit()

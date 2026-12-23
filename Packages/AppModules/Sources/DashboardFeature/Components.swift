@@ -7,12 +7,14 @@
     /// so it never covers content.
     struct QuickAddToolbarItem: ToolbarContent {
         let store: HouseholdStore
+        /// What this screen is about.
+        var kind = QuickAddKind.expense
 
         var body: some ToolbarContent {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    store.isQuickAddPresented = true
+                    store.quickAdd(kind)
                 } label: {
                     Label("Hızlı ekle", systemImage: "plus")
                 }

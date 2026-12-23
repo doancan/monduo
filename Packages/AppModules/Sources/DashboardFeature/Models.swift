@@ -198,6 +198,13 @@ struct Installment: Identifiable, Hashable {
     }
 }
 
+/// What Quick add opens with.
+enum QuickAddKind: String, CaseIterable {
+    case expense = "Harcama"
+    case shopping = "Alışveriş"
+    case stock = "Stok"
+}
+
 struct Subscription: Identifiable, Hashable {
     var id = UUID()
     var name: String

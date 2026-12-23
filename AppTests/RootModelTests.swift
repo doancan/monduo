@@ -93,6 +93,27 @@ struct RootModelTests {
         #expect(await households.loads == 0)
     }
 
+    /// Opening with an empty queue would write over changes that were never sent.
+    @Test func unsentChangesSurviveACacheThatCannotBeReadNow() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let cache = HouseholdFileCache(directory: directory)
+        let waiting = CachedHousehold(snapshot: household(), unsent: [.rename("Elif")])
+        await cache.save(waiting, for: user)
+        let path = directory.appending(path: "household.json").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        let root = RootModel(
+            services: AppServices(
+                auth: FakeAuth(user: user), households: FakeHouseholds(),
+                householdData: FakeHouseholdData(.success(household())), cache: cache,
+                backups: NoBackups()))
+
+        await root.start()
+
+        #expect(root.screen.session == nil)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+        #expect(try await cache.load(for: user)?.unsent == waiting.unsent)
+    }
+
     @Test func aHouseholdOfAnotherAccountIsNotOpened() async {
         await cache.save(CachedHousehold(snapshot: household(), unsent: []), for: UserID(UUID()))
         let root = makeRoot(
@@ -139,11 +160,11 @@ struct RootModelTests {
         await root.signOut()
 
         #expect(await auth.signOutCount == 1)
-        #expect(await cache.load(for: user) == nil)
+        #expect(try await cache.load(for: user) == nil)
         #expect(root.screen.isSignIn)
     }
 
-    @Test func signingOutOfflineStillClearsThePhone() async {
+    @Test func signingOutOfflineStillClearsThePhone() async throws {
         let auth = FakeAuth(user: user)
         let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
         await root.start()
@@ -151,12 +172,12 @@ struct RootModelTests {
 
         await root.signOut()
 
-        #expect(await cache.load(for: user) == nil)
+        #expect(try await cache.load(for: user) == nil)
         #expect(root.screen.isSignIn)
         #expect(root.signOutError == nil)
     }
 
-    @Test func unsentChangesAreNotThrownAwayWithoutAsking() async {
+    @Test func unsentChangesAreNotThrownAwayWithoutAsking() async throws {
         let auth = FakeAuth(user: user)
         let data = FakeHouseholdData(.success(household()))
         let waiting = CachedHousehold(snapshot: household(), unsent: [.rename("Elif")])
@@ -171,7 +192,7 @@ struct RootModelTests {
 
         await root.signOut(discardingChanges: true)
         #expect(root.screen.isSignIn)
-        #expect(await cache.load(for: user) == nil)
+        #expect(try await cache.load(for: user) == nil)
     }
 
     @Test func deletingTheAccountReturnsToSignIn() async throws {

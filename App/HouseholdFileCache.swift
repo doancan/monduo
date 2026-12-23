@@ -16,9 +16,14 @@ actor HouseholdFileCache: HouseholdCache {
         file = directory.appending(path: "household.json")
     }
 
-    func load(for user: UserID) -> CachedHousehold? {
-        guard let data = try? Data(contentsOf: file),
-            let stored = try? JSONDecoder().decode(Stored.self, from: data),
+    func load(for user: UserID) throws -> CachedHousehold? {
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+        guard let stored = try? JSONDecoder().decode(Stored.self, from: data),
             stored.user == user.rawValue
         else { return nil }
         return stored.household

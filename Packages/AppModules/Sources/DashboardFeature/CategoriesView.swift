@@ -92,11 +92,13 @@
             "figure.and.child.holdinghands", "house", "banknote", "pawprint", "tshirt", "heart",
             "fork.knife", "airplane", "gift",
         ]
-        private let colors: [Color] = [
-            Color(red: 0.16, green: 0.55, blue: 0.42), Color(red: 0.16, green: 0.44, blue: 0.74),
-            Color(red: 0.78, green: 0.45, blue: 0.12),
-            Color(red: 0.52, green: 0.33, blue: 0.75), Color(red: 0.80, green: 0.25, blue: 0.30),
-            Color(red: 0.50, green: 0.40, blue: 0.30),
+        private let colors: [(name: LocalizedStringKey, color: Color)] = [
+            ("Yeşil", Color(red: 0.16, green: 0.55, blue: 0.42)),
+            ("Mavi", Color(red: 0.16, green: 0.44, blue: 0.74)),
+            ("Turuncu", Color(red: 0.78, green: 0.45, blue: 0.12)),
+            ("Mor", Color(red: 0.52, green: 0.33, blue: 0.75)),
+            ("Kırmızı", Color(red: 0.80, green: 0.25, blue: 0.30)),
+            ("Kahverengi", Color(red: 0.50, green: 0.40, blue: 0.30)),
         ]
 
         var body: some View {
@@ -119,7 +121,7 @@
                         Section("Aylık limit") {
                             TextField(
                                 "Limit", value: $limit,
-                                format: .currency(code: "TRY").precision(.fractionLength(0))
+                                format: .wholeLira
                             )
                             .keyboardType(.numberPad)
                             .monospacedDigit()
@@ -142,14 +144,15 @@
                                             .foregroundStyle(symbol == name ? color : .secondary)
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel(name)
+                                    .accessibilityLabel(PickerNames.symbol(name))
                                     .accessibilityAddTraits(symbol == name ? .isSelected : [])
                                 }
                             }
                         }
                         Section("Renk") {
                             HStack {
-                                ForEach(Array(colors.enumerated()), id: \.offset) { _, option in
+                                ForEach(Array(colors.enumerated()), id: \.offset) { _, choice in
+                                    let option = choice.color
                                     Button {
                                         color = option
                                     } label: {
@@ -164,6 +167,9 @@
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel(choice.name)
+                                    .accessibilityAddTraits(
+                                        option.hex == color.hex ? .isSelected : [])
                                 }
                             }
                         }

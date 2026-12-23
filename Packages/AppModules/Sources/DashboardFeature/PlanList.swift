@@ -18,17 +18,20 @@
                     Section {
                         ForEach($store.incomes) { $income in
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    MemberAvatar(member: income.member)
-                                    Text("\(income.member.name) · \(income.title)")
-                                    Spacer()
-                                    Text(income.amount.lira)
-                                        .monospacedDigit()
-                                        .moneyPrivacy(store.hidesAmounts)
+                                Button {
+                                    editingIncome = income
+                                } label: {
+                                    RowStack(spacing: 8) {
+                                        MemberAvatar(member: income.member)
+                                        Text("\(income.member.name) · \(income.title)")
+                                        Spacer()
+                                        Text(income.amount.lira)
+                                            .monospacedDigit()
+                                            .moneyPrivacy(store.hidesAmounts)
+                                    }
+                                    .contentShape(.rect)
                                 }
-                                .contentShape(.rect)
-                                .onTapGesture { editingIncome = income }
-                                .accessibilityAddTraits(.isButton)
+                                .buttonStyle(.plain)
                                 Stepper(value: $income.day, in: 1...31) {
                                     // "Her ay 15. gün": avoids generating the Turkish suffix after a number.
                                     Text("Her ay \(income.day). gün")
@@ -92,7 +95,7 @@
                             ForEach(store.quickAmounts, id: \.self) { amount in
                                 Text(
                                     amount.formatted(
-                                        .currency(code: "TRY").precision(.fractionLength(0)))
+                                        .wholeLira)
                                 )
                                 .font(.subheadline)
                                 .monospacedDigit()

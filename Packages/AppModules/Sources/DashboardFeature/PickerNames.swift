@@ -1,0 +1,53 @@
+import Foundation
+
+/// Spoken names of the symbols and colours offered in pickers; VoiceOver would read the raw names.
+enum PickerNames {
+    static func symbol(_ name: String) -> String {
+        switch name {
+        case "cart": String(localized: "Alışveriş arabası")
+        case "bolt": String(localized: "Şimşek")
+        case "car": String(localized: "Araba")
+        case "popcorn": String(localized: "Patlamış mısır")
+        case "cross.case": String(localized: "İlk yardım çantası")
+        case "sofa": String(localized: "Koltuk")
+        case "graduationcap": String(localized: "Mezuniyet kepi")
+        case "figure.and.child.holdinghands": String(localized: "Çocuk")
+        case "house": String(localized: "Ev")
+        case "banknote": String(localized: "Para")
+        case "pawprint": String(localized: "Pati")
+        case "tshirt": String(localized: "Tişört")
+        case "heart": String(localized: "Kalp")
+        case "fork.knife": String(localized: "Çatal bıçak")
+        case "airplane": String(localized: "Uçak")
+        case "gift": String(localized: "Hediye")
+        case "shippingbox": String(localized: "Kutu")
+        case "waterbottle": String(localized: "Su şişesi")
+        case "cup.and.saucer": String(localized: "Fincan")
+        case "drop": String(localized: "Damla")
+        case "washer": String(localized: "Çamaşır makinesi")
+        case "scroll": String(localized: "Rulo")
+        case "mouth": String(localized: "Ağız")
+        case "trash": String(localized: "Çöp kutusu")
+        case "battery.50percent": String(localized: "Pil")
+        case "flask": String(localized: "Şişe")
+        case "pills": String(localized: "İlaç")
+        case "tv": String(localized: "Televizyon")
+        case "refrigerator": String(localized: "Buzdolabı")
+        case "dishwasher": String(localized: "Bulaşık makinesi")
+        case "oven": String(localized: "Fırın")
+        case "air.conditioner.horizontal": String(localized: "Klima")
+        case "laptopcomputer": String(localized: "Dizüstü bilgisayar")
+        case "cable.connector": String(localized: "Kablo")
+        case "powerplug": String(localized: "Fiş")
+        case "wrench.and.screwdriver": String(localized: "Alet")
+        case "key": String(localized: "Anahtar")
+        case "bicycle": String(localized: "Bisiklet")
+        case "bed.double": String(localized: "Yatak")
+        case "doc.text": String(localized: "Belge")
+        case "star": String(localized: "Yıldız")
+        case "beach.umbrella": String(localized: "Plaj şemsiyesi")
+        case "lifepreserver": String(localized: "Can simidi")
+        default: String(localized: "Simge")
+        }
+    }
+}
