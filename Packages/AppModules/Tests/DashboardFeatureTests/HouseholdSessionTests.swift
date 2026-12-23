@@ -9,6 +9,11 @@ actor FakeServer: HouseholdDataRepository {
     var error: RepositoryError?
     var refused: (@Sendable (HouseholdChange) -> Bool)?
     private(set) var received: [HouseholdChange] = []
+    private(set) var attempts = 0
+    var older: [ExpenseRecord] = []
+    /// Holds answers back until `open()`, like a slow connection.
+    private var isSlow = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     init(_ snapshot: HouseholdSnapshot?) { stored = snapshot }
 
@@ -16,15 +21,38 @@ actor FakeServer: HouseholdDataRepository {
     func fail(with error: RepositoryError?) { self.error = error }
     func refuse(_ rule: @escaping @Sendable (HouseholdChange) -> Bool) { refused = rule }
 
-    func snapshot() async throws(RepositoryError) -> HouseholdSnapshot? {
+    func slowDown() { isSlow = true }
+    func open() {
+        isSlow = false
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+    var isWaiting: Bool { !waiting.isEmpty }
+    func setOlder(_ expenses: [ExpenseRecord]) { older = expenses }
+
+    private func answer() async throws(RepositoryError) {
+        if isSlow { await withCheckedContinuation { waiting.append($0) } }
+        // What a cancelled request of the real client ends in.
+        if Task.isCancelled { throw .unexpected }
         if let error { throw error }
-        return stored
+    }
+
+    func snapshot() async throws(RepositoryError) -> HouseholdSnapshot? {
+        let asked = stored
+        try await answer()
+        return asked
+    }
+
+    func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] {
+        try await answer()
+        return older
     }
 
     func apply(
         _ changes: [HouseholdChange], to household: UUID
     ) async throws(RepositoryError) {
-        if let error { throw error }
+        attempts += 1
+        try await answer()
         if let refused, changes.contains(where: refused) { throw .rejected }
         received += changes
     }
@@ -171,6 +199,88 @@ struct HouseholdSessionTests {
         #expect(await server.received.count == 1)
         // The screen shows the server's version again.
         #expect(!session.store.shopping.contains { $0.name == "Kötü" })
+    }
+
+    @Test func editingWhileAChangeIsOnItsWayLosesNothing() async {
+        let session = makeSession()
+        await server.slowDown()
+        for number in 1...8 {
+            session.store.addToList(name: "Ürün \(number)")
+            while await !server.isWaiting { await Task.yield() }
+            for _ in 0..<20 { await Task.yield() }
+        }
+        await server.open()
+        #expect(await session.sendPending())
+        #expect(await server.received.count == 8)
+        #expect(session.failure == nil)
+    }
+
+    @Test func aBrokenServerDoesNotCostAnyChange() async {
+        let session = makeSession()
+        await server.fail(with: .unexpected)
+        session.store.addToList(name: "Ekmek")
+        for _ in 0..<12 { await session.refresh() }
+        #expect(session.isOffline)
+        #expect(await cache.household?.unsent.count == 1)
+
+        await server.fail(with: nil)
+        #expect(await session.sendPending())
+        #expect(await server.received.count == 1)
+    }
+
+    @Test func aLateAnswerDoesNotReplaceANewerChange() async {
+        let session = makeSession()
+        await server.slowDown()
+        async let refreshed: Void = session.refresh()
+        while await !server.isWaiting { await Task.yield() }
+        session.store.addToList(name: "Ekmek")
+        async let sent = session.sendPending()
+        while await server.attempts == 0 { await Task.yield() }
+        await server.open()
+        _ = await (refreshed, sent)
+        #expect(session.store.shopping.map(\.name) == ["Ekmek"])
+    }
+
+    @Test func anExpenseSurvivesItsDeletedCategory() async {
+        let session = makeSession()
+        await server.refuse {
+            if case .saveExpense(let expense) = $0 { expense.categoryId != nil } else { false }
+        }
+        session.store.addExpense(title: "Migros", amount: 100, category: "Market")
+        await session.collectAndSend()
+        #expect(session.failure == nil)
+        #expect(await server.received.count == 1)
+    }
+
+    @Test func nothingIsSavedAfterTheSessionIsClosed() async {
+        let session = makeSession()
+        await session.close()
+        await cache.clear()
+        session.store.addToList(name: "Ekmek")
+        await session.collectAndSend()
+        #expect(await cache.household == nil)
+        #expect(await server.received.isEmpty)
+    }
+
+    @Test func leavingWaitsForUnsentChanges() async {
+        var isGone = false
+        let session = makeSession { isGone = true }
+        await server.fail(with: .offline)
+        session.store.addToList(name: "Ekmek")
+        await session.leave()
+        #expect(!isGone)
+        #expect(session.failure == .offline)
+    }
+
+    @Test func theExportIncludesOldExpenses() async throws {
+        let session = makeSession()
+        await server.setOlder([
+            ExpenseRecord(
+                id: UUID(), title: "Eski", amountKurus: 100,
+                spentOn: CalendarDay(Date(timeIntervalSince1970: 1_600_000_000)),
+                visibility: .household)
+        ])
+        #expect(try await session.completeSnapshot().expenses.map(\.title) == ["Eski"])
     }
 
     @Test func leavingTheHouseholdElsewhereClosesIt() async {
@@ -332,8 +442,59 @@ struct RemindersAndExportTests {
         let store = HouseholdStore(HouseholdSessionTests.household())
         store.addToList(line: "Ekmek")
         let text = try #require(
-            String(data: HouseholdExport(snapshot: store.snapshot).data(), encoding: .utf8))
+            String(data: HouseholdExport.data(of: store.snapshot), encoding: .utf8))
         #expect(text.contains("Ekmek"))
         #expect(text.contains("Market"))
+    }
+}
+
+@MainActor
+@Suite("Daily allowance")
+struct DailyAllowanceTests {
+    @Test func theBudgetDecidesUntilABalanceIsEntered() {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.monthlyBudget = Decimal(store.daysLeftInMonth * 100)
+        #expect(store.dailyAllowance == 100)
+
+        store.cashOnHand = 50_000
+        #expect(store.dailyAllowance == store.safeToSpend.perDay)
+    }
+
+    @Test func anOverspentBudgetLeavesNothing() {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.monthlyBudget = 100
+        store.addExpense(title: "Market", amount: 250, category: "Market")
+        #expect(store.dailyAllowance == 0)
+    }
+}
+
+@MainActor
+@Suite("Bills")
+struct BillTests {
+    @Test func aBillIsDueOnItsDayAndMovesOnOncePaid() throws {
+        let calendar = Calendar.current
+        func date(_ month: Int, _ day: Int) throws -> Date {
+            try #require(
+                calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+        }
+        var bill = Subscription(name: "Elektrik", amount: 900, day: 23, symbol: "bolt")
+        let today = try date(9, 23)
+        #expect(bill.nextRenewal(on: today) == calendar.startOfDay(for: today))
+        bill.lastPaid = bill.nextRenewal(on: today)
+        #expect(bill.nextRenewal(on: today) == calendar.startOfDay(for: try date(10, 23)))
+        #expect(
+            bill.nextRenewal(on: try date(10, 1)) == calendar.startOfDay(for: try date(10, 23)))
+    }
+
+    @Test func undoingAPaymentMakesTheBillDueAgain() {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.save(
+            Subscription(name: "Netflix", amount: 230, day: 12, symbol: "play.tv"),
+            in: \.subscriptions)
+        let due = store.subscriptions[0].nextRenewal
+        store.markPaid(store.subscriptions[0])
+        store.undoLastAdded()
+        #expect(store.subscriptions[0].nextRenewal == due)
+        #expect(store.expenses.isEmpty)
     }
 }

@@ -175,9 +175,18 @@ final class HouseholdStore {
     /// The last expense added from quick add, kept briefly so the toast can undo it.
     var lastAdded: Expense?
 
+    /// The bill `lastAdded` paid, as it was before.
+    private var billBeforePayment: Subscription?
+
     func undoLastAdded() {
         guard let last = lastAdded else { return }
         delete(last)
+        if let bill = billBeforePayment,
+            let index = subscriptions.firstIndex(where: { $0.id == bill.id })
+        {
+            subscriptions[index].lastPaid = bill.lastPaid
+        }
+        billBeforePayment = nil
         lastAdded = nil
     }
 
@@ -364,6 +373,22 @@ final class HouseholdStore {
         return calendar.date(byAdding: .month, value: 1, to: today) ?? today
     }
 
+    /// Whether the household keeps the money in its accounts up to date here.
+    var tracksCash: Bool { cashOnHand != 0 }
+
+    /// What can be spent per day. Without an account balance the budget is all there is to go by.
+    var dailyAllowance: Decimal {
+        guard !tracksCash else { return safeToSpend.perDay }
+        return max(0, monthlyBudget - spentThisMonth) / Decimal(daysLeftInMonth)
+    }
+
+    /// Including today.
+    var daysLeftInMonth: Int {
+        let calendar = Calendar.current
+        let length = calendar.range(of: .day, in: .month, for: .now)?.count ?? 30
+        return max(1, length - calendar.component(.day, from: .now) + 1)
+    }
+
     var safeToSpend: SafeToSpend {
         let calendar = Calendar.current
         let next =
@@ -539,6 +564,7 @@ final class HouseholdStore {
             visibility: visibility, planID: planID, ownerID: me.id)
         expenses.insert(expense, at: 0)
         lastAdded = expense
+        billBeforePayment = nil
         if visibility != .personal { addSampleSpending(amount, to: category) }
     }
 
@@ -587,9 +613,11 @@ final class HouseholdStore {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
             return
         }
-        subscriptions[index].lastPaid = subscriptions[index].nextRenewal
         let bills = categories.contains { $0.name == "Faturalar" } ? "Faturalar" : "Diğer"
+        let before = subscriptions[index]
+        subscriptions[index].lastPaid = before.nextRenewal
         addExpense(title: subscription.name, amount: subscription.amount, category: bills)
+        billBeforePayment = before
     }
 }
 

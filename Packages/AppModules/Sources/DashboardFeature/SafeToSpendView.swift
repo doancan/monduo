@@ -3,6 +3,45 @@
     import DesignSystem
     import SwiftUI
 
+    /// What is left per day while no account balance has been entered.
+    struct RemainingBudgetHero: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Ay sonuna \(store.daysLeftInMonth) gün")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.monduoSecondaryText)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) { figures }
+                    VStack(alignment: .leading, spacing: 0) { figures }
+                }
+                Text("Hesaplardaki parayı da girerseniz yaklaşan ödemeler düşülür.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.monduoSecondaryText)
+            }
+            .padding(.vertical, 4)
+        }
+
+        @ViewBuilder
+        private var figures: some View {
+            Text(
+                store.dailyAllowance.formatted(
+                    .currency(code: "TRY").precision(.fractionLength(0)))
+            )
+            .font(.largeTitle.weight(.bold))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .lineLimit(1)
+            .fixedSize()
+            .moneyPrivacy(store.hidesAmounts)
+            Text("günde harcanabilir")
+                .font(.headline)
+                .foregroundStyle(Color.monduoSecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// "Güvenle harcanabilir": cash minus everything due before the next income, per day.
     /// Every deduction is one tap away, so the number is never a black box (FR-016).
     struct SafeToSpendHero: View {
@@ -50,8 +89,8 @@
         }
 
         private func incomeLine(_ safe: SafeToSpend) -> String {
-            let who = safe.nextIncome.map { " · \($0.member.name)" } ?? ""
-            return "Sonraki maaş\(who) · \(safe.days) gün"
+            guard let income = safe.nextIncome else { return "Ay sonuna \(safe.days) gün" }
+            return "Sonraki maaş · \(income.member.name) · \(safe.days) gün"
         }
 
         private func amount(_ safe: SafeToSpend) -> some View {

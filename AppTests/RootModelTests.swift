@@ -142,6 +142,37 @@ struct RootModelTests {
         #expect(root.screen.isSignIn)
     }
 
+    @Test func signingOutOfflineStillClearsThePhone() async {
+        let auth = FakeAuth(user: user)
+        let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))
+        await root.start()
+        await auth.goOffline()
+
+        await root.signOut()
+
+        #expect(await cache.load(for: user) == nil)
+        #expect(root.screen.isSignIn)
+        #expect(root.signOutError == nil)
+    }
+
+    @Test func unsentChangesAreNotThrownAwayWithoutAsking() async {
+        let auth = FakeAuth(user: user)
+        let data = FakeHouseholdData(.success(household()))
+        let waiting = CachedHousehold(snapshot: household(), unsent: [.rename("Elif")])
+        await cache.save(waiting, for: user)
+        await data.set(.failure(.offline))
+        let root = makeRoot(auth: auth, households: data)
+        await root.start()
+
+        await root.signOut()
+        #expect(root.asksToDiscardChanges)
+        #expect(await auth.signOutCount == 0)
+
+        await root.signOut(discardingChanges: true)
+        #expect(root.screen.isSignIn)
+        #expect(await cache.load(for: user) == nil)
+    }
+
     @Test func deletingTheAccountReturnsToSignIn() async throws {
         let auth = FakeAuth(user: user)
         let root = makeRoot(auth: auth, households: FakeHouseholdData(.success(household())))

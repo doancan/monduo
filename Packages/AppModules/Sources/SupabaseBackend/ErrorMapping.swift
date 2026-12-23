@@ -24,7 +24,9 @@ enum ErrorMapping {
             case "HM002": return .lastOwner
             case "HM003": return .tooManyAttempts
             case "42501": return .forbidden
-            case "22001", "22003", "23502", "23503", "23505", "23514": return .rejected
+            // Invalid data and broken constraints: sending the same again cannot work.
+            case let code? where code.count == 5 && (code.hasPrefix("22") || code.hasPrefix("23")):
+                return .rejected
             case "PGRST301", "PGRST302", "PGRST303": return .notAuthenticated
             default:
                 logger.error(

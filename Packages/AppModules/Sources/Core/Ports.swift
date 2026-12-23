@@ -41,6 +41,8 @@ public protocol HouseholdRepository: Sendable {
 public protocol HouseholdDataRepository: Sendable {
     /// Everything at once, or `nil` when the user has no household.
     func snapshot() async throws(RepositoryError) -> HouseholdSnapshot?
+    /// Every expense the user may see; the snapshot only holds the recent ones.
+    func allExpenses() async throws(RepositoryError) -> [ExpenseRecord]
     /// Applies the changes in order. Sending the same ones again changes nothing.
     func apply(_ changes: [HouseholdChange], to household: UUID) async throws(RepositoryError)
 }

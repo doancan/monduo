@@ -12,6 +12,26 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
         }
     }
 
+    func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] {
+        try await authorizedRequest(client) {
+            // The server answers with at most this many rows at a time.
+            let page = 1000
+            var expenses: [ExpenseRecord] = []
+            while true {
+                let data = try await client.from("expenses")
+                    .select(
+                        "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at"
+                    )
+                    .order("id")
+                    .range(from: expenses.count, to: expenses.count + page - 1)
+                    .execute().data
+                let rows = try HouseholdWire.decoder.decode([ExpenseRecord].self, from: data)
+                expenses += rows
+                if rows.count < page { return expenses }
+            }
+        }
+    }
+
     func apply(
         _ changes: [HouseholdChange], to household: UUID
     ) async throws(RepositoryError) {
@@ -168,8 +188,15 @@ enum HouseholdWire {
             return Request(
                 table: "household_members",
                 operation: .update(["display_name": .string(name)], column: "user_id", ids: [user]))
-        case .saveSettings(let record):
-            return try save(record, in: "budget_settings", conflict: "household_id")
+        case .saveSettings(let change):
+            var request = try save(change, in: "budget_settings", conflict: "household_id")
+            if case .upsert(let rows, let conflict, let keeps) = request.operation {
+                // Only what changed; a missing column keeps its value.
+                request.operation = .upsert(
+                    rows.map { $0.filter { $0.value != .null } }, conflict: conflict,
+                    keepsExisting: keeps)
+            }
+            return request
         case .saveCategory(let record): return try save(record, in: "budget_categories")
         case .saveStock(let record): return try save(record, in: "stock_items")
         case .saveBelonging(let record): return try save(record, in: "belongings")
@@ -209,7 +236,8 @@ enum HouseholdWire {
     }
 
     private static func merge(_ first: Request, _ second: Request) -> Request? {
-        guard first.table == second.table else { return nil }
+        // Settings rows hold different columns, so they stay apart.
+        guard first.table == second.table, first.table != "budget_settings" else { return nil }
         switch (first.operation, second.operation) {
         case (
             .upsert(let old, let conflict, let keeps), .upsert(let new, let other, let otherKeeps)

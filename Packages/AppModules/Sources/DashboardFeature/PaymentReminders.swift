@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Local notifications for payments and warranties. They are planned on the device, so nothing is
 /// sent anywhere and no server is involved.
-struct PaymentReminders {
+public struct PaymentReminders {
     struct Plan: Equatable {
         let id: String
         let title: String
@@ -53,6 +53,11 @@ struct PaymentReminders {
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(
             options: [.alert, .sound])) ?? false
+    }
+
+    /// For when nobody is signed in to a household: its payments must not appear on the phone.
+    public static func cancelAll() async {
+        await replace(with: [])
     }
 
     /// Replaces everything planned before, so paid or deleted payments are not announced.

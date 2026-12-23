@@ -78,3 +78,23 @@ struct HouseholdChangeTests {
         #expect(CalendarDay(text: "dün") == nil)
     }
 }
+
+@Suite("Budget settings and days")
+struct SettingsAndDayTests {
+    @Test func onlyTheChangedSettingIsSent() {
+        let old = BudgetSettings(
+            monthlyBudgetKurus: 100, cashKurus: 200, bufferKurus: 300, method: "payday",
+            splitRule: "equal")
+        var new = old
+        new.splitRule = "byIncome"
+        let change = BudgetSettingsChange(from: old, to: new)
+        #expect(change.splitRule == "byIncome")
+        #expect(change.cashKurus == nil)
+        #expect(change.monthlyBudgetKurus == nil)
+    }
+
+    @Test func daysAreGregorianOnEveryPhone() {
+        #expect(CalendarDay.calendar.identifier == .gregorian)
+        #expect(CalendarDay(CalendarDay(text: "2026-12-23")?.date() ?? .now).text == "2026-12-23")
+    }
+}

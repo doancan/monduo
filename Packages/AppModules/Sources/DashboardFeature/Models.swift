@@ -119,7 +119,7 @@ struct SafeToSpend {
 }
 
 enum SplitRule: String, CaseIterable, Hashable {
-    case equal = "Eşit (%50/%50)"
+    case equal = "Eşit"
     case byIncome = "Gelire orantılı"
 }
 
@@ -197,9 +197,12 @@ struct Subscription: Identifiable, Hashable {
     var symbol: String
     var since: Date = Calendar.current.date(byAdding: .month, value: -14, to: .now) ?? .now
     var lastPaid: Date?
-    /// The next payment day; the one after it when this one has already been paid.
-    var nextRenewal: Date {
-        let next = HouseholdStore.nextOccurrence(of: day)
+    var nextRenewal: Date { nextRenewal(on: .now) }
+
+    /// The next payment day, today included; the one after it when this one has already been paid.
+    func nextRenewal(on today: Date) -> Date {
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) ?? today
+        let next = HouseholdStore.nextOccurrence(of: day, after: yesterday)
         guard let lastPaid, next.timeIntervalSince(lastPaid) < 60 * 60 * 24 * 20 else {
             return next
         }

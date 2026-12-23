@@ -32,8 +32,15 @@ actor FakeAuth: AuthService {
     func signIn(with credential: AppleCredential) async throws(AuthError) -> UserID {
         UserID(UUID())
     }
+    /// The phone forgets the session, but the server cannot be told.
+    var isOffline = false
+    func goOffline() { isOffline = true }
     func signOut() async throws(AuthError) {
         signOutCount += 1
+        if isOffline {
+            emit(nil)
+            throw .offline
+        }
         emit(nil)
     }
     func deleteAccount(appleAuthorizationCode: String?) async throws(AccountDeletionError) {
@@ -71,7 +78,9 @@ actor FakeHouseholdData: HouseholdDataRepository {
         return try result.get()
     }
 
+    func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] { [] }
+
     func apply(
         _ changes: [HouseholdChange], to household: UUID
-    ) async throws(RepositoryError) {}
+    ) async throws(RepositoryError) { _ = try result.get() }
 }

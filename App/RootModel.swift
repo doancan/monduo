@@ -42,6 +42,8 @@ final class RootModel {
 
     private(set) var screen = Screen.launching
     private(set) var signOutError: AuthError?
+    /// Signing out now would lose changes that have not reached the server.
+    var asksToDiscardChanges = false
 
     private let services: AppServices
     private var currentUser: UserID?
@@ -81,18 +83,30 @@ final class RootModel {
         await loadHousehold()
     }
 
-    func signOut() async {
-        // What is still waiting belongs to this account and goes out before it is left.
-        await screen.session?.refresh()
+    func signOut(discardingChanges: Bool = false) async {
+        let session = screen.session
+        if let session {
+            // What is still waiting belongs to this account and goes out before it is left.
+            guard await session.sendPending() || discardingChanges else {
+                asksToDiscardChanges = true
+                return
+            }
+            await session.close()
+        }
         do {
             try await services.auth.signOut()
-            await services.cache.clear()
-            signOutError = nil
-            currentUser = nil
-            showSignIn()
         } catch {
-            signOutError = error
+            // Without a connection the phone is signed out all the same.
+            guard await services.auth.currentUser() == nil else {
+                session?.reopen()
+                signOutError = error
+                return
+            }
         }
+        await services.cache.clear()
+        signOutError = nil
+        currentUser = nil
+        showSignIn()
     }
 
     func makeDeleteAccountModel() -> DeleteAccountModel {
@@ -144,6 +158,8 @@ final class RootModel {
     }
 
     private func showSignIn() {
+        // The next user must not send or receive anything through the old session.
+        if let session = screen.session { Task { await session.close() } }
         screen = .signIn(
             SignInModel(auth: services.auth) { [weak self] user in
                 Task { await self?.didSignIn(user) }

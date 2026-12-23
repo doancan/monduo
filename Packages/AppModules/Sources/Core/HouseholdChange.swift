@@ -10,7 +10,7 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
 
     /// The signed-in member's own name.
     case rename(String)
-    case saveSettings(BudgetSettings)
+    case saveSettings(BudgetSettingsChange)
     case saveCategory(CategoryRecord)
     case saveStock(StockRecord)
     case saveBelonging(BelongingRecord)
@@ -27,6 +27,31 @@ public enum HouseholdChange: Codable, Equatable, Sendable {
     case delete(Table, UUID)
 }
 
+extension HouseholdChange {
+    /// The same record with fewer links, for when the server refuses it because something it refers
+    /// to is gone: losing the category is better than losing the expense.
+    public var withFewerLinks: [HouseholdChange] {
+        switch self {
+        case .saveExpense(var record):
+            record.categoryId = nil
+            let uncategorized = record
+            record.paidBy = nil
+            record.installmentPlanId = nil
+            return [.saveExpense(uncategorized), .saveExpense(record)]
+        case .saveInstallment(var record):
+            record.categoryId = nil
+            let uncategorized = record
+            record.paidBy = nil
+            return [.saveInstallment(uncategorized), .saveInstallment(record)]
+        case .addToList(var record):
+            record.stockItemId = nil
+            return [.addToList(record)]
+        default:
+            return []
+        }
+    }
+}
+
 extension HouseholdSnapshot {
     /// The writes that turn `old` into this snapshot, ordered so that a record exists before
     /// another one refers to it.
@@ -37,7 +62,9 @@ extension HouseholdSnapshot {
             snapshot.members.first { $0.userId == snapshot.me }?.displayName
         }
         if let mine = name(in: self), mine != name(in: old) { changes.append(.rename(mine)) }
-        if let settings, settings != old.settings { changes.append(.saveSettings(settings)) }
+        if let settings, settings != old.settings {
+            changes.append(.saveSettings(BudgetSettingsChange(from: old.settings, to: settings)))
+        }
 
         changes += Self.saved(categories, old.categories).map(HouseholdChange.saveCategory)
         changes += Self.saved(stock.map(\.uncounted), old.stock.map(\.uncounted))

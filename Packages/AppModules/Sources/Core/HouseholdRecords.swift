@@ -269,3 +269,24 @@ public struct BudgetSettings: Codable, Equatable, Sendable {
         self.splitRule = splitRule
     }
 }
+
+/// The budget choices that changed. The others are left out, so that two members changing
+/// different ones do not undo each other.
+public struct BudgetSettingsChange: Codable, Equatable, Sendable {
+    public var monthlyBudgetKurus: Int?
+    public var cashKurus: Int?
+    public var bufferKurus: Int?
+    public var method: String?
+    public var splitRule: String?
+
+    public init(from old: BudgetSettings?, to new: BudgetSettings) {
+        func changed<Value: Equatable>(_ field: KeyPath<BudgetSettings, Value>) -> Value? {
+            old?[keyPath: field] == new[keyPath: field] ? nil : new[keyPath: field]
+        }
+        monthlyBudgetKurus = changed(\.monthlyBudgetKurus)
+        cashKurus = changed(\.cashKurus)
+        bufferKurus = changed(\.bufferKurus)
+        method = changed(\.method)
+        splitRule = changed(\.splitRule)
+    }
+}

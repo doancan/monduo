@@ -109,14 +109,17 @@
     }
 
     /// Tells the member when the server refused a change; the screens already show its version.
-    private struct SessionFailureAlert: ViewModifier {
+    struct SessionFailureAlert: ViewModifier {
         let session: HouseholdSession?
+        var isInFamilySheet = false
 
         func body(content: Content) -> some View {
             content.alert(
                 "Değişiklik kaydedilemedi",
                 isPresented: Binding(
-                    get: { session?.failure != nil },
+                    get: {
+                        session?.failure != nil && session?.isFamilyPresented == isInFamilySheet
+                    },
                     set: { if !$0 { session?.failure = nil } })
             ) {
                 Button("Tamam", role: .cancel) {}

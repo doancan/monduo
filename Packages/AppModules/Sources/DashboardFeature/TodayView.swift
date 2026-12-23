@@ -36,7 +36,7 @@
                         }
                         if session?.isOffline ?? false {
                             Notice(
-                                text: "Çevrimdışı. Değişiklikler bağlanınca gönderilir.",
+                                text: "Sunucuya ulaşılamıyor. Değişiklikler bağlanınca gönderilir.",
                                 symbol: "wifi.slash")
                         }
                         if !store.isSample,
@@ -145,9 +145,6 @@
         @Environment(\.dynamicTypeSize) private var typeSize
         @State private var selectedDay: Date?
 
-        /// Same number as the Bütçe tab: cash after upcoming payments, per day until the next income.
-        private var dailyAllowance: Decimal { store.safeToSpend.perDay }
-
         var body: some View {
             DashboardCard {
                 VStack(alignment: .leading, spacing: 14) {
@@ -200,7 +197,7 @@
             Text("\(store.monthName.capitalized(with: Locale(identifier: "tr_TR"))) bütçesi")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.monduoSecondaryText)
-            if !store.isFresh { StatusPill(isOnTrack: isUnderPlan) }
+            if !store.isFresh, store.monthlyBudget > 0 { StatusPill(isOnTrack: isUnderPlan) }
         }
 
         private var hideAmountsButton: some View {
@@ -218,20 +215,28 @@
             .buttonStyle(.plain)
         }
 
-        private var isUnderPlan: Bool { store.spentThisMonth <= store.plannedByToday }
+        private var isUnderPlan: Bool {
+            store.monthlyBudget == 0 || store.spentThisMonth <= store.plannedByToday
+        }
 
         private var paceSummary: String {
             if store.isFresh {
                 return "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür."
             }
+            if store.monthlyBudget == 0 {
+                return "Aylık bütçenizi belirleyince plana göre durumunuz burada görünür."
+            }
             let difference = abs(
                 NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
             let amount = difference.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
-            let daily = dailyAllowance.formatted(
+            // The same number as on the Bütçe tab.
+            let daily = store.dailyAllowance.formatted(
                 .currency(code: "TRY").precision(.fractionLength(0)))
+            let until =
+                store.tracksCash && !store.incomes.isEmpty ? "Sonraki maaşa" : "Ay sonuna"
             return isUnderPlan
-                ? "Planın \(amount) altındasınız. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
-                : "Planın \(amount) üzerindesiniz. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
+                ? "Planın \(amount) altındasınız. \(until) kadar günde \(daily) harcanabilir."
+                : "Planın \(amount) üzerindesiniz. \(until) kadar günde \(daily) harcanabilir."
         }
 
         private var amounts: some View {

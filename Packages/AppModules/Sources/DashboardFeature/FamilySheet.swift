@@ -69,9 +69,9 @@
                             } label: {
                                 Label("Bütçe ve kategoriler", systemImage: "slider.horizontal.3")
                             }
-                            if session != nil {
+                            if let session {
                                 ShareLink(
-                                    item: HouseholdExport(snapshot: store.snapshot),
+                                    item: HouseholdExport { try await session.completeSnapshot() },
                                     preview: SharePreview("Monduo verileri")
                                 ) {
                                     Label(
@@ -114,10 +114,7 @@
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) {
-                            store.rename(to: name)
-                            dismiss()
-                        }
+                        Button(role: .close) { dismiss() }
                     }
                 }
                 .sheet(isPresented: $isInvitePresented) {
@@ -125,7 +122,12 @@
                         .presentationDetents([.medium])
                 }
                 .onAppear { name = store.me.name == HouseholdStore.unnamed ? "" : store.me.name }
+                // Also when the sheet is swiped away.
+                .onDisappear { store.rename(to: name) }
             }
+            .modifier(SessionFailureAlert(session: session, isInFamilySheet: true))
+            .onAppear { session?.isFamilyPresented = true }
+            .onDisappear { session?.isFamilyPresented = false }
         }
     }
 

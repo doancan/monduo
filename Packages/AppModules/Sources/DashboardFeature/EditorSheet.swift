@@ -118,7 +118,7 @@
         @State private var name = ""
         @State private var quantity = 1
         @State private var unit = "adet"
-        @State private var minimum = 1
+        @State private var minimum = 0
         @State private var place = "Mutfak"
         @State private var symbol = "shippingbox"
 
@@ -181,9 +181,12 @@
         }
 
         private func save() {
+            // Somebody else may have used some of it while this form was open.
+            let current = store.stock.first { $0.id == item?.id }?.quantity ?? 0
+            let counted = item.map { max(0, current + quantity - $0.quantity) } ?? quantity
             store.save(
                 StockItem(
-                    id: item?.id ?? UUID(), name: name.fitted(80), quantity: quantity, unit: unit,
+                    id: item?.id ?? UUID(), name: name.fitted(80), quantity: counted, unit: unit,
                     minimum: minimum, place: place.fitted(60), symbol: symbol), in: \.stock)
         }
     }
@@ -412,6 +415,7 @@
     /// The two numbers the budget starts from.
     struct BudgetEditor: View {
         @Environment(HouseholdStore.self) private var store
+        @State private var opened: (Decimal?, Decimal?) = (nil, nil)
         @State private var budget: Decimal?
         @State private var cash: Decimal?
 
@@ -433,12 +437,14 @@
             .onAppear {
                 budget = store.monthlyBudget > 0 ? store.monthlyBudget : nil
                 cash = store.cashOnHand != 0 ? store.cashOnHand : nil
+                opened = (budget, cash)
             }
         }
 
         private func save() {
-            store.monthlyBudget = max(0, budget ?? 0)
-            store.cashOnHand = cash ?? 0
+            // Only what was edited: the other amount may have changed meanwhile.
+            if budget != opened.0 { store.monthlyBudget = max(0, budget ?? 0) }
+            if cash != opened.1 { store.cashOnHand = cash ?? 0 }
         }
     }
 #endif

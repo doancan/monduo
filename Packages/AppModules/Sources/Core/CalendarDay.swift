@@ -6,8 +6,15 @@ public struct CalendarDay: Hashable, Comparable, Sendable, Codable {
     public let month: Int
     public let day: Int
 
+    /// Gregorian whatever calendar the phone shows: the other members read the same year.
+    public static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
     /// The day `date` falls on for this user.
-    public init(_ date: Date, calendar: Calendar = .current) {
+    public init(_ date: Date, calendar: Calendar = CalendarDay.calendar) {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         year = parts.year ?? 1970
         month = parts.month ?? 1
@@ -32,7 +39,7 @@ public struct CalendarDay: Hashable, Comparable, Sendable, Codable {
     }
 
     /// The start of the day for this user.
-    public func date(calendar: Calendar = .current) -> Date {
+    public func date(calendar: Calendar = CalendarDay.calendar) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day))
             ?? Date(timeIntervalSince1970: 0)
     }

@@ -25,7 +25,7 @@
                     case .plan: PlanList()
                     }
                 }
-                .safeAreaInset(edge: .top, spacing: 0) {
+                .safeAreaBar(edge: .top, spacing: 0) {
                     Picker("Bölüm", selection: $section) {
                         ForEach(Section.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -64,10 +64,10 @@
         var body: some View {
             List {
                 Group {
-                    if store.hasBudget {
-                        Section {
-                            SafeToSpendHero()
-                        }
+                    if store.tracksCash {
+                        Section { SafeToSpendHero() }
+                    } else if store.monthlyBudget > 0 {
+                        Section { RemainingBudgetHero() }
                     }
                     if store.monthlyBudget == 0 {
                         Section {

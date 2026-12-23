@@ -226,6 +226,7 @@ extension HouseholdStore {
         guard let index = renamed.members.firstIndex(where: { $0.userId == renamed.me }) else {
             return
         }
+        guard renamed.members[index].displayName != name else { return }
         renamed.members[index].displayName = name
         load(renamed)
     }

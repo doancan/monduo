@@ -29,6 +29,7 @@ struct RootView: View {
             .monduoScreen()
         case .signIn(let model):
             NavigationStack { SignInView(model: model) }
+                .task { await PaymentReminders.cancelAll() }
         case .householdFailed(let error):
             ContentUnavailableView {
                 Label {
@@ -53,6 +54,7 @@ struct RootView: View {
                 CreateHouseholdView(model: model)
                     .toolbar { AccountMenu(root: root) }
             }
+            .task { await PaymentReminders.cancelAll() }
         case .household(let session):
             MainTabs(session: session) { AccountSection(root: root) }
                 // A different household starts with fresh tabs.
@@ -69,7 +71,8 @@ private struct AccountMenu: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                AccountActions(root: root, deletion: $deletion)
+                AccountLinks(root: root)
+                DeleteAccountButton(root: root, deletion: $deletion)
             } label: {
                 Label("root.account", systemImage: "person.crop.circle")
             }
@@ -85,15 +88,17 @@ private struct AccountSection: View {
 
     var body: some View {
         Section("root.account") {
-            AccountActions(root: root, deletion: $deletion)
+            AccountLinks(root: root)
+            // On one row, not on the section: a list applies a section's modifiers to every row,
+            // and several sheets sharing one binding dismiss each other.
+            DeleteAccountButton(root: root, deletion: $deletion)
+                .modifier(AccountDialogs(root: root, deletion: $deletion))
         }
-        .modifier(AccountDialogs(root: root, deletion: $deletion))
     }
 }
 
-private struct AccountActions: View {
+private struct AccountLinks: View {
     let root: RootModel
-    @Binding var deletion: DeleteAccountModel?
 
     var body: some View {
         Link(destination: MonduoLinks.privacyPolicy) {
@@ -104,6 +109,14 @@ private struct AccountActions: View {
             Task { await root.signOut() }
         }
         .monduoAction()
+    }
+}
+
+private struct DeleteAccountButton: View {
+    let root: RootModel
+    @Binding var deletion: DeleteAccountModel?
+
+    var body: some View {
         Button("root.deleteAccount", systemImage: "trash", role: .destructive) {
             deletion = root.makeDeleteAccountModel()
         }
@@ -132,6 +145,17 @@ private struct AccountDialogs: ViewModifier {
                 Button("root.ok", role: .cancel) { root.dismissSignOutError() }
             } message: {
                 Text(root.signOutError?.userMessage ?? "")
+            }
+            .alert(
+                Text("root.unsentChanges.title"),
+                isPresented: Bindable(root).asksToDiscardChanges
+            ) {
+                Button("root.unsentChanges.discard", role: .destructive) {
+                    Task { await root.signOut(discardingChanges: true) }
+                }
+                Button("root.unsentChanges.stay", role: .cancel) {}
+            } message: {
+                Text("root.unsentChanges.message")
             }
     }
 }

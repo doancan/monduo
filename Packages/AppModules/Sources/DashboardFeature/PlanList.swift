@@ -12,6 +12,16 @@
         var body: some View {
             Section {
                 Toggle("Ödeme günlerini hatırlat", isOn: $isOn)
+                    .onChange(of: isOn) { _, wantsReminders in
+                        // Also runs when a refusal switches it back off; the hint has to stay then.
+                        guard wantsReminders else { return }
+                        isDenied = false
+                        Task {
+                            guard await !PaymentReminders.requestPermission() else { return }
+                            isOn = false
+                            isDenied = true
+                        }
+                    }
                 if isDenied {
                     Button("Bildirimlere Ayarlar'dan izin verin") {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
@@ -26,16 +36,6 @@
                 Text(
                     "Fatura, abonelik ve ekstreler bir gün, biten garantiler bir hafta önce hatırlatılır. Hatırlatmalar yalnızca bu telefonda kurulur."
                 )
-            }
-            .onChange(of: isOn) { _, wantsReminders in
-                // Also runs when a refusal switches it back off; the hint has to stay then.
-                guard wantsReminders else { return }
-                isDenied = false
-                Task {
-                    guard await !PaymentReminders.requestPermission() else { return }
-                    isOn = false
-                    isDenied = true
-                }
             }
         }
     }
