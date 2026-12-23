@@ -31,7 +31,11 @@ struct BackupModelTests {
     static let home = HouseholdSessionTests.household()
     let server = FakeServer(home)
     let storage = MemoryBackups()
-    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    let defaults: UserDefaults
+
+    init() throws {
+        defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+    }
 
     func makeModel(day: String = "2026-12-23") -> BackupModel {
         let session = HouseholdSession(
@@ -39,7 +43,7 @@ struct BackupModelTests {
             household: CachedHousehold(snapshot: Self.home, unsent: []), data: server,
             households: FakeFamily(), cache: MemoryCache(), settleTime: .zero, onGone: {})
         return BackupModel(session: session, storage: storage, defaults: defaults) {
-            CalendarDay(text: day)!
+            CalendarDay(text: day) ?? CalendarDay(.now)
         }
     }
 
@@ -110,7 +114,8 @@ struct BackupModelTests {
     }
 
     @Test func oldCopiesOfThisHomeGoButAnotherHomesStay() async throws {
-        let other = BackupName(household: UUID()).text(on: CalendarDay(text: "2020-01-01")!)
+        let other = BackupName(household: UUID()).text(
+            on: try #require(CalendarDay(text: "2020-01-01")))
         try await storage.save(Data(), as: other)
         for day in 10...22 { await makeModel(day: "2026-12-\(day)").backUp() }
         let names = await storage.contents.keys
