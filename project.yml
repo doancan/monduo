@@ -35,7 +35,7 @@ targets:
       - App
     dependencies:
       - package: AppModules
-        products: [Core, DesignSystem, SupabaseBackend, AuthFeature, HouseholdFeature, ShoppingFeature]
+        products: [Core, DesignSystem, SupabaseBackend, AuthFeature, HouseholdFeature, ShoppingFeature, DashboardFeature]
     info:
       path: App/Info.plist
       properties:

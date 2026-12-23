@@ -1,0 +1,168 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    struct CategoryRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let category: BudgetCategory
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label {
+                        Text(category.name)
+                    } icon: {
+                        Image(systemName: category.symbol)
+                            .foregroundStyle(category.color)
+                    }
+                    Spacer()
+                    Text("\(category.spent.lira) / \(category.limit.lira)")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(
+                            category.ratio > 1 ? Color.monduoWarning : Color.monduoSecondaryText
+                        )
+                        .moneyPrivacy(store.hidesAmounts)
+                }
+                BudgetMeter(ratio: category.ratio, tint: category.color)
+                if category.ratio > 1 {
+                    Label(
+                        "Limit \((category.spent - category.limit).lira) aşıldı",
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(Color.monduoWarning)
+                    .moneyPrivacy(store.hidesAmounts)
+                } else if category.isNearLimit {
+                    Label("Limitin %80'i geçildi", systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Color.monduoWarning)
+                }
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// One progress language for categories, instalments and goals: the fill, plus a tick for
+    /// where spending should be today if it were spread evenly over the period.
+    struct BudgetMeter: View {
+        @Environment(HouseholdStore.self) private var store
+        let ratio: Double
+        var tint: Color = .accentColor
+        var showsPace = true
+
+        private var pace: Double {
+            let today = Double(Calendar.current.component(.day, from: .now))
+            return min(1, today / max(1, today + Double(store.remainingDays)))
+        }
+
+        var body: some View {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.15))
+                    Capsule()
+                        .fill(ratio > 1 ? Color.monduoWarning : tint)
+                        .frame(width: proxy.size.width * min(1, max(0, ratio)))
+                    if showsPace {
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.5))
+                            .frame(width: 2, height: 10)
+                            .offset(x: proxy.size.width * pace - 1)
+                    }
+                }
+            }
+            .frame(height: 6)
+            .accessibilityHidden(true)
+        }
+    }
+
+    struct ExpenseRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let expense: Expense
+
+        var body: some View {
+            HStack(spacing: 12) {
+                MemberAvatar(member: expense.paidBy)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(expense.title)
+                    HStack(spacing: 4) {
+                        if expense.visibility != .household {
+                            Image(systemName: expense.visibility.symbol)
+                                .accessibilityLabel(expense.visibility.rawValue)
+                        }
+                        Text("\(expense.category) · \(expense.paidBy.name) ödedi")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.monduoSecondaryText)
+                }
+                Spacer()
+                Text("−\(expense.amount.lira)")
+                    .monospacedDigit()
+                    .moneyPrivacy(store.hidesAmounts)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    struct FinanceRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let symbol: String
+        let title: String
+        let detail: String
+        let amount: Decimal
+
+        var body: some View {
+            HStack(spacing: 12) {
+                IconBadge(symbol: symbol, tint: .accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.monduoSecondaryText)
+                }
+                Spacer(minLength: 8)
+                Text(amount.lira)
+                    .monospacedDigit()
+                    .moneyPrivacy(store.hidesAmounts)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    struct GoalRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let goal: SavingsGoal
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    IconBadge(symbol: goal.symbol, tint: Color.monduoIncome)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(goal.name)
+                        Text(
+                            "Hedef \(goal.deadline.formatted(.dateTime.month(.wide).year())) · ayda \(goal.monthlyNeeded.formatted(.currency(code: "TRY").precision(.fractionLength(0))))"
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(Color.monduoSecondaryText)
+                        .moneyPrivacy(store.hidesAmounts)
+                    }
+                    Spacer(minLength: 8)
+                    Text(goal.ratio, format: .percent.precision(.fractionLength(0)))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+                ProgressView(value: goal.ratio)
+                    .tint(Color.monduoIncome)
+                Text("\(goal.saved.lira) / \(goal.target.lira)")
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.monduoSecondaryText)
+                    .moneyPrivacy(store.hidesAmounts)
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+        }
+    }
+#endif

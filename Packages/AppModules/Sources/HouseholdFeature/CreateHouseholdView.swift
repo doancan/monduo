@@ -15,7 +15,7 @@ public struct CreateHouseholdView: View {
         Form {
             Section {
                 Text("household.create.intro", bundle: .module)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.monduoSecondaryText)
                     .listRowBackground(Color.clear)
             }
 
@@ -30,6 +30,7 @@ public struct CreateHouseholdView: View {
                 .focused($isNameFocused)
                 .submitLabel(.done)
                 .onSubmit(submit)
+                .monduoRow()
             } header: {
                 Text("household.create.nameLabel", bundle: .module)
             } footer: {
@@ -39,7 +40,7 @@ public struct CreateHouseholdView: View {
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.monduoExpense)
                 } else {
                     Text(
                         "household.create.nameFooter \(HouseholdName.maximumLength)",
@@ -47,6 +48,7 @@ public struct CreateHouseholdView: View {
                 }
             }
         }
+        .monduoScreen()
         .navigationTitle(Text("household.create.title", bundle: .module))
         .safeAreaInset(edge: .bottom) {
             Button(action: submit) {

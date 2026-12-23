@@ -45,7 +45,8 @@ vision.md birincil ve ikincil personaları.
 
 ## Kapsam dışı
 
-- Prototipteki örnek veri ve demo başlatma parametreleri ürüne taşınmaz.
+- Örnek veri yalnızca Debug derlemesindedir ve ekranda "Örnek veri" diye belirtilir; yayın
+  derlemesine girmez.
 - Dashboard kartlarını kullanıcının yeniden sıralaması (FR-077, Sonraki).
 
 ## Açık sorular

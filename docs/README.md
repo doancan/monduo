@@ -12,22 +12,25 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Ortak alışveriş listesine ekleme ve sayfalı listeleme (FR-040). Ekleme idempotent; başka
     evin üyesi listeyi göremez ve yazamaz.
   - Çıkış.
+- **Örnek veriyle çalışan:** onaylı tasarımın bütün ekranları (Bugün, Alışveriş, Ev, Bütçe, Ara,
+  Hızlı ekle, Aile) `DashboardFeature` modülündedir. Sunucu ayarı olmayan Debug derlemesinde açılır;
+  girilenler kaydedilmez (TD-004). Giriş yapan kullanıcı hâlâ yalnızca ortak listeyi görür.
 - **Devam eden:** [uygulama iskeleti ve Alışveriş dilimi](plans/2026-11-20-app-shell-and-shopping.md).
   Ortak bileşenler, Türkçe arama ve veritabanı şeması (reyon, not, sepet, silme) hazır. Sırada bu
   alanları istemciye bağlamak var.
 - **Testler:**
-  - 83 paket unit testi + 15 app testi.
+  - 99 paket unit testi + 16 app testi.
   - 58 pgTAP RLS/tenant testi.
   - Yerel Supabase'e karşı 6 uçtan uca test.
-- **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)). Mevcut ekranlar
-  bu tasarıma taşınacak.
+- **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)) ve ekranları
+  koda taşındı. Sırada her alanı gerçek veriye bağlamak var.
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
 - **Eksik:**
   - Sign in with Apple (FR-002, Team ID bekliyor: Q-005).
   - Offline yazma (FR-044).
   - App Store şartları: uygulama içinden hesap silme (FR-007) ve gizlilik politikası.
-- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-002, TD-003).
+- **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001…TD-005).
 
 ## Geçerli kısıtlar
 
@@ -44,9 +47,9 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 ## Sonraki adımlar
 
 1. Alışveriş dilimini bitirmek ([plan](plans/2026-11-20-app-shell-and-shopping.md)):
-   adapter, onaylı alışveriş ekranı (FR-041 dahil), sekme iskeleti.
+   adapter ve sekmelerdeki alışveriş ekranının gerçek listeye bağlanması (FR-041 dahil).
 2. Aile ve davet (FR-004…FR-007): hash'li, tek kullanımlık, 72 saat geçerli kod.
-3. Bugün dashboard'u (app-experience.md), ardından finans defteri (household-finance.md, ADR-0009).
+3. Finans defteri (household-finance.md, ADR-0009), ardından stok ve eşyalar; Bugün bunlardan beslenir.
 4. FR-002: Sign in with Apple (Q-005 Team ID gelince), TD-002, ilk TestFlight.
 5. App Store'a ilk build'den önce: gizlilik politikası, demo hesap.
 

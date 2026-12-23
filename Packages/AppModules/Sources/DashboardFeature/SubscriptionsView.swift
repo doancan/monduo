@@ -1,0 +1,162 @@
+#if os(iOS)
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Subscriptions: count and yearly total up top, each row says when it renews; add from a
+    /// catalogue of common Turkish services or a custom one.
+    struct SubscriptionsView: View {
+        @Environment(HouseholdStore.self) private var store
+        @State private var showsYearly = false
+        @State private var isAddPresented = false
+
+        var body: some View {
+            List {
+                Group {
+                    Section {
+                        HStack(alignment: .firstTextBaseline) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(store.subscriptions.count)")
+                                    .font(.largeTitle.weight(.bold))
+                                    .monospacedDigit()
+                                Text("aktif ödeme")
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(
+                                    (showsYearly
+                                        ? store.subscriptionsMonthly * 12
+                                        : store.subscriptionsMonthly).lira
+                                )
+                                .font(.title2.weight(.semibold))
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                                .moneyPrivacy(store.hidesAmounts)
+                                Button(showsYearly ? "yılda ⌃" : "ayda ⌃") {
+                                    withAnimation { showsYearly.toggle() }
+                                }
+                                .monduoAction()
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(
+                                    showsYearly
+                                        ? "Yıllık gösteriliyor, aylığa geç"
+                                        : "Aylık gösteriliyor, yıllığa geç")
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    Section("Sıradaki yenilemeler") {
+                        ForEach(store.subscriptions.sorted { $0.nextRenewal < $1.nextRenewal }) {
+                            subscription in
+                            NavigationLink {
+                                SubscriptionDetail(subscription: subscription)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    IconBadge(symbol: subscription.symbol, tint: .accentColor)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(subscription.name)
+                                        Text(renewalText(subscription))
+                                            .font(.subheadline)
+                                            .foregroundStyle(Color.monduoSecondaryText)
+                                    }
+                                    Spacer(minLength: 8)
+                                    Text(subscription.amount.lira)
+                                        .monospacedDigit()
+                                        .moneyPrivacy(store.hidesAmounts)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
+                }
+                .monduoRow()
+            }
+            .monduoScreen()
+            .navigationTitle("Abonelikler")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Abonelik ekle", systemImage: "plus") { isAddPresented = true }
+                }
+            }
+            .sheet(isPresented: $isAddPresented) {
+                AddSubscriptionSheet()
+            }
+        }
+
+        private func renewalText(_ subscription: Subscription) -> String {
+            let days =
+                Calendar.current.dateComponents(
+                    [.day], from: Calendar.current.startOfDay(for: .now),
+                    to: subscription.nextRenewal
+                ).day ?? 0
+            let when = days <= 1 ? "Yarın" : "\(days) gün sonra"
+            return "\(when) · \(subscription.nextRenewal.formatted(.dateTime.day().month(.wide)))"
+        }
+    }
+
+    struct SubscriptionDetail: View {
+        @Environment(HouseholdStore.self) private var store
+        let subscription: Subscription
+        @State private var isDeleteConfirming = false
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            List {
+                Group {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            IconBadge(symbol: subscription.symbol, tint: .accentColor)
+                                .scaleEffect(1.4, anchor: .leading)
+                                .padding(.bottom, 6)
+                            Text(subscription.name)
+                                .font(.title.weight(.bold))
+                            Text("\(subscription.amount.lira) / ay")
+                                .font(.title3)
+                                .monospacedDigit()
+                                .foregroundStyle(Color.monduoSecondaryText)
+                                .moneyPrivacy(store.hidesAmounts)
+                        }
+                        .padding(.vertical, 6)
+                    }
+                    Section {
+                        LabeledContent(
+                            "Sonraki ödeme",
+                            value: subscription.nextRenewal.formatted(
+                                .dateTime.day().month(.wide).weekday(.wide)))
+                        LabeledContent("Ne zamandır", value: "\(subscription.monthsActive) ay")
+                        LabeledContent("Bugüne kadar", value: subscription.totalPaid.lira)
+                            .moneyPrivacy(store.hidesAmounts)
+                        LabeledContent("Yılda", value: (subscription.amount * 12).lira)
+                            .moneyPrivacy(store.hidesAmounts)
+                    }
+                    .monospacedDigit()
+                    Section {
+                        Button("Aboneliği sil", systemImage: "trash", role: .destructive) {
+                            isDeleteConfirming = true
+                        }
+                        .monduoAction(role: .destructive)
+                        .confirmationDialog(
+                            "\(subscription.name) silinsin mi?", isPresented: $isDeleteConfirming,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Sil", role: .destructive) {
+                                store.subscriptions.removeAll { $0.id == subscription.id }
+                                dismiss()
+                            }
+                        } message: {
+                            Text(
+                                "Geçmiş ödemeler harcamalarda kalır; yalnızca gelecekteki hatırlatmalar durur."
+                            )
+                        }
+                    }
+                }
+                .monduoRow()
+            }
+            .monduoScreen()
+            .navigationTitle(subscription.name)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+#endif

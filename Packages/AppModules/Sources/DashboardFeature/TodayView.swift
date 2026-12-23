@@ -1,0 +1,649 @@
+#if os(iOS)
+    import Charts
+    import Core
+    import DesignSystem
+    import SwiftUI
+
+    /// Today as a dashboard: the month's money, the household's open loops, what is coming up and
+    /// what the family just did. Every tile is a shortcut into the tab that owns it.
+    struct TodayView: View {
+        @Environment(HouseholdStore.self) private var store
+        @Environment(\.dynamicTypeSize) private var typeSize
+        @Binding var selection: MainTabs.Tab
+        @State private var isFamilyPresented = false
+
+        private var columns: [GridItem] {
+            let count = typeSize.isAccessibilitySize ? 1 : 2
+            return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+        }
+
+        private var stockDetail: String {
+            let empty = store.lowStock.filter { $0.quantity == 0 }.count
+            return empty > 0 ? "\(empty) ürün bitti" : "Minimumda olanlar"
+        }
+
+        var body: some View {
+            NavigationStack {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        if store.isSample {
+                            SampleNotice()
+                        }
+                        if store.isFresh {
+                            SetupCard()
+                        }
+                        BudgetCard()
+                            .onTapGesture { selection = .budget }
+
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            StatTile(
+                                symbol: "cart", tint: .accentColor,
+                                value: "\(store.shopping.filter { !$0.isInCart }.count) ürün",
+                                title: "Alışveriş listesi",
+                                detail: "\(Set(store.shopping.map(\.addedBy)).count) kişi ekledi"
+                            ) { selection = .shopping }
+                            StatTile(
+                                symbol: "shippingbox", tint: Color.monduoWarning,
+                                value: "\(store.lowStock.count) azalan",
+                                title: "Stok",
+                                detail: stockDetail
+                            ) { selection = .home }
+                            StatTile(
+                                isMoney: true,
+                                symbol: "calendar.badge.clock", tint: .accentColor,
+                                value: store.upcomingTotal.formatted(
+                                    .currency(code: "TRY").precision(.fractionLength(0))),
+                                title: "Yaklaşan ödemeler",
+                                detail:
+                                    "\(store.payments.count) ödeme · ilki \(store.payments.first.map { $0.due.formatted(.relative(presentation: .named)) } ?? "—")"
+                            ) { selection = .budget }
+                            StatTile(
+                                symbol: "chart.bar.xaxis", tint: Color.monduoWarning,
+                                value: store.watchedCategories.first.map {
+                                    "%\(Int(($0.ratio * 100).rounded()))"
+                                } ?? "Yolunda",
+                                title: store.watchedCategories.first.map { "\($0.name) limiti" }
+                                    ?? "Kategoriler",
+                                detail: store.watchedCategories.count > 1
+                                    ? "+\(store.watchedCategories.count - 1) kategori %80 üzerinde"
+                                    : "Limitlere göre"
+                            ) { selection = .budget }
+                        }
+
+                        LowStockCard()
+                        UpcomingCard()
+                        ActivityCard()
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 24)
+                }
+                .monduoScreen()
+                .navigationTitle("Bugün")
+                .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            isFamilyPresented = true
+                        } label: {
+                            // Title + symbol so the item still reads when bars move to the side on iPhone Duo.
+                            Label("Aile", systemImage: "person.2")
+                        }
+                        .accessibilityLabel("Aile ve ayarlar")
+                    }
+                    QuickAddToolbarItem(store: store)
+                }
+                .sheet(isPresented: $isFamilyPresented) {
+                    FamilySheet()
+                }
+            }
+        }
+    }
+
+    /// Says that the numbers are made up, so they are never mistaken for the family's own.
+    private struct SampleNotice: View {
+        var body: some View {
+            Label("Örnek veri. Girdikleriniz kaydedilmez.", systemImage: "info.circle")
+                .font(.footnote)
+                .foregroundStyle(Color.monduoSecondaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - Budget
+
+    private struct BudgetCard: View {
+        @Environment(HouseholdStore.self) private var store
+        @Environment(\.dynamicTypeSize) private var typeSize
+        @State private var selectedDay: Date?
+
+        /// Same number as the Bütçe tab: cash after upcoming payments, per day until the next income.
+        private var dailyAllowance: Decimal { store.safeToSpend.perDay }
+
+        var body: some View {
+            DashboardCard {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 8) {
+                        // Side by side when it fits; stacked in large text so no word breaks.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { title }
+                            VStack(alignment: .leading, spacing: 8) { title }
+                        }
+                        .frame(minHeight: 44, alignment: .leading)
+                        .layoutPriority(1)
+                        Spacer(minLength: 0)
+                        hideAmountsButton
+                    }
+
+                    amounts
+                        .moneyPrivacy(store.hidesAmounts)
+
+                    Text("\(store.remainingDays) gün kaldı")
+                        .font(.footnote)
+                        .foregroundStyle(Color.monduoSecondaryText)
+
+                    if store.isFresh {
+                        GhostChart()
+                            .frame(height: 120)
+                    } else {
+                        SpendingPaceChart(selectedDay: $selectedDay)
+                            .frame(height: typeSize.isAccessibilitySize ? 200 : 140)
+                            .moneyPrivacy(store.hidesAmounts)
+                    }
+
+                    Label {
+                        Text(paceSummary)
+                            .moneyPrivacy(store.hidesAmounts)
+                    } icon: {
+                        Image(
+                            systemName: isUnderPlan ? "checkmark.circle" : "exclamationmark.circle"
+                        )
+                        .foregroundStyle(isUnderPlan ? Color.monduoIncome : Color.monduoWarning)
+                    }
+                    .font(.subheadline)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityHint("Bütçe sekmesini açar")
+        }
+
+        @ViewBuilder
+        private var title: some View {
+            Text("\(store.monthName.capitalized(with: Locale(identifier: "tr_TR"))) bütçesi")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.monduoSecondaryText)
+            if !store.isFresh { StatusPill(isOnTrack: isUnderPlan) }
+        }
+
+        private var hideAmountsButton: some View {
+            Button {
+                withAnimation { store.hidesAmounts.toggle() }
+            } label: {
+                Label(
+                    store.hidesAmounts ? "Tutarları göster" : "Tutarları gizle",
+                    systemImage: store.hidesAmounts ? "eye.slash" : "eye"
+                )
+                .labelStyle(.iconOnly)
+                .foregroundStyle(Color.monduoSecondaryText)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+
+        private var isUnderPlan: Bool { store.spentThisMonth <= store.plannedByToday }
+
+        private var paceSummary: String {
+            if store.isFresh {
+                return "Harcama girdikçe ayın gidişatı ve günlük harcama payınız burada görünür."
+            }
+            let difference = abs(
+                NSDecimalNumber(decimal: store.plannedByToday - store.spentThisMonth).doubleValue)
+            let amount = difference.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
+            let daily = dailyAllowance.formatted(
+                .currency(code: "TRY").precision(.fractionLength(0)))
+            return isUnderPlan
+                ? "Planın \(amount) altındasınız. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
+                : "Planın \(amount) üzerindesiniz. Sonraki maaşa kadar günde \(daily) güvenle harcanabilir."
+        }
+
+        private var amounts: some View {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    spent
+                    limit
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    spent
+                    limit
+                }
+            }
+        }
+
+        private var spent: some View {
+            Text(
+                store.spentThisMonth.formatted(.currency(code: "TRY").precision(.fractionLength(0)))
+            )
+            .font(.largeTitle.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+        }
+
+        private var limit: some View {
+            Text(
+                "/ \(store.monthlyBudget.formatted(.currency(code: "TRY").precision(.fractionLength(0))))"
+            )
+            .font(.title3)
+            .foregroundStyle(Color.monduoSecondaryText)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+        }
+    }
+
+    /// Cumulative spending against an even pace to the monthly budget. One unit (₺), one axis.
+    private struct SpendingPaceChart: View {
+        @Environment(HouseholdStore.self) private var store
+        @Binding var selectedDay: Date?
+
+        var body: some View {
+            let points = store.cumulativeSpending
+            let budget = NSDecimalNumber(decimal: store.monthlyBudget).doubleValue
+            let selected = selectedDay.flatMap { day in
+                points.first { Calendar.current.isDate($0.day, inSameDayAs: day) }
+            }
+
+            Chart {
+                ForEach(store.budgetPace, id: \.day) { point in
+                    LineMark(
+                        x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount),
+                        series: .value("Seri", "Plan")
+                    )
+                    .foregroundStyle(Color.secondary.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                }
+                ForEach(points, id: \.day) { point in
+                    AreaMark(
+                        x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount)
+                    )
+                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    LineMark(
+                        x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount),
+                        series: .value("Seri", "Harcama")
+                    )
+                    .foregroundStyle(Color.accentColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+                if let selected {
+                    RuleMark(x: .value("Gün", selected.day, unit: .day))
+                        .foregroundStyle(Color.secondary.opacity(0.4))
+                        .annotation(
+                            position: .top, overflowResolution: .init(x: .fit, y: .disabled)
+                        ) {
+                            VStack(spacing: 2) {
+                                Text(selected.day, format: .dateTime.day().month())
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                                Text(
+                                    selected.amount,
+                                    format: .currency(code: "TRY").precision(.fractionLength(0))
+                                )
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.monduoBackground, in: .rect(cornerRadius: 8))
+                        }
+                    PointMark(
+                        x: .value("Gün", selected.day, unit: .day),
+                        y: .value("Tutar", selected.amount)
+                    )
+                    .foregroundStyle(Color.accentColor)
+                    .symbolSize(60)
+                }
+            }
+            .chartXSelection(value: $selectedDay)
+            .chartLegend(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .trailing, values: [0, budget / 2, budget]) { value in
+                    AxisGridLine()
+                    AxisValueLabel {
+                        if let amount = value.as(Double.self) {
+                            Text(amount.thousandsLabel)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day, count: 10)) {
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            }
+            .chartOverlay { _ in
+                // Legend as plain text so identity never depends on color alone.
+                HStack(spacing: 12) {
+                    LegendKey(label: "Harcama", dashed: false)
+                    LegendKey(label: "Plan", dashed: true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .allowsHitTesting(false)
+            }
+            // Axis text is capped so labels never collide; the values are read out in full below.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .accessibilityLabel("Ay içi kümülatif harcama")
+            .accessibilityValue(
+                "Bugüne kadar \(store.spentThisMonth.lira), plan \(store.plannedByToday.lira)")
+        }
+    }
+
+    private struct LegendKey: View {
+        let label: String
+        let dashed: Bool
+
+        var body: some View {
+            HStack(spacing: 4) {
+                Capsule()
+                    .stroke(
+                        dashed ? Color.secondary : Color.accentColor,
+                        style: StrokeStyle(lineWidth: 2, dash: dashed ? [3, 3] : [])
+                    )
+                    .frame(width: 14, height: 2)
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(Color.monduoSecondaryText)
+            }
+        }
+    }
+
+    /// "Yolunda" / "Plan üstünde": state in words and an icon, never colour alone.
+    private struct StatusPill: View {
+        let isOnTrack: Bool
+
+        var body: some View {
+            Label(
+                isOnTrack ? "Yolunda" : "Plan üstünde",
+                systemImage: isOnTrack ? "checkmark.circle.fill" : "arrow.up.right.circle.fill"
+            )
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(isOnTrack ? Color.monduoIncome : Color.monduoWarning)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(
+                (isOnTrack ? Color.monduoIncome : Color.monduoWarning).opacity(0.14), in: .capsule
+            )
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
+    }
+
+    /// Placeholder bars for a month with no spending yet.
+    private struct GhostChart: View {
+        var body: some View {
+            HStack(alignment: .bottom, spacing: 6) {
+                ForEach([0.25, 0.4, 0.3, 0.55, 0.45, 0.7, 0.5, 0.65, 0.35, 0.6], id: \.self) {
+                    height in
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color.secondary.opacity(0.14))
+                        .frame(height: 110 * height)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// First-run checklist: the three things that make the app useful, each one tap away.
+    private struct SetupCard: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            let steps = store.setupSteps
+            let done = steps.filter(\.isDone).count
+            DashboardCard {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Evinizi kurun")
+                            .font(.title3.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text("\(done)/\(steps.count)")
+                            .font(.subheadline.weight(.medium))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.monduoSecondaryText)
+                    }
+                    ProgressView(value: Double(done), total: Double(steps.count))
+                    ForEach(steps, id: \.title) { step in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(
+                                    step.isDone ? Color.accentColor : Color.monduoSecondaryText
+                                )
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(step.title)
+                                    .strikethrough(step.isDone)
+                                    .foregroundStyle(
+                                        step.isDone
+                                            ? Color.monduoSecondaryText : Color.monduoPrimaryText)
+                                Text(step.detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(step.isDone ? "Tamamlandı" : "Yapılacak")
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Tiles and cards
+
+    /// A surface for one dashboard block. Solid grouped background: cards are content, not glass.
+    struct DashboardCard<Content: View>: View {
+        @ViewBuilder var content: Content
+
+        var body: some View {
+            content
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.monduoSurface, in: .rect(cornerRadius: 22))
+        }
+    }
+
+    private struct StatTile: View {
+        @Environment(HouseholdStore.self) private var store
+        var isMoney = false
+        let symbol: String
+        let tint: Color
+        let value: String
+        let title: String
+        let detail: String
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Image(systemName: symbol)
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(tint)
+                            .accessibilityHidden(true)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.monduoSecondaryText)
+                            .accessibilityHidden(true)
+                    }
+                    Text(value)
+                        .moneyPrivacy(isMoney && store.hidesAmounts)
+                        .font(.title.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.monduoPrimaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Color.monduoPrimaryText)
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+                .background(Color.monduoSurface, in: .rect(cornerRadius: 22))
+                .contentShape(.rect(cornerRadius: 22))
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                "\(title): \(isMoney && store.hidesAmounts ? "Tutar gizli" : value). \(detail)")
+        }
+    }
+
+    private struct CardHeader: View {
+        let title: String
+
+        var body: some View {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private struct LowStockCard: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            DashboardCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    CardHeader(title: "Azalanlar")
+                    ForEach(store.lowStock.prefix(3)) { item in
+                        let onList = store.isOnList(item)
+                        Button {
+                            withAnimation { store.addToList(item) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                IconBadge(symbol: item.symbol, tint: Color.monduoWarning)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.name)
+                                        .foregroundStyle(Color.monduoPrimaryText)
+                                    Text(
+                                        item.quantity == 0
+                                            ? "Bitti · \(item.place)"
+                                            : "\(item.quantity) \(item.unit) kaldı · \(item.place)"
+                                    )
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                                }
+                                Spacer(minLength: 8)
+                                Label(
+                                    onList ? "Listede" : "Listeye ekle",
+                                    systemImage: onList
+                                        ? "checkmark.circle.fill" : "cart.badge.plus"
+                                )
+                                .labelStyle(.iconOnly)
+                                .font(.title3)
+                                .foregroundStyle(onList ? Color.secondary : Color.accentColor)
+                                .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(onList)
+                        .accessibilityLabel(
+                            onList ? "\(item.name), listede" : "\(item.name) listeye ekle"
+                        )
+                        .sensoryFeedback(.success, trigger: onList)
+                    }
+                    if store.lowStock.count > 3 {
+                        Text("+\(store.lowStock.count - 3) ürün daha")
+                            .font(.footnote)
+                            .foregroundStyle(Color.monduoSecondaryText)
+                    }
+                }
+            }
+        }
+    }
+
+    private struct UpcomingCard: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            DashboardCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    CardHeader(title: "Yaklaşanlar")
+                    ForEach(store.upcoming) { event in
+                        HStack(spacing: 12) {
+                            DateChip(date: event.date)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(event.title)
+                                Text(event.detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                            Spacer(minLength: 8)
+                            if let amount = event.amount {
+                                Text(amount.lira)
+                                    .monospacedDigit()
+                                    .moneyPrivacy(store.hidesAmounts)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    private struct DateChip: View {
+        let date: Date
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Text(date, format: .dateTime.day())
+                    .font(.headline)
+                    .monospacedDigit()
+                Text(date, format: .dateTime.month(.abbreviated))
+                    .font(.caption2.weight(.medium))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Color.monduoSecondaryText)
+            }
+            .frame(minWidth: 40)
+            .padding(.vertical, 6)
+            .background(Color.monduoBackground, in: .rect(cornerRadius: 10))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        }
+    }
+
+    private struct ActivityCard: View {
+        @Environment(HouseholdStore.self) private var store
+
+        var body: some View {
+            DashboardCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    CardHeader(title: "Ailede son hareketler")
+                    ForEach(store.activity) { activity in
+                        HStack(alignment: .top, spacing: 12) {
+                            MemberAvatar(member: activity.member)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(
+                                    "\(Text(activity.member.name).fontWeight(.semibold)) \(activity.text)"
+                                )
+                                Text(activity.date, format: .relative(presentation: .named))
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+#endif
