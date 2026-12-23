@@ -294,7 +294,7 @@ final class HouseholdStore {
     }
 
     func addToList(usual name: String) {
-        guard !shopping.contains(where: { $0.name == name && !$0.isInCart }) else { return }
+        guard waitingEntry(named: name) == nil else { return }
         addToList(name: name, category: Aisle.guess(name).title)
     }
 
@@ -594,12 +594,29 @@ final class HouseholdStore {
                 linkedStockID: item.id))
     }
 
+    /// The entry still to be bought under this name, however it is written.
+    func waitingEntry(named name: String) -> ShoppingEntry? {
+        let key = name.searchKey
+        return shopping.first { !$0.isInCart && $0.name.searchKey == key }
+    }
+
+    /// Puts a product on the list, or raises the quantity of the entry already waiting for it.
     func addToList(name: String, quantity: String = "", category: String = Aisle.other.title) {
         let name = name.fitted(80)
         guard !name.isEmpty else { return }
+        if let waiting = waitingEntry(named: name) {
+            update(
+                waiting, name: waiting.name,
+                quantity: Self.combined(waiting.quantity, adding: quantity),
+                category: waiting.category)
+            return
+        }
+        let stocked = stock.filter { $0.name.searchKey == name.searchKey }
         shopping.append(
             ShoppingEntry(
-                name: name, quantity: quantity.fitted(20), category: category, addedBy: me))
+                name: name, quantity: quantity.fitted(20), category: category, addedBy: me,
+                // Two stock items of the same name: guessing could fill the wrong one.
+                linkedStockID: stocked.count == 1 ? stocked[0].id : nil))
     }
 
     /// Adds a new record or replaces the one with the same id.
