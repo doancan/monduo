@@ -41,6 +41,9 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 | AC-8 | (hata) **Given** OTP ya da reklam SMS'i **When** yapıştırılır **Then** harcama oluşmaz, kullanıcıya açık uyarı gösterilir | |
 | AC-9 | **Given** "Tutarları gizle" açık **When** herhangi bir finans ekranı açılır **Then** hiçbir tutar okunmaz (VoiceOver "gizli" der) | |
 | AC-10 | **Given** Can harcama ekler ve Elif bildirimi açıktır **When** kayıt sunucuya ulaşır **Then** Elif'e bildirim gider; Can'a gitmez | |
+| AC-11 | **Given** Elif, Can'a ₺300 borçlu **When** ₺200 ödeme kaydedilir **Then** ₺100 borç kalır, sonraki aya devreder ve ödeme harcama sayılmaz | MoneyCorrectnessTests |
+| AC-12 | **Given** Mart'ta yıllık ₺12.000 kasko **When** listelenir **Then** yılda bir kez vadesi gelir, aylık toplamda ₺1.000 sayılır | YearlyBillTests |
+| AC-13 | **Given** ödendi işaretli fatura **When** harcama kaydı silinir **Then** fatura yeniden ödenecekler arasına döner | MoneyCorrectnessTests |
 
 ## Sınır durumları
 
@@ -48,6 +51,8 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 - Limit ya da geçen ay toplamı 0: oran gösterilmez, sıfıra bölme yok.
 - Dövizli harcama: tutar kendi birimiyle, TL karşılığı "tahmini" olarak tutulur (Sonraki).
 - Eşzamanlı düzenleme: işlemler değişmez olay; düzeltme yeni olaydır (ADR-0005, ADR-0009).
+- Ortak hesaptan ödenen harcama kimsenin borcu değildir (ADR-0014).
+- Bölüşüm oranı değişince Aralık 2026'dan bu yana ortak harcamalar yeni oranla bölüşülür (TD-009).
 - Başka ev: tüm finans tabloları RLS ile izole (ADR-0004).
 
 ## Hata durumları

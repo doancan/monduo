@@ -31,12 +31,12 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | FR-010 | Gelir/gider kaydı (tutar, tarih, kategori, not, kişisel/ortak) | **Given** üye **When** tutar > 0 ve kategori ile kaydeder **Then** kayıt listede görünür; kişisel kaydı yalnızca sahibi görür (başka üye API'den de okuyamaz) | MVP | Geliştiriliyor | — |
 | FR-011 | Harcama kategorileri (varsayılan set + özel) | **Given** ev **When** oluşturulur **Then** varsayılan kategoriler gelir; üye yeni kategori ekleyebilir, kullanılan kategori silinmez arşivlenir | MVP | Geliştiriliyor | — |
 | FR-012 | Aylık ortak bütçe ve kategori limiti | **Given** limit tanımlı **When** ortak harcamalar limitin %80'ine/%100'üne ulaşır **Then** ana sayfada uyarı ve bildirim | MVP | Geliştiriliyor | — |
-| FR-013 | Düzenli ödemeler (fatura, abonelik) | **Given** tekrar kuralı (aylık/yıllık) **When** vade yaklaşır **Then** FR-050 ile hatırlatılır; ödendi işaretlenince gider kaydı oluşur | MVP | Geliştiriliyor | — |
+| FR-013 | Düzenli ödemeler (fatura, abonelik) | **Given** tekrar kuralı (aylık/yıllık) **When** vade yaklaşır **Then** FR-050 ile hatırlatılır; ödendi işaretlenince gider kaydı oluşur, kayıt silinince ödeme yeniden açılır | MVP | Geliştiriliyor | — |
 | FR-014 | Aylık ve yıllık rapor | **Given** dönem **When** açılır **Then** kategori bazlı toplamlar; kişisel kayıtlar yalnızca sahibinin raporunda | MVP | Geliştiriliyor | — |
 | FR-015 | Ay sonu bütçe tahmini ve tasarruf önerileri | — | Sonraki | Taslak | — |
 | FR-016 | Güvenle harcanabilir tutar (maaşa kadar, yaklaşan ödemeler düşülmüş, kırılımı açık) | spec AC-1, AC-2 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-017 | Gelir ve üye başına maaş günü; dönem maaş döngüsüne göre | spec AC-1 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
-| FR-018 | Kim ödedi, bölüşüm (%50/50 ya da gelire orantılı) ve eşler arası hesaplaşma | spec AC-5 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
+| FR-018 | Kim ödedi, bölüşüm (%50/50 ya da gelire orantılı) ve eşler arası hesaplaşma | spec AC-5; üyeler ödediklerini kaydeder, kalan borç sonraki aya devreder ([ADR-0014](../decisions/0014-settlement-and-balance-correction.md)) | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-019 | Üç seviyeli görünürlük: Ortak / Eşimle / Kişisel | spec AC-6 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 
 ### Ev stok yönetimi
@@ -64,7 +64,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 
 | ID | Gereksinim | Kabul kriteri (Given/When/Then) | Öncelik | Durum | Spec |
 |----|------------|-------------------------------|---------|-------|------|
-| FR-040 | Ortak listeye ürün ekleme | **Given** ev üyesi **When** 1–120 karakter adla ürün ekler **Then** ürün listede görünür ve diğer üyelerin cihazında görünür; başka evin üyesi göremez | MVP | Tamamlandı | — |
+| FR-040 | Ortak listeye ürün ekleme | **Given** ev üyesi **When** 1–120 karakter adla ürün ekler **Then** ürün listede görünür ve diğer üyelerin cihazında görünür; başka evin üyesi göremez; tek satırda birkaç ürün yazılabilir, bekleyen aynı ürün ikinci kez eklenmez | MVP | Tamamlandı | — |
 | FR-041 | Ürünü alındı işaretleme ve çıkarma | **Given** listede ürün **When** işaretlenir **Then** "alınanlar"a geçer; geri alınabilir | MVP | Tamamlandı | — |
 | FR-042 | Alınanı stoğa aktarma | **Given** stok ürünüyle bağlı alınan ürün **When** kullanıcı onaylar **Then** stok hareketi (+miktar) oluşur | MVP | Tamamlandı | — |
 | FR-043 | Alışveriş tutarını gidere aktarma | **Given** tamamlanan alışveriş **When** tutar girilip onaylanır **Then** ortak gider kaydı oluşur (Market kategorisi) | MVP | Tamamlandı | — |
@@ -90,7 +90,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | FR-073 | Banka SMS'inden harcama doldurma (cihazda; OTP ve reklam reddedilir) | spec AC-8 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-074 | Taksitli harcama planı (kesim döngüsüne göre, kuruş artığı ilk taksitte) | spec AC-4 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-075 | Kart ekstreleri; ekstre ödemesi gider değil transfer | spec AC-3 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
-| FR-076 | Siri/Kısayollar, Kontrol Merkezi, kilit ekranı widget'ı, Paylaş uzantısı ile giriş | — | Sonraki | Taslak | [spec](features/household-finance.md) |
+| FR-076 | Siri/Kısayollar, Kontrol Merkezi, kilit ekranı widget'ı, Paylaş uzantısı ile giriş | Ana ekran kısayolu, Siri ve Kısayollar giriş ekranını açar; Kontrol Merkezi, widget ve Paylaş uzantısı bekliyor | Sonraki | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-077 | Bütçe yöntemleri (maaş döngüsü, aylık, zarf, sıfır tabanlı) ve dashboard düzenleme | — | Sonraki | Taslak | [spec](features/household-finance.md) |
 | FR-078 | Çocuk cüzdanı (harçlık), okul ödeme planı, kredi takibi | — | Sonraki | Taslak | — |
 | FR-079 | Birikim hedefleri (TL, gram altın, döviz birimiyle) ve aylık taahhüt | — | Sonraki | Taslak | — |
