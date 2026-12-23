@@ -109,8 +109,8 @@
                         .foregroundStyle(Color.monduoAccentText)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        // A single-line field would turn the line breaks of a pasted list into
-                        // spaces. This one takes them, and Return arrives as a line break.
+                        // Several lines, so that a pasted list keeps its line breaks. Return is
+                        // handled whether it arrives as a submit or as a line break.
                         TextField("Ürün ekle (ör. 2 litre süt)", text: $line, axis: .vertical)
                             .textInput(.sentence)
                             .submitLabel(.done)
