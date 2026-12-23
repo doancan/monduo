@@ -181,7 +181,7 @@
                         }
                     }
                     Section {
-                        Button("Bu ödemeyi sil", systemImage: "trash", role: .destructive) {
+                        Button("Düzenli ödemeyi sil", systemImage: "trash", role: .destructive) {
                             isDeleteConfirming = true
                         }
                         .monduoAction(role: .destructive)

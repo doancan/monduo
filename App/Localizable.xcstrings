@@ -11856,6 +11856,23 @@
           }
         }
       }
+    },
+    "Düzenli ödemeyi sil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete regular payment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenli ödemeyi sil"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
