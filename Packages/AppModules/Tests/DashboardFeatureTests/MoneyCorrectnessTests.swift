@@ -267,15 +267,20 @@ struct MoneyCorrectnessTests {
     }
 
     @Test func anOverdueBillAndItsNextPaymentAreBothTakenOff() throws {
+        func date(_ month: Int, _ day: Int) throws -> Date {
+            try #require(
+                Calendar.current.date(
+                    from: DateComponents(year: 2027, month: month, day: day, hour: 12)))
+        }
         let store = billStore()
-        // Due three days ago and again a month later, before the payday after that.
-        store.subscriptions[0].day = Calendar.current.component(.day, from: day(-3))
-        store.incomes[0].day = Calendar.current.component(.day, from: day(-1))
-        let next = store.subscriptions[0].nextRenewal(on: .now)
-        #expect(store.subscriptions[0].isOverdue(on: .now))
-        // Holds unless the weekend moves the payday before the next payment.
-        guard next < store.safeToSpend.nextIncomeDate else { return }
-        #expect(store.safeToSpend.deductions.reduce(0) { $0 + $1.amount } == 800)
+        // Due on 7 March, unpaid, and again on 7 April, before the payday of Friday 9 April.
+        store.subscriptions[0].day = 7
+        store.incomes[0].day = 9
+        let now = try date(3, 10)
+        #expect(store.subscriptions[0].isOverdue(on: now))
+        let safe = store.safeToSpend(on: now)
+        #expect(safe.nextIncomeDate == Calendar.current.startOfDay(for: try date(4, 9)))
+        #expect(safe.deductions.reduce(0) { $0 + $1.amount } == 800)
     }
 
     @Test func aPaymentNamesItsBillAndASavedOneDoesNotOutliveIt() throws {
