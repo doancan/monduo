@@ -38,7 +38,9 @@
                         Section("Önerilen") {
                             ForEach(store.availableSuggestions, id: \.name) { suggestion in
                                 HStack(spacing: 12) {
-                                    IconBadge(symbol: suggestion.symbol, tint: suggestion.color)
+                                    IconBadge(
+                                        symbol: suggestion.symbol,
+                                        tint: suggestion.color.legibleInDarkMode)
                                     Text(suggestion.name.localizedIfBuiltIn)
                                     Spacer()
                                     Button {
@@ -106,7 +108,8 @@
                 Form {
                     Group {
                         Section {
-                            TextField("Kategori adı", text: $name).textInput(.sentence)
+                            TextField("Kategori adı", text: $name)
+                                .accessibilityLabel("Kategori adı").textInput(.sentence)
                         } header: {
                             Text("Ad")
                         } footer: {
@@ -123,6 +126,7 @@
                                 "Limit", value: $limit,
                                 format: .lira(fractionDigits: 0)
                             )
+                            .accessibilityLabel("Aylık limit")
                             .keyboardType(.numberPad)
                             .monospacedDigit()
                         }
@@ -141,7 +145,9 @@
                                                 symbol == name ? color.opacity(0.2) : Color.clear,
                                                 in: .rect(cornerRadius: 10)
                                             )
-                                            .foregroundStyle(symbol == name ? color : .secondary)
+                                            .foregroundStyle(
+                                                symbol == name
+                                                    ? color.legibleInDarkMode : .secondary)
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel(PickerNames.symbol(name))

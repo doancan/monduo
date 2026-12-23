@@ -128,30 +128,49 @@
                 } label: {
                     Label("Bütçe ve kategoriler", systemImage: "slider.horizontal.3")
                 }
-                Picker(selection: $language) {
-                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
-                } label: {
-                    Label("Dil", systemImage: "globe")
-                }
-                .redrawnOnThemeChange()
-                .onChange(of: language) {
-                    language.save()
-                    isRestartNeeded = true
-                    explainsRestart = true
-                }
-                .alert("Monduo'yu yeniden açın", isPresented: $explainsRestart) {
-                    Button("Tamam") {}
-                } message: {
-                    Text(
-                        "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın."
-                    )
-                }
+                LanguagePicker(selection: $language)
+                    .redrawnOnThemeChange()
+                    .onChange(of: language) {
+                        language.save()
+                        isRestartNeeded = true
+                        explainsRestart = true
+                    }
+                    .alert("Monduo'yu yeniden açın", isPresented: $explainsRestart) {
+                        Button("Tamam") {}
+                    } message: {
+                        Text(
+                            "Yeni dil, Monduo'yu kapatıp açınca geçerli olur. Ekranın altından yukarı kaydırıp bekleyin, Monduo'yu yukarı iterek kapatın ve yeniden açın."
+                        )
+                    }
             } header: {
                 Text("Genel")
             } footer: {
                 if isRestartNeeded {
                     Text("Yeni dil, Monduo'yu kapatıp yeniden açınca geçerli olur.")
                 }
+            }
+        }
+    }
+
+    /// A menu picker shows its value on one line and cuts a long one, so at the accessibility sizes
+    /// the choices are listed as rows instead, which wrap.
+    private struct LanguagePicker: View {
+        @Environment(\.dynamicTypeSize) private var typeSize
+        @Binding var selection: AppLanguage
+
+        var body: some View {
+            if typeSize.isAccessibilitySize {
+                picker.pickerStyle(.inline)
+            } else {
+                picker
+            }
+        }
+
+        private var picker: some View {
+            Picker(selection: $selection) {
+                ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Label("Dil", systemImage: "globe")
             }
         }
     }

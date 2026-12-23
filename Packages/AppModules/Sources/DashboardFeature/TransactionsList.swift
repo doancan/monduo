@@ -121,11 +121,12 @@
                                 }
                             }
                         } header: {
-                            HStack {
+                            RowStack {
                                 Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                                 Spacer()
                                 Text(expenses.reduce(Decimal(0)) { $0 + $1.amount }.lira)
                                     .monospacedDigit()
+                                    .wholeAmount()
                                     .moneyPrivacy(store.hidesAmounts)
                             }
                         }

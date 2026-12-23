@@ -2,6 +2,8 @@ import Core
 import Foundation
 
 extension HouseholdStore {
+    var subscriptionsYearly: Decimal { subscriptions.reduce(0) { $0 + $1.yearlyAmount } }
+
     /// Months shown in the statistics, this one included.
     private static let historyLength = 6
     /// December 2026 on the running count of `Installment.monthIndex`. Before it, members settled
@@ -160,4 +162,9 @@ extension HouseholdStore {
         }
         activity = Array((spending + list).sorted { $0.date > $1.date }.prefix(5))
     }
+}
+
+extension Subscription {
+    /// A yearly bill's own amount: twelve times its monthly share would be off by a rounding.
+    var yearlyAmount: Decimal { month == nil ? amount * 12 : amount }
 }

@@ -99,7 +99,7 @@
                             NavigationLink {
                                 SettlementView()
                             } label: {
-                                HStack(spacing: 12) {
+                                RowStack {
                                     IconBadge(
                                         symbol: "arrow.left.arrow.right", tint: .monduoAccentText)
                                     VStack(alignment: .leading, spacing: 2) {
@@ -116,6 +116,7 @@
                                     Spacer(minLength: 8)
                                     Text(transfers.reduce(0) { $0 + $1.amount }.lira)
                                         .monospacedDigit()
+                                        .wholeAmount()
                                         .moneyPrivacy(store.hidesAmounts)
                                 }
                                 .accessibilityElement(children: .combine)

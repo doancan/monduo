@@ -14,7 +14,7 @@
             List {
                 Group {
                     Section {
-                        HStack(alignment: .firstTextBaseline) {
+                        RowStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(store.subscriptions.count)")
                                     .font(.largeTitle.weight(.bold))
@@ -23,14 +23,15 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                             }
                             Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                            RowColumn {
                                 Text(
                                     (showsYearly
-                                        ? store.subscriptionsMonthly * 12
+                                        ? store.subscriptionsYearly
                                         : store.subscriptionsMonthly).lira
                                 )
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
+                                .wholeAmount()
                                 .contentTransition(.numericText())
                                 .moneyPrivacy(store.hidesAmounts)
                                 Button(showsYearly ? "yılda ⌃" : "ayda ⌃") {
@@ -62,7 +63,7 @@
                                 NavigationLink {
                                     SubscriptionDetail(subscription: subscription)
                                 } label: {
-                                    HStack(spacing: 12) {
+                                    RowStack {
                                         IconBadge(
                                             symbol: subscription.symbol, tint: .monduoAccentText)
                                         VStack(alignment: .leading, spacing: 2) {
@@ -80,6 +81,7 @@
                                         Spacer(minLength: 8)
                                         Text(subscription.amount.lira)
                                             .monospacedDigit()
+                                            .wholeAmount()
                                             .moneyPrivacy(store.hidesAmounts)
                                     }
                                     .accessibilityElement(children: .combine)
@@ -157,7 +159,7 @@
                             LabeledContent("Kayıtlı ödemeler", value: paid.lira)
                                 .moneyPrivacy(store.hidesAmounts)
                         }
-                        LabeledContent("Yılda", value: (subscription.monthlyAmount * 12).lira)
+                        LabeledContent("Yılda", value: subscription.yearlyAmount.lira)
                             .moneyPrivacy(store.hidesAmounts)
                     }
                     .monospacedDigit()

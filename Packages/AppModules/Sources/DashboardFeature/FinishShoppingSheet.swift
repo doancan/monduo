@@ -22,6 +22,7 @@
                     Group {
                         Section {
                             TextField("Fiş toplamı", value: $total, format: .lira)
+                                .accessibilityLabel("Fiş toplamı")
                                 .keyboardType(.decimalPad)
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()

@@ -55,6 +55,16 @@ struct YearlyBillTests {
         #expect(store.subscriptionsMonthly == 1_000)
     }
 
+    /// 1,240 has no exact twelfth, so twelve monthly shares would show as 1,240.00.
+    @Test func itsYearlyTotalIsExactlyItsAmount() {
+        let store = HouseholdStore(AccountTests.household())
+        var bill = insurance(since: .now)
+        bill.amount = 1_240
+        store.subscriptions = [bill]
+        #expect(bill.yearlyAmount == 1_240)
+        #expect(store.subscriptionsYearly == 1_240)
+    }
+
     @Test func theMonthSurvivesTheRoundTrip() throws {
         let store = HouseholdStore(AccountTests.household())
         store.subscriptions = [insurance(since: .now)]

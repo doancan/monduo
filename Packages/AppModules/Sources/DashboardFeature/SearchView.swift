@@ -97,7 +97,11 @@
             let matches = matcher()
             let belongings = store.belongings.filter {
                 matches($0.name) || $0.path.contains(where: matches)
-                    || ("garanti".matchesSearch(query) && $0.warrantyEnds != nil)
+                    // The stored word and the one the reader sees both find it.
+                    || ($0.warrantyEnds != nil
+                        && ["garanti", String(localized: "Garanti")].contains {
+                            $0.matchesSearch(query)
+                        })
             }
             let stock = store.stock.filter { matches($0.name) }
             let bills = store.subscriptions.filter { matches($0.name) }
@@ -145,7 +149,7 @@
                             LabeledContent(
                                 item.name,
                                 value:
-                                    "\(item.quantity) \(item.unit.localizedIfBuiltIn) · \(item.place)"
+                                    "\(String.counted(item.quantity, unit: item.unit)) · \(item.place)"
                             )
                         }
                         .foregroundStyle(Color.monduoPrimaryText)

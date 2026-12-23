@@ -13,7 +13,6 @@
         private static let usualCategory = "Market"
 
         @Environment(HouseholdStore.self) private var store
-        @Environment(\.dynamicTypeSize) private var typeSize
         @Environment(\.dismiss) private var dismiss
         @State private var kind = Kind.expense
         @State private var name = ""
@@ -65,6 +64,7 @@
                         case .shopping:
                             Section {
                                 TextField("Ne alınacak? (ör. 2 litre süt)", text: $name)
+                                    .accessibilityLabel("Ürün")
                                     .textInput(.sentence)
                                     .submitLabel(.done)
                                     .onSubmit { if canSave { save() } }
@@ -81,7 +81,7 @@
                                     HStack {
                                         Text(item.name)
                                         Spacer()
-                                        Text("\(item.quantity) \(item.unit.localizedIfBuiltIn)")
+                                        Text(String.counted(item.quantity, unit: item.unit))
                                             .monospacedDigit()
                                             .foregroundStyle(Color.monduoSecondaryText)
                                         Button("−1") {
@@ -182,21 +182,12 @@
                     .multilineTextAlignment(.center)
                     .focused($focus, equals: .amount)
                     .accessibilityLabel("Tutar")
-                LazyVGrid(
-                    columns: Array(
-                        repeating: GridItem(.flexible(), spacing: 8),
-                        count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 8
-                ) {
-                    ForEach(store.quickAmounts, id: \.self) { preset in
-                        Button(
-                            preset.formatted(.wholeLira)
-                        ) {
-                            amount = preset
-                        }
+                ChipRow(items: store.quickAmounts) { preset in
+                    Button(preset.formatted(.wholeLira)) { amount = preset }
+                        .lineLimit(1)
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
                         .frame(maxWidth: .infinity)
-                    }
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
             }
@@ -221,7 +212,7 @@
                             }
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
-                            .tint(isOn ? item.color : .secondary)
+                            .tint(isOn ? item.color.legibleInDarkMode : .secondary)
                             .accessibilityAddTraits(isOn ? .isSelected : [])
                         }
                     }
@@ -279,6 +270,7 @@
 
             Section {
                 TextField("İşyeri (isteğe bağlı)", text: $merchant)
+                    .accessibilityLabel("İşyeri")
                     .onChange(of: merchant) {
                         guard !didPickCategory, let usual = store.usualCategory(for: merchant)
                         else { return }
@@ -293,11 +285,7 @@
                             Optional(member))
                     }
                 }
-                Picker("Görünürlük", selection: $visibility) {
-                    ForEach(store.visibilities, id: \.self) { item in
-                        Label(item.localizedTitle, systemImage: item.symbol).tag(item)
-                    }
-                }
+                VisibilityPicker(choices: store.visibilities, selection: $visibility)
                 DatePicker("Tarih", selection: $date, in: ...Date.now, displayedComponents: .date)
                 Picker("Taksit", selection: $installmentCount) {
                     Text("Tek çekim").tag(1)

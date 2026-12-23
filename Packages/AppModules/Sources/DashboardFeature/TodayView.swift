@@ -574,7 +574,7 @@
                             }
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.undimmed)
                         .disabled(isDone)
                         .accessibilityValue(isDone ? "Tamamlandı" : "Yapılacak")
                     }
@@ -689,7 +689,7 @@
                                     Text(
                                         item.quantity == 0
                                             ? "Bitti · \(item.place)"
-                                            : "\(item.quantity) \(item.unit.localizedIfBuiltIn) kaldı · \(item.place)"
+                                            : "\(String.counted(item.quantity, unit: item.unit)) kaldı · \(item.place)"
                                     )
                                     .font(.subheadline)
                                     .foregroundStyle(Color.monduoSecondaryText)
@@ -702,12 +702,14 @@
                                 )
                                 .labelStyle(.iconOnly)
                                 .font(.title3)
-                                .foregroundStyle(onList ? Color.secondary : Color.monduoAccentText)
+                                .foregroundStyle(
+                                    onList ? Color.monduoSecondaryText : Color.monduoAccentText
+                                )
                                 .frame(minWidth: 44, minHeight: 44)
                             }
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.undimmed)
                         .disabled(onList)
                         .accessibilityLabel(
                             onList ? "\(item.name), listede" : "\(item.name) listeye ekle"

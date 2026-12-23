@@ -675,7 +675,7 @@ final class HouseholdStore {
         guard !isOnList(item) else { return }
         shopping.append(
             ShoppingEntry(
-                name: item.name, quantity: "1 \(item.unit.localizedIfBuiltIn)",
+                name: item.name, quantity: "1 \(item.unit)",
                 category: Aisle.guess(item.name).title,
                 addedBy: me,
                 linkedStockID: item.id))

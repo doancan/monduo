@@ -59,12 +59,14 @@
                                     HStack(spacing: 12) {
                                         IconBadge(symbol: symbol, tint: .monduoAccentText)
                                         TextField("Adı", text: $name)
+                                            .accessibilityLabel("Adı")
                                             .font(.headline)
                                             .textInput(.sentence)
                                     }
                                     TextField(
                                         "Tutar", value: $amount, format: .lira
                                     )
+                                    .accessibilityLabel("Tutar")
                                     .keyboardType(.decimalPad)
                                     .monospacedDigit()
                                     Picker("Tekrar", selection: isYearly) {
