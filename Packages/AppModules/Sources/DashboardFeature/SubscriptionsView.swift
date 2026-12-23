@@ -154,14 +154,10 @@
                     Section {
                         if subscription.canBePaid(on: .now) {
                             Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
-                                if store.accounts(payableBy: store.me).isEmpty {
-                                    withAnimation { store.markPaid(subscription) }
-                                } else {
-                                    paying = subscription
-                                }
+                                paying = subscription
                             }
                             .monduoAction()
-                            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
+                            .sheet(item: $paying) { BillPaymentSheet(bill: $0) }
                         } else {
                             Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(Color.monduoSecondaryText)

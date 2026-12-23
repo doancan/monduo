@@ -49,6 +49,7 @@
         let payment: UpcomingPayment
         @State private var editing: CardStatement?
         @State private var paying: UpcomingPayment?
+        @State private var payingBill: Subscription?
 
         var body: some View {
             Group {
@@ -74,6 +75,7 @@
                 }
             }
             .sheet(item: $editing) { StatementEditor(statement: $0) }
+            .sheet(item: $payingBill) { BillPaymentSheet(bill: $0) }
             .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
         }
 
@@ -84,11 +86,49 @@
         }
 
         private func pay() {
+            if let bill = store.subscriptions.first(where: { $0.id == payment.id }) {
+                payingBill = bill
+                return
+            }
             guard store.accounts(payableBy: store.me).isEmpty else {
                 paying = payment
                 return
             }
             withAnimation { store.markPaid(payment) }
+        }
+    }
+
+    /// Marks a bill as paid. Most bills differ from month to month, so the amount can be corrected.
+    struct BillPaymentSheet: View {
+        @Environment(HouseholdStore.self) private var store
+        let bill: Subscription
+        @State private var amount: Decimal?
+        @State private var account: Account.ID?
+
+        init(bill: Subscription) {
+            self.bill = bill
+            _amount = State(initialValue: bill.amount)
+        }
+
+        var body: some View {
+            EditorSheet(
+                title: bill.name, saveTitle: "Ödendi", canSave: (amount ?? 0) > 0,
+                save: {
+                    withAnimation { store.markPaid(bill, amount: amount, from: account) }
+                    if !store.accounts.isEmpty { PaymentSource.remember(account) }
+                }
+            ) {
+                Section {
+                    AmountField(String(localized: "Ödenen tutar"), amount: $amount)
+                    if !store.accounts(payableBy: store.me).isEmpty {
+                        PaymentSourcePicker(payer: store.me, selection: $account)
+                    }
+                } footer: {
+                    Text("Bugünün tarihiyle harcamalara yazılır. Tutar, gelecek ayın tahmini olur.")
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .onAppear { account = PaymentSource.remembered(in: store) }
         }
     }
 

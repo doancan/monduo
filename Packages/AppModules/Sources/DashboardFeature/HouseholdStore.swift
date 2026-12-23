@@ -82,7 +82,11 @@ final class HouseholdStore {
                 + expenses.prefix(2).map(\.title)).uniqued().prefix(5))
     }
     /// Things this household buys again and again.
-    var usuals: [String] = []
+    var usuals: [String] {
+        purchases.sorted { ($0.count, $0.lastBought) > ($1.count, $1.lastBought) }
+            .prefix(8).map(\.name)
+    }
+    var purchases: [Purchase] = []
     var recentSearches: [String] = []
     /// A household that has just been created: no list, stock or spending yet.
     var isFresh: Bool { shopping.isEmpty && stock.isEmpty && expenses.isEmpty && !hasBudget }
@@ -96,6 +100,14 @@ final class HouseholdStore {
         case .list: !shopping.isEmpty || !stock.isEmpty
         case .budget: monthlyBudget > 0
         }
+    }
+
+    /// The category this merchant was last filed under.
+    func usualCategory(for merchant: String) -> String? {
+        let key = merchant.trimmingCharacters(in: .whitespaces).searchKey
+        guard !key.isEmpty else { return nil }
+        let last = expenses.first { $0.title.searchKey == key }?.category
+        return categories.first { $0.name == last }?.name
     }
 
     /// Recently used merchants for one-tap entry, newest first, without duplicates.
@@ -631,6 +643,8 @@ final class HouseholdStore {
             }
         }
         shopping.removeAll(where: \.isInCart)
+        let purchasesBefore = purchases
+        for entry in bought { rememberPurchase(of: entry.name) }
         undo = nil
         if total > 0 {
             addExpense(
@@ -645,6 +659,20 @@ final class HouseholdStore {
                 }
             }
             store.shopping.append(contentsOf: bought)
+            store.purchases = purchasesBefore
+        }
+    }
+
+    private func rememberPurchase(of name: String) {
+        if let index = purchases.firstIndex(where: { $0.name.searchKey == name.searchKey }) {
+            purchases[index].count += 1
+            purchases[index].lastBought = .now
+        } else {
+            purchases.append(Purchase(name: name))
+        }
+        // Enough to know what is usual, without growing for years.
+        if purchases.count > 200 {
+            purchases = Array(purchases.sorted { $0.lastBought > $1.lastBought }.prefix(200))
         }
     }
 
@@ -661,11 +689,26 @@ final class HouseholdStore {
         expenses.insert(expense, at: 0)
         if visibility != .personal { addSampleSpending(amount, to: category) }
         let name = category.localizedIfBuiltIn
-        offerUndo(
+        let message =
             hidesAmounts
-                ? String(localized: "\(name) eklendi")
-                : String(localized: "\(amount.lira) \(name) eklendi")
+            ? String(localized: "\(name) eklendi")
+            : String(localized: "\(amount.lira) \(name) eklendi")
+        offerUndo(
+            [message, whatIsLeft(after: expense)].compactMap(\.self).joined(separator: " · ")
         ) { $0.delete(expense) }
+    }
+
+    /// What the category still allows this month; nil when there is no limit to compare with.
+    private func whatIsLeft(after expense: Expense) -> String? {
+        guard !hidesAmounts, !expense.isPersonal,
+            Installment.monthIndex(expense.date) == Installment.monthIndex(.now),
+            let category = categories.first(where: { $0.name == expense.category }),
+            category.limit > 0
+        else { return nil }
+        let left = category.limit - category.spent
+        return left >= 0
+            ? String(localized: "kalan \(left.lira)")
+            : String(localized: "limit \((-left).lira) aşıldı")
     }
 
     /// Puts a corrected record in place of the old one.
@@ -752,19 +795,25 @@ final class HouseholdStore {
     }
 
     /// Writes this month's payment as spending and moves the bill to its next date.
-    func markPaid(_ subscription: Subscription, from account: Account.ID? = nil) {
+    /// - Parameter amount: What was really paid, when it differs; it becomes the next estimate.
+    func markPaid(
+        _ subscription: Subscription, amount: Decimal? = nil, from account: Account.ID? = nil
+    ) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
             subscriptions[index].canBePaid(on: .now)
         else { return }
         let before = subscriptions[index]
+        let amount = amount ?? before.amount
         subscriptions[index].lastPaid = before.due(on: .now)
+        subscriptions[index].amount = amount
         addExpense(
-            title: before.name, amount: before.amount, category: existingCategory("Faturalar"),
+            title: before.name, amount: amount, category: existingCategory("Faturalar"),
             from: account)
         offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
             added?.revert(store)
             if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {
                 store.subscriptions[index].lastPaid = before.lastPaid
+                store.subscriptions[index].amount = before.amount
             }
         }
     }

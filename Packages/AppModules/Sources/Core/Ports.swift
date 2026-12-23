@@ -51,10 +51,28 @@ public protocol HouseholdDataRepository: Sendable {
 public struct CachedHousehold: Codable, Equatable, Sendable {
     public var snapshot: HouseholdSnapshot
     public var unsent: [HouseholdChange]
+    /// Optional: files written by earlier versions do not have it and must still open.
+    public var purchases: [Purchase]?
 
-    public init(snapshot: HouseholdSnapshot, unsent: [HouseholdChange]) {
+    public init(
+        snapshot: HouseholdSnapshot, unsent: [HouseholdChange], purchases: [Purchase]? = nil
+    ) {
         self.snapshot = snapshot
         self.unsent = unsent
+        self.purchases = purchases
+    }
+}
+
+/// How often a product was bought on this device, to offer it again.
+public struct Purchase: Codable, Equatable, Sendable {
+    public var name: String
+    public var count: Int
+    public var lastBought: Date
+
+    public init(name: String, count: Int = 1, lastBought: Date = .now) {
+        self.name = name
+        self.count = count
+        self.lastBought = lastBought
     }
 }
 

@@ -51,6 +51,7 @@ public final class HouseholdSession {
         self.settleTime = settleTime
         self.onGone = onGone
         store = HouseholdStore(household.snapshot)
+        store.purchases = household.purchases ?? []
         known = store.snapshot
         unsent = household.unsent
         observe()
@@ -248,7 +249,8 @@ public final class HouseholdSession {
 
     private func persist() async {
         guard !isClosed else { return }
-        await cache.save(CachedHousehold(snapshot: known, unsent: unsent), for: user)
+        await cache.save(
+            CachedHousehold(snapshot: known, unsent: unsent, purchases: store.purchases), for: user)
     }
 
     // MARK: Family

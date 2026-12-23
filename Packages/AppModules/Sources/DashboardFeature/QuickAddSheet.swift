@@ -24,6 +24,8 @@
         @State private var name = ""
         @State private var amount: Decimal?
         @State private var category = usualCategory
+        /// Chosen by hand, so a known merchant must not change it.
+        @State private var didPickCategory = false
         @State private var merchant = ""
         @State private var payer: Member?
         @State private var visibility = Visibility.household
@@ -200,6 +202,7 @@
                             let isOn = category == item.name
                             Button {
                                 category = item.name
+                                didPickCategory = true
                             } label: {
                                 Label(item.name.localizedIfBuiltIn, systemImage: item.symbol)
                                     .font(.subheadline.weight(isOn ? .semibold : .regular))
@@ -223,7 +226,8 @@
                                 Button {
                                     merchant = recent.title
                                     category = recent.category
-                                    amount = recent.amount
+                                    // What was typed is the real amount; the old one is a guess.
+                                    if amount == nil { amount = recent.amount }
                                 } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(recent.title).font(.subheadline.weight(.medium))
@@ -243,6 +247,11 @@
 
             Section {
                 TextField("İşyeri (isteğe bağlı)", text: $merchant)
+                    .onChange(of: merchant) {
+                        guard !didPickCategory, let usual = store.usualCategory(for: merchant)
+                        else { return }
+                        category = usual
+                    }
                 Picker("Ödeyen", selection: $payer) {
                     ForEach(store.adults) { member in
                         Text(
