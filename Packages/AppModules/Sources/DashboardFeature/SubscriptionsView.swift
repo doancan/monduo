@@ -107,6 +107,7 @@
         @Environment(HouseholdStore.self) private var store
         private let initial: Subscription
         @State private var isDeleteConfirming = false
+        @State private var isEditPresented = false
         @Environment(\.dismiss) private var dismiss
 
         @State private var paying: Subscription?
@@ -157,7 +158,6 @@
                                 paying = subscription
                             }
                             .monduoAction()
-                            .sheet(item: $paying) { BillPaymentSheet(bill: $0) }
                         } else {
                             Label("Bu dönem ödendi", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(Color.monduoSecondaryText)
@@ -192,6 +192,15 @@
             .monduoScreen()
             .navigationTitle(subscription.name)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Düzenle") { isEditPresented = true }
+                }
+            }
+            .sheet(isPresented: $isEditPresented) {
+                AddSubscriptionSheet(editing: subscription)
+            }
+            .sheet(item: $paying) { BillPaymentSheet(bill: $0) }
         }
     }
 #endif

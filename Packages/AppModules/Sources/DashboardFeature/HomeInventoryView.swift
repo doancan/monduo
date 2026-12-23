@@ -56,7 +56,7 @@
                 .listSectionSpacing(.compact)
                 .navigationTitle("Ev")
                 .toolbar {
-                    QuickAddToolbarItem(store: store)
+                    QuickAddToolbarItem(store: store, kind: .stock)
                 }
                 .sheet(isPresented: $isAddPresented) {
                     switch mode {
