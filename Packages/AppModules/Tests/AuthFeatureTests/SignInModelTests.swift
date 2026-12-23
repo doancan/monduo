@@ -12,6 +12,8 @@ actor FakeAuthService: AuthService {
     private(set) var requestedEmails: [EmailAddress] = []
     private(set) var verifiedCodes: [OneTimeCode] = []
     private(set) var appleCredentials: [AppleCredential] = []
+    var deletionResults: [Result<Void, AccountDeletionError>] = []
+    private(set) var deletionCodes: [String?] = []
     private var gate: CheckedContinuation<Void, Never>?
     private var holds = false
 
@@ -44,6 +46,15 @@ actor FakeAuthService: AuthService {
     }
 
     func signOut() async throws(AuthError) {}
+
+    func setDeletionResults(_ results: [Result<Void, AccountDeletionError>]) {
+        deletionResults = results
+    }
+
+    func deleteAccount(appleAuthorizationCode: String?) async throws(AccountDeletionError) {
+        deletionCodes.append(appleAuthorizationCode)
+        try (deletionResults.isEmpty ? .success(()) : deletionResults.removeFirst()).get()
+    }
 }
 
 /// A clock the test moves by hand.

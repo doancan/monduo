@@ -54,6 +54,24 @@ enum ErrorMapping {
         return .unexpected
     }
 
+    /// The delete-account function names the reason of a refusal in `error`.
+    static func accountDeletionError(from error: any Error) -> Core.AccountDeletionError {
+        if isConnectivityFailure(error) { return .offline }
+        if case .httpError(409, let data) = error as? FunctionsError,
+            let refusal = try? JSONDecoder().decode([String: String].self, from: data)["error"]
+        {
+            switch refusal {
+            case "apple_confirmation_required": return .appleConfirmationRequired
+            case "apple_confirmation_failed": return .appleConfirmationFailed
+            case "owner_must_transfer": return .ownerMustTransfer
+            default: break
+            }
+        }
+        logger.error(
+            "Unexpected deletion error: \(String(describing: error), privacy: .private)")
+        return .unexpected
+    }
+
     private static func isConnectivityFailure(_ error: any Error) -> Bool {
         guard let error = error as? URLError else { return false }
         switch error.code {

@@ -11,6 +11,10 @@ public protocol AuthService: Sendable {
     /// Creates the account on first use.
     func signIn(with credential: AppleCredential) async throws(AuthError) -> UserID
     func signOut() async throws(AuthError)
+    /// Deletes the signed-in account for good and ends the local session.
+    /// - Parameter appleAuthorizationCode: From a Sign in with Apple request made just now; only
+    ///   needed after `appleConfirmationRequired`.
+    func deleteAccount(appleAuthorizationCode: String?) async throws(AccountDeletionError)
 }
 
 public protocol HouseholdRepository: Sendable {
