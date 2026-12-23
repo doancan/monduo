@@ -12,6 +12,16 @@ nonisolated struct AppConfiguration {
     static let urlKey = "MonduoSupabaseURL"
     static let publishableKeyKey = "MonduoSupabasePublishableKey"
 
+    /// Sign-in codes only reach addresses verified with the mail provider, so released builds offer
+    /// Apple alone (ADR-0011). Development signs in to the local stack by email.
+    static var offersEmailSignIn: Bool {
+        #if DEBUG
+            true
+        #else
+            false
+        #endif
+    }
+
     let backend: SupabaseBackendConfiguration
 
     init(infoDictionary: [String: Any]) throws(Invalid) {

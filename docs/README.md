@@ -7,7 +7,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 
 - **Aşama:** ilk sürümün özellikleri sunucuya bağlı çalışıyor; TestFlight öncesi.
 - **Çalışan (canlı sunucuyla):**
-  - E-posta koduyla giriş, çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
+  - E-posta koduyla giriş (yalnızca Debug derlemesinde), çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
   - Ev kurma, davet koduyla katılma, roller, üye çıkarma ve ayrılma (FR-003…FR-006).
   - Ortak alışveriş listesi, stok ve eşyalar (FR-020…FR-023, FR-030, FR-031, FR-033, FR-040…FR-043).
   - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
@@ -30,8 +30,6 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Sign in with Apple (FR-002): kodu ve sunucu ayarı hazır, gerçek bir Apple hesabıyla denenmedi.
   - Kişisel iCloud yedeği: sunucudaki verinin bir kopyası kullanıcının kendi iCloud'unda.
   - Gizli tutulan bölümler (TD-008).
-  - Giriş kodları Cloudflare'in ücretsiz planında yalnızca doğrulanmış adreslere ulaşıyor; mağazadan
-    gelen kullanıcılar için bu sınırın kalkması gerekir.
 - **Bilinen sorunlar ve borçlar:** [tech-debt.md](architecture/tech-debt.md) (TD-001, TD-003, TD-006…TD-008).
 
 ## Geçerli kısıtlar
@@ -50,9 +48,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
 ## Sonraki adımlar
 
 1. Gerçek bir iPhone'da Apple ile giriş ve hesap silme denemesi (FR-002).
-2. Giriş kodlarının her adrese ulaşması için e-posta yolu kararı. Seçenekler: Resend'in ücretsiz planı
-   (günde 100 e-posta; gizlilik politikasında sağlayıcı da değişir) ya da 1.0'ı yalnızca Apple ile
-   giriş açık yayınlamak.
+2. Destek ve gizlilik sayfalarının güncel halini yayınlamak (`site/`, `npm run deploy`).
 3. App Store Connect kaydı ve ilk TestFlight build'i; metinler, görüntüler ve cevaplar hazır:
    [release/app-store.md](release/app-store.md).
 4. iCloud yedeği ve TD-007.
@@ -79,11 +75,11 @@ Simülatör: `xcodebuild -downloadPlatform iOS -buildVersion 26.4`.
 
 Tamamı [decisions/](decisions/) klasöründe; son beşi:
 
+- [0011 — 1.0'da yalnızca Apple ile giriş](decisions/0011-apple-only-sign-in-for-1-0.md)
 - [0010 — Anlık görüntü ve değişiklik kuyruğu](decisions/0010-household-snapshot-and-change-queue.md)
 - [0009 — Ev finansı defter modeli](decisions/0009-household-finance-ledger-model.md)
 - [0008 — Paket testleri `xcodebuild` ile](decisions/0008-run-package-tests-through-xcodebuild.md)
 - [0007 — iOS 27 SDK ve HIG, iOS 26 tabanı](decisions/0007-ios-27-sdk-and-hig-with-ios-26-floor.md)
-- [0006 — E-posta OTP + Sign in with Apple](decisions/0006-auth-email-otp-and-sign-in-with-apple.md)
 
 ## Değişiklik süreci
 

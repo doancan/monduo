@@ -125,7 +125,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | A-007 | Offline okuma + yazma kuyruğu; metinde LWW (sunucu zamanı), stokta delta | Marketteki zayıf sinyal | Yüksek | Onaylandı |
 | A-008 | Tek geliştirici, son tarih yok, beta ≤ 50 $/ay, MVP'de ödeme yok | Ürün sahibi kararı | Orta | Onaylandı |
 | A-009 | Başarı: 15 hanelik TestFlight betası, 6. haftada metrikler (vision.md) | Ürün sahibi kararı | Orta | Onaylandı |
-| A-010 | İlk sürümde giriş e-posta OTP ile; Sign in with Apple, Apple Developer Team ID gelince ilk dilimde | Apple girişi imzalı build + Apple Developer hesabı ister | Düşük | Onaylandı |
+| A-010 | 1.0'da giriş yalnızca Apple ile; e-posta kodu her adrese ulaşınca açılır ([ADR-0011](../decisions/0011-apple-only-sign-in-for-1-0.md)) | Ücretsiz e-posta planı yalnızca doğrulanmış adreslere gönderiyor | Orta | Onaylandı |
 | A-011 | Görünürlük üç seviyeli (Ortak / Eşimle / Kişisel); A-005'i genişletir; finans defteri ADR-0009 | Prototip incelemesi | Yüksek | Onaylandı |
 
 ## Açık sorular

@@ -2,7 +2,7 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// Passwordless sign-in. The first screen only offers the two ways in; email continues on its own
+/// Passwordless sign-in. The first screen only offers the ways in; email continues on its own
 /// screens. Belongs in a `NavigationStack`.
 public struct SignInView: View {
     let model: SignInModel
@@ -76,20 +76,22 @@ private struct SignInOptions: View {
                     .padding(.bottom, 8)
             }
             AppleSignInButton(model: model)
-            Button {
-                model.chooseEmail()
-            } label: {
-                Label {
-                    Text("signIn.welcome.email", bundle: .module)
-                } icon: {
-                    Image(systemName: "envelope.fill")
+            if model.offersEmail {
+                Button {
+                    model.chooseEmail()
+                } label: {
+                    Label {
+                        Text("signIn.welcome.email", bundle: .module)
+                    } icon: {
+                        Image(systemName: "envelope.fill")
+                    }
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
                 }
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .disabled(model.isBusy)
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
-            .disabled(model.isBusy)
             Link(destination: MonduoLinks.privacyPolicy) {
                 Text("signIn.welcome.privacy", bundle: .module)
                     .font(.footnote)

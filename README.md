@@ -23,7 +23,7 @@ sahibi görür.
 
 | Alan | Kapsam | Durum |
 |---|---|---|
-| Hesap ve ev | E-posta koduyla parolasız giriş, ev kurma, hesabı uygulamadan silme | Çalışıyor |
+| Hesap ve ev | Apple ile parolasız giriş, ev kurma, hesabı uygulamadan silme | Çalışıyor |
 | Aile | Davet kodu, roller, üye çıkarma ve ayrılma | Çalışıyor |
 | Alışveriş | Ortak liste; miktar, reyon, sepet, stoğa ve bütçeye aktarma | Çalışıyor |
 | Finans | Ortak bütçe, taksit, abonelik, kart ekstresi, birikim, hesaplaşma tutarı | Çalışıyor |
@@ -60,7 +60,7 @@ make local-config   # Config/Local.xcconfig dosyasını yazar
 make run            # uygulamayı simülatörde açar
 ```
 
-Yerelde e-posta gönderilmez; giriş kodunu http://127.0.0.1:54724 adresindeki Mailpit'ten okuyun.
+E-posta girişi yalnızca Debug derlemesinde görünür. Yerelde e-posta gönderilmez; giriş kodunu http://127.0.0.1:54724 adresindeki Mailpit'ten okuyun.
 
 Sunucu adresi, publishable key, Apple takımı ve bundle id `Config/Local.xcconfig` dosyasından gelir.
 Bu dosya git'e girmez, örneği `Config/Local.xcconfig.example`'dır.
