@@ -121,7 +121,7 @@
                         Section("Aylık limit") {
                             TextField(
                                 "Limit", value: $limit,
-                                format: .wholeLira
+                                format: .lira(fractionDigits: 0)
                             )
                             .keyboardType(.numberPad)
                             .monospacedDigit()

@@ -159,12 +159,19 @@
                     IconBadge(symbol: goal.symbol, tint: Color.monduoIncome)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(goal.name)
-                        Text(
-                            "Hedef \(goal.deadline.formatted(.dateTime.month(.wide).year())) · ayda \(goal.monthlyNeeded.formatted(.wholeLira))"
-                        )
+                        Group {
+                            if goal.isPastDeadline, goal.saved < goal.target {
+                                Text("Hedef tarihi geçti")
+                                    .foregroundStyle(Color.monduoWarning)
+                            } else {
+                                Text(
+                                    "Hedef \(goal.deadline.formatted(.dateTime.month(.wide).year())) · ayda \(goal.monthlyNeeded.formatted(.wholeLira))"
+                                )
+                                .foregroundStyle(Color.monduoSecondaryText)
+                                .moneyPrivacy(store.hidesAmounts)
+                            }
+                        }
                         .font(.subheadline)
-                        .foregroundStyle(Color.monduoSecondaryText)
-                        .moneyPrivacy(store.hidesAmounts)
                     }
                     Spacer(minLength: 8)
                     Text(goal.ratio, format: .percent.precision(.fractionLength(0)))

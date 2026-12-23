@@ -80,6 +80,39 @@ struct HouseholdWireTests {
                 == .update(["paid_on": .string("2026-12-23")], column: "id", ids: [id]))
     }
 
+    @Test func takingAPaymentBackClearsBothColumns() throws {
+        let id = UUID()
+        let requests = try HouseholdWire.requests(
+            for: [.reopenStatement(id)], household: household, user: user)
+        #expect(
+            requests.first?.operation
+                == .update(["paid_on": .null, "paid_account_id": .null], column: "id", ids: [id]))
+    }
+
+    @Test func thePaidStatementsAndWhatWasCountedAreUnderstood() throws {
+        let json = """
+            {"me": "11111111-1111-4111-8111-111111111111",
+             "household": {"id": "aaaaaaaa-0000-4000-8000-000000000001", "name": "Ev"},
+             "members": [], "shopping": [], "stock": [], "belongings": [], "categories": [],
+             "expenses": [], "installments": [], "subscriptions": [], "goals": [],
+             "incomes": [], "statements": [],
+             "accounts": [{"id": "bbbbbbbb-0000-4000-8000-000000000001", "name": "Banka",
+                 "kind": "bank", "opening_kurus": 0, "opened_on": "2026-12-01",
+                 "visibility": "household", "balance_kurus": -5,
+                 "counted_days": [{"day": "2026-12-24", "kurus": -5}]}],
+             "paid_statements": [{"id": "cccccccc-0000-4000-8000-000000000001", "bank": "Kart",
+                 "amount_kurus": 5, "due_on": "2026-12-24", "paid_on": "2026-12-24"}],
+             "settlements": [{"id": "dddddddd-0000-4000-8000-000000000001", "from_member": null,
+                 "to_member": "11111111-1111-4111-8111-111111111111", "amount_kurus": 7,
+                 "paid_on": "2026-12-24"}]}
+            """
+        let snapshot = try HouseholdWire.decoder.decode(
+            HouseholdSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.statements.map(\.paidOn) == [CalendarDay(text: "2026-12-24")])
+        #expect(snapshot.accounts[0].countedDays?.map(\.kurus) == [-5])
+        #expect(snapshot.settlements.map(\.amountKurus) == [7])
+    }
+
     @Test func neighbouringChangesShareARequest() throws {
         let first = GoalRecord(
             id: UUID(), name: "Tatil", symbol: "star", savedKurus: 0, targetKurus: 1,

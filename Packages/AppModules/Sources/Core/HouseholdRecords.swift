@@ -121,11 +121,17 @@ public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
     public var createdAt: Date?
     /// Missing when it did not come out of an account, e.g. by credit card.
     public var accountId: UUID?
+    /// The bill this expense paid.
+    public var subscriptionId: UUID?
+    /// It was paid from a shared account, so nobody owes anybody for it, also after that account is
+    /// deleted. Assigned by the server and never sent; missing means no.
+    public var fromSharedMoney: Bool?
 
     public init(
         id: UUID, title: String, categoryId: UUID? = nil, amountKurus: Int, spentOn: CalendarDay,
         visibility: RecordVisibility, installmentPlanId: UUID? = nil, paidBy: UUID? = nil,
-        ownerId: UUID? = nil, createdAt: Date? = nil, accountId: UUID? = nil
+        ownerId: UUID? = nil, createdAt: Date? = nil, accountId: UUID? = nil,
+        subscriptionId: UUID? = nil, fromSharedMoney: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -138,6 +144,8 @@ public struct ExpenseRecord: Codable, Equatable, Sendable, Identifiable {
         self.ownerId = ownerId
         self.createdAt = createdAt
         self.accountId = accountId
+        self.subscriptionId = subscriptionId
+        self.fromSharedMoney = fromSharedMoney
     }
 }
 
@@ -196,7 +204,7 @@ public struct SubscriptionRecord: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A card statement. The server only returns the ones waiting to be paid.
+/// A card statement. The paid ones arrive as `paid_statements`, apart from those waiting.
 public struct StatementRecord: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var bank: String
@@ -276,10 +284,13 @@ public struct AccountRecord: Codable, Equatable, Sendable, Identifiable {
     /// Computed by the server and never sent. It includes what is missing from the snapshot, such as
     /// old spending and the personal spending of others.
     public var balanceKurus: Int
+    /// What the server counted per day lately, including what the snapshot does not show. Never sent.
+    public var countedDays: [DayTotal]?
 
     public init(
         id: UUID, name: String, kind: AccountKind, openingKurus: Int, openedOn: CalendarDay,
-        visibility: RecordVisibility = .household, ownerId: UUID? = nil, balanceKurus: Int
+        visibility: RecordVisibility = .household, ownerId: UUID? = nil, balanceKurus: Int,
+        countedDays: [DayTotal]? = nil
     ) {
         self.id = id
         self.name = name
@@ -289,6 +300,38 @@ public struct AccountRecord: Codable, Equatable, Sendable, Identifiable {
         self.visibility = visibility
         self.ownerId = ownerId
         self.balanceKurus = balanceKurus
+        self.countedDays = countedDays
+    }
+}
+
+/// The net of one day's movements of an account.
+public struct DayTotal: Codable, Equatable, Sendable {
+    public var day: CalendarDay
+    public var kurus: Int
+
+    public init(day: CalendarDay, kurus: Int) {
+        self.day = day
+        self.kurus = kurus
+    }
+}
+
+/// Money one member paid another to even out shared spending. Not spending.
+public struct SettlementRecord: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    /// Missing once that member has left.
+    public var fromMember: UUID?
+    public var toMember: UUID?
+    public var amountKurus: Int
+    public var paidOn: CalendarDay
+
+    public init(
+        id: UUID, fromMember: UUID?, toMember: UUID?, amountKurus: Int, paidOn: CalendarDay
+    ) {
+        self.id = id
+        self.fromMember = fromMember
+        self.toMember = toMember
+        self.amountKurus = amountKurus
+        self.paidOn = paidOn
     }
 }
 

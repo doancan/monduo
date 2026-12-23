@@ -35,7 +35,9 @@ enum BankMessageParser {
             return nil
         }
 
-        guard let amount = spendingAmount(in: message) else { return nil }
+        guard !isAboutSomethingElse(key), let amount = spendingAmount(in: message) else {
+            return nil
+        }
 
         let merchant = message.firstMatch(
             of: /(?:tarihinde|ile)\s+(.+?)\s+(?:isyerinden|işyerinden)/
@@ -44,8 +46,9 @@ enum BankMessageParser {
         .map { String($0.1).capitalized(with: Locale(identifier: "en_US_POSIX")) }
 
         var date: Date?
-        if let match = message.firstMatch(of: /(\d{2})\.(\d{2})\.(\d{2,4})/),
-            let day = Int(match.1), let month = Int(match.2), var year = Int(match.3)
+        if let match = message.firstMatch(of: /(\d{2})([.\/-])(\d{2})([.\/-])(\d{2,4})/),
+            match.2 == match.4,
+            let day = Int(match.1), let month = Int(match.3), var year = Int(match.5)
         {
             if year < 100 { year += 2000 }
             date = Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
@@ -58,7 +61,8 @@ enum BankMessageParser {
         let category = categoryKeywords.first { _, keywords in !keywords.isDisjoint(with: words) }?
             .0
 
-        let installments = message.firstMatch(of: /(\d{1,2})\s*taksit/).flatMap { Int($0.1) }
+        // The search key, because "TAKSİT" does not match "taksit" in a case-insensitive search.
+        let installments = key.firstMatch(of: /(\d{1,2})\s*taksit/).flatMap { Int($0.1) }
         let card = message.firstMatch(of: /\*{2,}[\s*]*(\d{4})/).map { String($0.1) }
         // "SMS iptali için …" is how to stop the messages, not a cancelled purchase.
         let isRefund = upper.contains(/[Iİ](ADE|PTAL)\p{L}*(?!\p{L}|\s+[Iİ][CÇ][Iİ]N)/)
@@ -66,6 +70,16 @@ enum BankMessageParser {
         return Result(
             amount: amount, merchant: merchant, date: date, category: category, isRefund: isRefund,
             installmentCount: installments.flatMap { $0 > 1 ? $0 : nil }, cardLast4: card)
+    }
+
+    /// Offers, money coming in and card statements also name amounts. Each is told apart only when
+    /// the message does not also speak of a shop, so a purchase with an advertisement stays.
+    private static func isAboutSomethingElse(_ key: String) -> Bool {
+        func has(_ words: [String]) -> Bool { words.contains(where: key.contains) }
+        guard !has(["isyerin"]) else { return false }
+        if has(["kampanya", "ve uzeri"]) { return true }
+        if has(["gelmistir", "gelen havale", "gelen eft", "gelen fast"]) { return true }
+        return has(["son odeme tarihi", "ekstre borc"])
     }
 
     /// The first TL amount that is not a limit or balance ("Kullanılabilir limitiniz 18.420,00 TL").

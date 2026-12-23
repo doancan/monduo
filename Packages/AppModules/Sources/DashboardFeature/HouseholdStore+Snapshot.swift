@@ -87,7 +87,8 @@ extension HouseholdStore {
                     paidBy: member($0.paidBy), visibility: Visibility($0.visibility),
                     planID: $0.installmentPlanId, ownerID: $0.ownerId,
                     createdAt: $0.createdAt ?? $0.spentOn.date(calendar: calendar),
-                    accountID: $0.accountId)
+                    accountID: $0.accountId, subscriptionID: $0.subscriptionId,
+                    isSharedMoney: $0.fromSharedMoney ?? false)
             }, \.expenses)
         put(
             snapshot.subscriptions.map {
@@ -133,9 +134,20 @@ extension HouseholdStore {
                     isPersonal: record.visibility == .personal, ownerID: record.ownerId,
                     // Kept until the balances are adopted, so an unchanged list stays equal.
                     unseen: account(record.id)?.unseen ?? 0,
+                    unseenDays: account(record.id)?.unseenDays ?? [:],
                     balance: Decimal(kurus: record.balanceKurus))
             }, \.accounts)
         adoptBalances()
+        for record in snapshot.accounts {
+            adoptCountedDays(record.countedDays ?? [], of: record.id)
+        }
+        put(
+            snapshot.settlements.map {
+                SettlementPayment(
+                    id: $0.id, from: member($0.fromMember), to: member($0.toMember),
+                    amount: Decimal(kurus: $0.amountKurus),
+                    date: $0.paidOn.date(calendar: calendar))
+            }, \.settlementPayments)
         if let settings = snapshot.settings {
             put(Decimal(kurus: settings.monthlyBudgetKurus), \.monthlyBudget)
             put(Decimal(kurus: settings.cashKurus), \.cashFromFirstVersion)
@@ -202,7 +214,8 @@ extension HouseholdStore {
                     spentOn: CalendarDay($0.date, calendar: dayCalendar),
                     visibility: $0.visibility.record, installmentPlanId: $0.planID,
                     paidBy: id($0.paidBy), ownerId: $0.ownerID, createdAt: $0.createdAt,
-                    accountId: $0.accountID)
+                    accountId: $0.accountID, subscriptionId: $0.subscriptionID,
+                    fromSharedMoney: $0.isSharedMoney ? true : nil)
             },
             installments: installments.map {
                 InstallmentRecord(
@@ -239,13 +252,19 @@ extension HouseholdStore {
                     id: $0.id, name: $0.name, kind: $0.kind, openingKurus: $0.opening.kurus,
                     openedOn: CalendarDay($0.openedOn, calendar: dayCalendar),
                     visibility: $0.isPersonal ? .personal : .household, ownerId: $0.ownerID,
-                    balanceKurus: $0.balance.kurus)
+                    balanceKurus: $0.balance.kurus, countedDays: countedDays(of: $0))
             },
             transfers: transfers.map {
                 TransferRecord(
                     id: $0.id, fromAccountId: $0.from, toAccountId: $0.to,
                     amountKurus: $0.amount.kurus,
                     movedOn: CalendarDay($0.date, calendar: dayCalendar))
+            },
+            settlements: settlementPayments.map {
+                SettlementRecord(
+                    id: $0.id, fromMember: id($0.from), toMember: id($0.to),
+                    amountKurus: $0.amount.kurus,
+                    paidOn: CalendarDay($0.date, calendar: dayCalendar))
             })
     }
 

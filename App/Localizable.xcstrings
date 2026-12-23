@@ -11312,6 +11312,176 @@
           }
         }
       }
+    },
+    "Hedef tarihi geçti": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target date has passed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef tarihi geçti"
+          }
+        }
+      }
+    },
+    "Kimse kimseye borçlu değil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody owes anybody anything."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimse kimseye borçlu değil."
+          }
+        }
+      }
+    },
+    "Ödemeyi kaydedince borçtan düşülür; harcama sayılmaz. Ödenmeyen kısım sonraki aya devreder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A recorded payment reduces what is owed; it is not spending. What stays unpaid carries over to the next month."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödemeyi kaydedince borçtan düşülür; harcama sayılmaz. Ödenmeyen kısım sonraki aya devreder."
+          }
+        }
+      }
+    },
+    "Ortak harcamalar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared spending"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortak harcamalar"
+          }
+        }
+      }
+    },
+    "Bölüşüm: %@. Aralık 2026'dan beri. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split: %@. Since December 2026. Personal records and spending paid from a shared account are not counted. You can change the split under Plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölüşüm: %@. Aralık 2026'dan beri. Kişisel kayıtlar ve ortak hesaptan ödenenler hesaba girmez. Bölüşümü Planla'dan değiştirebilirsiniz."
+          }
+        }
+      }
+    },
+    "%@ geri ödedi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid back %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ geri ödedi"
+          }
+        }
+      }
+    },
+    "%@ geri aldı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got back %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ geri aldı"
+          }
+        }
+      }
+    },
+    "Borç %@. Daha azını yazarsanız kalanı açık kalır.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owed: %@. If you enter less, the rest stays open."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borç %@. Daha azını yazarsanız kalanı açık kalır."
+          }
+        }
+      }
+    },
+    "Ödeme kaydedildi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment recorded"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödeme kaydedildi"
+          }
+        }
+      }
+    },
+    "Hesaplaşma bu orana göre yapılır. Değiştirirseniz Aralık 2026’dan bu yana ortak harcamalar yeni oranla yeniden bölüşülür.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settling up uses this split. If you change it, shared spending since December 2026 is split again at the new rate."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplaşma bu orana göre yapılır. Değiştirirseniz Aralık 2026’dan bu yana ortak harcamalar yeni oranla yeniden bölüşülür."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

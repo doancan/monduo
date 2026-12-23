@@ -86,7 +86,7 @@
                     } header: {
                         Text("Bölüşüm")
                     } footer: {
-                        Text("Hesaplaşma bu orana göre yapılır.")
+                        Text("Hesaplaşma bu orana göre yapılır. Değiştirirseniz Aralık 2026’dan bu yana ortak harcamalar yeni oranla yeniden bölüşülür.")
                     }
 
                     Section {

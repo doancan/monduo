@@ -13,6 +13,8 @@ struct Account: Identifiable, Hashable {
     var ownerID: Member.ID?
     /// Movements the server counted and this phone cannot see: old spending, others' personal ones.
     var unseen: Decimal = 0
+    /// The part of `unseen` with a known, recent day, as far as the server told.
+    var unseenDays: [Date: Decimal] = [:]
     /// Follows from the above and the movements; see `recalculateBalances`.
     var balance: Decimal
 
@@ -49,12 +51,17 @@ extension HouseholdStore {
 
     /// Money the household can spend today.
     var cashOnHand: Decimal {
-        let accounts = spendableAccounts
-        return accounts.isEmpty ? cashFromFirstVersion : accounts.reduce(0) { $0 + $1.balance }
+        usesFirstVersionCash
+            ? cashFromFirstVersion : spendableAccounts.reduce(0) { $0 + $1.balance }
     }
 
     /// Whether the household keeps the money in its accounts up to date here.
-    var tracksCash: Bool { !spendableAccounts.isEmpty || cashFromFirstVersion != 0 }
+    var tracksCash: Bool {
+        !spendableAccounts.isEmpty || (usesFirstVersionCash && cashFromFirstVersion != 0)
+    }
+
+    /// The old total counts only until there is a shared account, also one that was put aside.
+    private var usesFirstVersionCash: Bool { !accounts.contains { !$0.isPersonal } }
 
     func account(_ id: Account.ID?) -> Account? { accounts.first { $0.id == id } }
 
@@ -86,6 +93,32 @@ extension HouseholdStore {
                 source: .transfer($0))
         }
         return Array(spent) + statements + moved
+    }
+
+    private func total(of id: Account.ID, on day: Date) -> Decimal {
+        movements(of: id, since: day).filter { dayCalendar.isDate($0.date, inSameDayAs: day) }
+            .reduce(0) { $0 + $1.amount }
+    }
+
+    /// What the server counted per day, as far as it is known here.
+    func countedDays(of account: Account) -> [DayTotal]? {
+        guard !account.unseenDays.isEmpty else { return nil }
+        return account.unseenDays.sorted { $0.key < $1.key }.map { day, unseen in
+            DayTotal(
+                day: CalendarDay(day, calendar: dayCalendar),
+                kurus: (unseen + total(of: account.id, on: day)).kurus)
+        }
+    }
+
+    /// Takes over the server's daily totals: what the records here do not explain is unseen.
+    func adoptCountedDays(_ counted: [DayTotal], of id: Account.ID) {
+        guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
+        let days = counted.map { entry in
+            let day = entry.day.date(calendar: dayCalendar)
+            return (day, Decimal(kurus: entry.kurus) - total(of: id, on: day))
+        }
+        let unseen = Dictionary(days, uniquingKeysWith: { first, _ in first })
+        if accounts[index].unseenDays != unseen { accounts[index].unseenDays = unseen }
     }
 
     private func total(of id: Account.ID, since start: Date) -> Decimal {
@@ -143,9 +176,11 @@ extension HouseholdStore {
         guard let index = accounts.firstIndex(where: { $0.id == account.id }) else { return }
         let today = dayCalendar.startOfDay(for: now)
         let account = accounts[index]
-        // What cannot be seen has no known day, unless counting already started today.
-        let unseen = account.openedOn == today ? account.unseen : 0
+        // Of what cannot be seen, only today's part still needs counting.
+        let recent = account.unseenDays.filter { $0.key >= today }
+        let unseen = account.openedOn == today ? account.unseen : recent.values.reduce(0, +)
         accounts[index].unseen = unseen
+        accounts[index].unseenDays = recent
         accounts[index].openedOn = today
         accounts[index].opening = balance - unseen - total(of: account.id, since: today)
         recalculateBalances()
@@ -156,6 +191,8 @@ extension HouseholdStore {
         accounts.removeAll { $0.id == account.id }
         isLoading = true
         for index in expenses.indices where expenses[index].accountID == account.id {
+            // As the server keeps it: household money stays household money.
+            expenses[index].isSharedMoney = !account.isPersonal
             expenses[index].accountID = nil
         }
         for index in transfers.indices {
