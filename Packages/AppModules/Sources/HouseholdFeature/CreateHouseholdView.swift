@@ -5,7 +5,6 @@ import SwiftUI
 /// First-run step: name the household.
 public struct CreateHouseholdView: View {
     @Bindable var model: CreateHouseholdModel
-    @FocusState private var isNameFocused: Bool
 
     public init(model: CreateHouseholdModel) {
         self.model = model
@@ -27,7 +26,6 @@ public struct CreateHouseholdView: View {
                     Text("household.create.nameLabel", bundle: .module)
                 }
                 .textInput(.sentence)
-                .focused($isNameFocused)
                 .submitLabel(.done)
                 .onSubmit(submit)
                 .monduoRow()
@@ -87,7 +85,6 @@ public struct CreateHouseholdView: View {
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
-        .onAppear { isNameFocused = true }
     }
 
     private var errorMessage: String? {

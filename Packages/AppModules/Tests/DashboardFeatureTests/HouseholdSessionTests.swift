@@ -304,3 +304,36 @@ struct DerivedNumbersTests {
         #expect("  \(String(repeating: "a", count: 50)) ".fitted(40).count == 40)
     }
 }
+
+@MainActor
+@Suite("Reminders and export")
+struct RemindersAndExportTests {
+    @Test func paymentsAreAnnouncedTheDayBefore() throws {
+        let calendar = Calendar.current
+        let now = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12)))
+        func due(_ day: Int) throws -> UpcomingPayment {
+            UpcomingPayment(
+                title: "Netflix", amount: 230,
+                due: try #require(
+                    calendar.date(from: DateComponents(year: 2026, month: 3, day: day))),
+                symbol: "play.tv")
+        }
+        let plans = PaymentReminders.plans(
+            payments: [try due(15), try due(11)], reminders: [], now: now)
+        // The one for tomorrow would have been this morning.
+        #expect(plans.count == 1)
+        #expect(plans[0].date.day == 14)
+        #expect(plans[0].date.hour == 10)
+        #expect(!plans[0].body.contains("230"))
+    }
+
+    @Test func theExportHoldsEverythingTheMemberSees() throws {
+        let store = HouseholdStore(HouseholdSessionTests.household())
+        store.addToList(line: "Ekmek")
+        let text = try #require(
+            String(data: HouseholdExport(snapshot: store.snapshot).data(), encoding: .utf8))
+        #expect(text.contains("Ekmek"))
+        #expect(text.contains("Market"))
+    }
+}

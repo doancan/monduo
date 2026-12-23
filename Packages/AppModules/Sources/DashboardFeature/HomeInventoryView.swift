@@ -30,6 +30,21 @@
                             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                         }
 
+                        if query.isEmpty,
+                            mode == .stock ? !store.stock.isEmpty : !store.belongings.isEmpty
+                        {
+                            Section {
+                                Button {
+                                    isAddPresented = true
+                                } label: {
+                                    Label(
+                                        mode == .stock ? "Stok ürünü ekle" : "Eşya ekle",
+                                        systemImage: "plus.circle.fill")
+                                }
+                                .monduoAction()
+                            }
+                        }
+
                         switch mode {
                         case .stock: stockSections
                         case .belongings: belongingSections
@@ -41,12 +56,6 @@
                 .listSectionSpacing(.compact)
                 .navigationTitle("Ev")
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(
-                            mode == .stock ? "Stok ürünü ekle" : "Eşya ekle",
-                            systemImage: "shippingbox.and.arrow.backward"
-                        ) { isAddPresented = true }
-                    }
                     QuickAddToolbarItem(store: store)
                 }
                 .sheet(isPresented: $isAddPresented) {

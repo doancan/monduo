@@ -80,7 +80,30 @@
             .environment(\.accountSection, accountSection)
             // Also the first load: a cached household is on the screen before the server answers.
             .task(id: scenePhase) {
-                if scenePhase == .active { await session?.refresh() }
+                // Others may be adding to the list right now, e.g. while somebody is in the store.
+                while scenePhase == .active, !Task.isCancelled {
+                    await session?.refresh()
+                    do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                }
+            }
+            .modifier(ReminderScheduling(store: store))
+        }
+    }
+
+    /// Keeps the planned notifications in line with the payments while reminders are on.
+    private struct ReminderScheduling: ViewModifier {
+        let store: HouseholdStore
+        @AppStorage(PaymentReminders.settingKey) private var isOn = false
+
+        private var plans: [PaymentReminders.Plan] {
+            guard isOn, !store.isSample else { return [] }
+            return PaymentReminders.plans(payments: store.payments, reminders: store.reminders)
+        }
+
+        func body(content: Content) -> some View {
+            content.task(id: plans) {
+                guard !store.isSample else { return }
+                await PaymentReminders.replace(with: plans)
             }
         }
     }

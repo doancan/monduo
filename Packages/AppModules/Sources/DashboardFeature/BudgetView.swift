@@ -184,7 +184,7 @@
         }
 
         private var riskiest: [BudgetCategory] {
-            Array(store.categories.sorted { $0.ratio > $1.ratio }.prefix(3))
+            Array(store.categories.sorted { ($0.ratio, $0.spent) > ($1.ratio, $1.spent) }.prefix(3))
         }
 
         private var changeText: String {
@@ -205,14 +205,14 @@
             let remaining = store.monthlyBudget - store.spentThisMonth
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 12) {
-                    AmountRow("Esnek bütçe", value: store.monthlyBudget.lira)
+                    AmountRow("Bütçe", value: store.monthlyBudget.lira)
                     AmountRow("Harcanan", value: store.spentThisMonth.lira)
                     AmountRow("Kalan", value: remaining.lira)
                 }
                 .monospacedDigit()
             } else {
                 HStack(spacing: 0) {
-                    figure("Esnek bütçe", store.monthlyBudget, tint: .primary)
+                    figure("Bütçe", store.monthlyBudget, tint: .primary)
                     Divider()
                     figure("Harcanan", store.spentThisMonth, tint: .primary)
                     Divider()

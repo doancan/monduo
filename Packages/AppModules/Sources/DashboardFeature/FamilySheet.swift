@@ -69,6 +69,16 @@
                             } label: {
                                 Label("Bütçe ve kategoriler", systemImage: "slider.horizontal.3")
                             }
+                            if session != nil {
+                                ShareLink(
+                                    item: HouseholdExport(snapshot: store.snapshot),
+                                    preview: SharePreview("Monduo verileri")
+                                ) {
+                                    Label(
+                                        "Verilerimi dışa aktar", systemImage: "square.and.arrow.up")
+                                }
+                                .monduoAction()
+                            }
                         }
 
                         if let accountSection { accountSection }

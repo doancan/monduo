@@ -17,15 +17,22 @@
                             .foregroundStyle(category.color)
                     }
                     Spacer()
-                    Text("\(category.spent.lira) / \(category.limit.lira)")
-                        .font(.subheadline)
-                        .monospacedDigit()
-                        .foregroundStyle(
-                            category.ratio > 1 ? Color.monduoWarning : Color.monduoSecondaryText
-                        )
-                        .moneyPrivacy(store.hidesAmounts)
+                    Text(
+                        category.limit > 0
+                            ? "\(category.spent.lira) / \(category.limit.lira)"
+                            : category.spent.lira
+                    )
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(
+                        category.ratio > 1 ? Color.monduoWarning : Color.monduoSecondaryText
+                    )
+                    .moneyPrivacy(store.hidesAmounts)
                 }
-                BudgetMeter(ratio: category.ratio, tint: category.color)
+                // Without a limit there is nothing to measure against.
+                if category.limit > 0 {
+                    BudgetMeter(ratio: category.ratio, tint: category.color)
+                }
                 if category.ratio > 1 {
                     Label(
                         "Limit \((category.spent - category.limit).lira) aşıldı",

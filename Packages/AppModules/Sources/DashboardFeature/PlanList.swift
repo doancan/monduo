@@ -3,6 +3,43 @@
     import DesignSystem
     import SwiftUI
 
+    /// Turning reminders on asks for permission at that moment, not at launch.
+    private struct ReminderSection: View {
+        @AppStorage(PaymentReminders.settingKey) private var isOn = false
+        @State private var isDenied = false
+        @Environment(\.openURL) private var openURL
+
+        var body: some View {
+            Section {
+                Toggle("Ödeme günlerini hatırlat", isOn: $isOn)
+                if isDenied {
+                    Button("Bildirimlere Ayarlar'dan izin verin") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            openURL(url)
+                        }
+                    }
+                    .monduoAction()
+                }
+            } header: {
+                Text("Hatırlatmalar")
+            } footer: {
+                Text(
+                    "Fatura, abonelik ve ekstreler bir gün, biten garantiler bir hafta önce hatırlatılır. Hatırlatmalar yalnızca bu telefonda kurulur."
+                )
+            }
+            .onChange(of: isOn) { _, wantsReminders in
+                // Also runs when a refusal switches it back off; the hint has to stay then.
+                guard wantsReminders else { return }
+                isDenied = false
+                Task {
+                    guard await !PaymentReminders.requestPermission() else { return }
+                    isOn = false
+                    isDenied = true
+                }
+            }
+        }
+    }
+
     /// Every finance setting in one place, with smart defaults; advanced methods are folded away.
     struct PlanList: View {
         @Environment(HouseholdStore.self) private var store
@@ -113,7 +150,8 @@
                         )
                     }
 
-                    // Notifications are not sent yet, so real households are not offered a choice.
+                    if !store.isSample { ReminderSection() }
+                    // The finer choices are designed but not sent yet.
                     if store.isSample {
                         Section {
                             Toggle("Eşim harcama ekleyince", isOn: $store.notifyOnPartnerExpense)
