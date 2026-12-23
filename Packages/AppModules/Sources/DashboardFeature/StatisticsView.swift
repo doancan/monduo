@@ -68,19 +68,24 @@
                         ForEach(store.categories.sorted { $0.spent > $1.spent }) { category in
                             let share = NSDecimalNumber(decimal: category.spent / max(1, total))
                                 .doubleValue
-                            HStack {
-                                Label(
-                                    category.name.localizedIfBuiltIn, systemImage: category.symbol)
-                                Spacer()
-                                Text(share, format: .percent.precision(.fractionLength(0)))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Color.monduoSecondaryText)
-                                Text(category.spent.lira)
-                                    .monospacedDigit()
-                                    .frame(minWidth: 80, alignment: .trailing)
-                                    .moneyPrivacy(store.hidesAmounts)
+                            NavigationLink {
+                                CategoryDetailView(categoryID: category.id)
+                            } label: {
+                                RowStack(spacing: 8) {
+                                    Label(
+                                        category.name.localizedIfBuiltIn,
+                                        systemImage: category.symbol)
+                                    Spacer()
+                                    Text(share, format: .percent.precision(.fractionLength(0)))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Color.monduoSecondaryText)
+                                    Text(category.spent.lira)
+                                        .monospacedDigit()
+                                        .frame(minWidth: 80, alignment: .trailing)
+                                        .moneyPrivacy(store.hidesAmounts)
+                                }
+                                .accessibilityElement(children: .combine)
                             }
-                            .accessibilityElement(children: .combine)
                         }
                     }
                 }

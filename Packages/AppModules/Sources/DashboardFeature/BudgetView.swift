@@ -124,7 +124,13 @@
                     }
 
                     Section {
-                        ForEach(riskiest) { CategoryRow(category: $0) }
+                        ForEach(riskiest) { category in
+                            NavigationLink {
+                                CategoryDetailView(categoryID: category.id)
+                            } label: {
+                                CategoryRow(category: category)
+                            }
+                        }
                         NavigationLink("Tüm kategoriler") { CategoriesView() }
                     } header: {
                         Text(

@@ -14,7 +14,6 @@ extension HouseholdStore {
         // The sample's totals are made up and richer than its few records.
         guard !isSample else { return }
         let calendar = Calendar.current
-        let thisMonth = Installment.monthIndex(now)
         let today = calendar.component(.day, from: now)
 
         var months = [Decimal](repeating: 0, count: Self.historyLength)
@@ -34,25 +33,8 @@ extension HouseholdStore {
             }
         }
 
-        for expense in expenses where !expense.isPersonal {
-            let parts = calendar.dateComponents([.year, .month, .day], from: expense.date)
-            let index = (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
-            let monthsAgo = thisMonth - index
-            guard months.indices.contains(monthsAgo) else { continue }
-            count(expense, monthsAgo: monthsAgo, day: parts.day ?? 1)
-        }
-        // The first share is a record of its own; each later month adds one share (FR-074). It
-        // belongs to the whole month, so it counts from the 1st.
-        for plan in installments where plan.visibility != .personal {
-            for monthsAgo in months.indices {
-                let share = plan.monthsSinceStart(asOf: now) - monthsAgo
-                guard (1..<max(1, plan.totalCount)).contains(share) else { continue }
-                count(
-                    Expense(
-                        title: plan.title, category: plan.category, amount: plan.monthly, date: now,
-                        paidBy: plan.paidBy ?? .former, visibility: plan.visibility),
-                    monthsAgo: monthsAgo, day: 1)
-            }
+        forEachHouseholdSpending(now: now) { expense, monthsAgo, day in
+            count(expense, monthsAgo: monthsAgo, day: day)
         }
 
         for index in categories.indices {
@@ -73,6 +55,56 @@ extension HouseholdStore {
         }
 
         recalculateTimeline(now: now)
+    }
+
+    /// The household's spending of the last months, instalments included: what every total counts.
+    private func forEachHouseholdSpending(
+        now: Date, _ body: (_ expense: Expense, _ monthsAgo: Int, _ day: Int) -> Void
+    ) {
+        let calendar = Calendar.current
+        let months = 0..<Self.historyLength
+        let thisMonth = Installment.monthIndex(now)
+        for expense in expenses where !expense.isPersonal {
+            let parts = calendar.dateComponents([.year, .month, .day], from: expense.date)
+            let index = (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+            let monthsAgo = thisMonth - index
+            guard months.contains(monthsAgo) else { continue }
+            body(expense, monthsAgo, parts.day ?? 1)
+        }
+        // The first share is a record of its own; each later month adds one share (FR-074). It
+        // belongs to the whole month, so it counts from the 1st.
+        for plan in installments where plan.visibility != .personal {
+            for monthsAgo in months {
+                let share = plan.monthsSinceStart(asOf: now) - monthsAgo
+                guard (1..<max(1, plan.totalCount)).contains(share) else { continue }
+                body(
+                    Expense(
+                        title: plan.title, category: plan.category, amount: plan.monthly, date: now,
+                        paidBy: plan.paidBy ?? .former, visibility: plan.visibility),
+                    monthsAgo, 1)
+            }
+        }
+    }
+
+    struct MonthTotal: Identifiable, Equatable {
+        /// The first day of the month.
+        let id: Date
+        let amount: Decimal
+    }
+
+    /// What the household spent in one category in each of the last months, oldest first.
+    func spending(in category: String, now: Date = .now) -> [MonthTotal] {
+        var months = [Decimal](repeating: 0, count: Self.historyLength)
+        forEachHouseholdSpending(now: now) { expense, monthsAgo, _ in
+            if expense.category == category { months[monthsAgo] += expense.amount }
+        }
+        let calendar = Calendar.current
+        let start = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        return months.indices.reversed().map { monthsAgo in
+            MonthTotal(
+                id: calendar.date(byAdding: .month, value: -monthsAgo, to: start) ?? start,
+                amount: months[monthsAgo])
+        }
     }
 
     /// Bills and card statements of the next month, overdue ones first.
