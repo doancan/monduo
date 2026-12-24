@@ -137,16 +137,22 @@ extension HouseholdStore {
         let statementPayments = statements.map {
             IncomePeriod.Payment(source: .statement($0), due: $0.due)
         }
-        // An overdue bill comes round again, possibly before the next income.
-        let billPayments = subscriptions.flatMap { bill in
+        return IncomePeriod(
+            nextIncome: next?.0, end: end,
+            payments: statementPayments.filter { $0.due < end }
+                + billPayments(on: now, before: end))
+    }
+
+    /// The bills still to be paid before a day, overdue ones included.
+    func billPayments(on now: Date, before end: Date) -> [IncomePeriod.Payment] {
+        subscriptions.flatMap { bill in
+            // An overdue bill comes round again, possibly before the end.
             let next = bill.isOverdue(on: now) ? [bill.nextRenewal(on: now)] : []
             return ([bill.due(on: now)] + next).map {
                 IncomePeriod.Payment(source: .bill(bill), due: $0)
             }
         }
-        return IncomePeriod(
-            nextIncome: next?.0, end: end,
-            payments: (statementPayments + billPayments).filter { $0.due < end })
+        .filter { $0.due < end }
     }
 
     var cashForecast: CashForecast? { cashForecast(on: .now) }

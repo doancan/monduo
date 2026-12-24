@@ -95,27 +95,35 @@ extension HouseholdStore {
         return Array(spent) + statements + moved
     }
 
-    private func total(of id: Account.ID, on day: Date) -> Decimal {
-        movements(of: id, since: day).filter { dayCalendar.isDate($0.date, inSameDayAs: day) }
-            .reduce(0) { $0 + $1.amount }
+    /// The net movement of each of `days`. The records are gone through once for all of them:
+    /// there are thousands, and this runs whenever the household is read or written.
+    private func totals(of id: Account.ID, on days: [Date]) -> [Decimal] {
+        guard let first = days.min() else { return [] }
+        let recent = movements(of: id, since: first)
+        return days.map { day in
+            recent.reduce(0) {
+                dayCalendar.isDate($1.date, inSameDayAs: day) ? $0 + $1.amount : $0
+            }
+        }
     }
 
     /// What the server counted per day, as far as it is known here.
     func countedDays(of account: Account) -> [DayTotal]? {
         guard !account.unseenDays.isEmpty else { return nil }
-        return account.unseenDays.sorted { $0.key < $1.key }.map { day, unseen in
+        let days = account.unseenDays.sorted { $0.key < $1.key }
+        return zip(days, totals(of: account.id, on: days.map(\.key))).map { entry, known in
             DayTotal(
-                day: CalendarDay(day, calendar: dayCalendar),
-                kurus: (unseen + total(of: account.id, on: day)).kurus)
+                day: CalendarDay(entry.key, calendar: dayCalendar),
+                kurus: (entry.value + known).kurus)
         }
     }
 
     /// Takes over the server's daily totals: what the records here do not explain is unseen.
     func adoptCountedDays(_ counted: [DayTotal], of id: Account.ID) {
         guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
-        let days = counted.map { entry in
-            let day = entry.day.date(calendar: dayCalendar)
-            return (day, Decimal(kurus: entry.kurus) - total(of: id, on: day))
+        let dates = counted.map { $0.day.date(calendar: dayCalendar) }
+        let days = zip(zip(dates, counted), totals(of: id, on: dates)).map { entry, known in
+            (entry.0, Decimal(kurus: entry.1.kurus) - known)
         }
         let unseen = Dictionary(days, uniquingKeysWith: { first, _ in first })
         if accounts[index].unseenDays != unseen { accounts[index].unseenDays = unseen }
@@ -209,7 +217,21 @@ extension HouseholdStore {
 
     func transfer(_ amount: Decimal, from: Account, to: Account, on date: Date = .now) {
         guard amount > 0, from.id != to.id else { return }
-        transfers.insert(
-            AccountTransfer(from: from.id, to: to.id, amount: amount, date: date), at: 0)
+        let transfer = AccountTransfer(from: from.id, to: to.id, amount: amount, date: date)
+        transfers.insert(transfer, at: 0)
+        offerUndo(String(localized: "\(to.name) hesabına aktarıldı")) { store in
+            store.transfers.removeAll { $0.id == transfer.id }
+        }
+    }
+
+    /// Most transfers put money aside, so savings receive it unless something else is chosen.
+    func usualTransfer(with account: Account?) -> (from: Account.ID?, to: Account.ID?) {
+        let savings = accounts.first { $0.kind == .savings }
+        if let account, account.kind == .savings {
+            return (accounts.first { $0.kind != .savings }?.id, account.id)
+        }
+        let source = account ?? accounts.first { $0.kind != .savings } ?? accounts.first
+        let other = accounts.first { $0.id != source?.id }
+        return (source?.id, savings?.id == source?.id ? other?.id : savings?.id ?? other?.id)
     }
 }

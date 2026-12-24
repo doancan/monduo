@@ -163,4 +163,83 @@ struct DailyUseTests {
         store.finishShopping(addToStock: [], total: 250)
         #expect(store.undo?.message.contains("250") == false)
     }
+
+    @Test func aTransferPutsMoneyAsideUnlessSomethingElseIsChosen() throws {
+        let store = HouseholdStore.sample()
+        let savings = try #require(store.accounts.first { $0.kind == .savings })
+        let bank = try #require(store.accounts.first)
+        #expect(store.usualTransfer(with: nil) == (bank.id, savings.id))
+        #expect(store.usualTransfer(with: savings) == (bank.id, savings.id))
+        let wallet = try #require(store.accounts.first { $0.kind == .cash })
+        #expect(store.usualTransfer(with: wallet) == (wallet.id, savings.id))
+        store.accounts = [bank, wallet]
+        #expect(store.usualTransfer(with: nil) == (bank.id, wallet.id))
+        store.accounts = [savings]
+        #expect(store.usualTransfer(with: nil) == (savings.id, nil))
+    }
+
+    @Test func aTransferCanBeTakenBack() {
+        let store = HouseholdStore.sample()
+        let before = store.transfers
+        store.transfer(100, from: store.accounts[0], to: store.accounts[1])
+        #expect(store.transfers.count == before.count + 1)
+        store.undoLast()
+        #expect(store.transfers == before)
+    }
+
+    @Test func aCorrectedAmountIsShownAndCanBeTakenBack() throws {
+        let store = HouseholdStore.sample()
+        let old = store.expenses[0]
+        var new = old
+        new.amount = 230_320
+        store.updateWithUndo(new)
+        #expect(store.undo?.message.contains(new.amount.lira) == true || store.hidesAmounts)
+        store.undoLast()
+        #expect(store.expenses.first { $0.id == old.id } == old)
+    }
+
+    @Test func anInstalmentPurchaseNamesTheWholeAmount() {
+        let store = HouseholdStore.sample()
+        let (plans, expenses) = (store.installments, store.expenses)
+        store.addInstallmentPurchase(
+            title: "Buzdolabı", total: 6_000, count: 6, card: "Kart", category: "Market",
+            visibility: .household, paidBy: nil, date: .now)
+        #expect(store.undo?.message.contains("6 taksit") == true)
+        store.undoLast()
+        #expect(store.installments == plans)
+        #expect(store.expenses == expenses)
+    }
+
+    @Test func aMonthGoneByShowsWhereItsMoneyWent() throws {
+        let store = HouseholdStore(AccountTests.household())
+        store.addCategory(name: "Market", symbol: "cart", color: .red)
+        store.addCategory(name: "Sağlık", symbol: "cross", color: .red)
+        let lastMonth = try #require(Calendar.current.date(byAdding: .month, value: -1, to: .now))
+        store.addExpense(title: "Bu ay", amount: 50, category: "Market")
+        store.addExpense(title: "Migros", amount: 300, category: "Market", date: lastMonth)
+        store.addExpense(title: "Silinmiş", amount: 400, category: "Eski", date: lastMonth)
+        store.addExpense(
+            title: "Hediye", amount: 900, category: "Market", visibility: .personal,
+            date: lastMonth)
+        let spending = store.spendingByCategory(monthsAgo: 1)
+        #expect(spending.map(\.name) == ["Diğer", "Market"])
+        #expect(spending.map(\.spent) == [400, 300])
+        #expect(spending.reduce(0) { $0 + $1.spent } == store.lastMonthSpent)
+        #expect(store.spendingByCategory(monthsAgo: 0).first?.spent == 50)
+        #expect(store.spendingByCategory(monthsAgo: 2).isEmpty)
+    }
+
+    @Test func twoStatementsOfOneBankOnOneDayAreTwoPayments() {
+        let store = HouseholdStore(AccountTests.household())
+        store.statements = [100, 200].map { CardStatement(bank: "Kart", amount: $0, due: .now) }
+        #expect(Set(store.upcoming.map(\.id)).count == 2)
+    }
+
+    @Test func aPaymentOnTodayKnowsItsRecord() {
+        let store = HouseholdStore.sample()
+        let known = Set(store.subscriptions.map(\.id) + store.statements.map(\.id))
+        let payments = store.upcoming.filter { $0.amount != nil }
+        #expect(!payments.isEmpty)
+        #expect(payments.allSatisfy { $0.paymentID.map(known.contains) == true })
+    }
 }

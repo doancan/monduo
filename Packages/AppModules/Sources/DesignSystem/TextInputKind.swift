@@ -19,6 +19,27 @@ extension View {
     }
 }
 
+extension View {
+    /// Selects an amount when its field is entered, so that typing replaces it: digits added to an
+    /// old amount make another amount. Applied once at the root, for every decimal field.
+    public func selectsAmountsOnEditing() -> some View {
+        #if os(iOS)
+            onReceive(
+                NotificationCenter.default.publisher(
+                    for: UITextField.textDidBeginEditingNotification)
+            ) { notification in
+                guard let field = notification.object as? UITextField,
+                    field.keyboardType == .decimalPad
+                else { return }
+                // After the tap has placed the cursor.
+                Task { field.selectAll(nil) }
+            }
+        #else
+            self
+        #endif
+    }
+}
+
 private struct TextInputModifier: ViewModifier {
     let kind: TextInputKind
 

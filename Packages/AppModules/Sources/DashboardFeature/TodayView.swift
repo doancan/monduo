@@ -16,6 +16,8 @@
         @State private var isBudgetPresented = false
         @State private var isSettingsPresented = false
         @State private var isPaymentsPresented = false
+        @State private var openedBill: Subscription?
+        @State private var openedStatement: CardStatement?
         @State private var isCategoriesPresented = false
 
         private var columns: [GridItem] {
@@ -137,12 +139,13 @@
                         }
                         if !store.upcoming.isEmpty {
                             UpcomingCard { event in
-                                // What costs money is a payment; the rest are warranties.
-                                if event.amount == nil {
+                                if let id = event.paymentID {
+                                    openedBill = store.subscriptions.first { $0.id == id }
+                                    openedStatement = store.statements.first { $0.id == id }
+                                } else {
+                                    // The rest are warranties.
                                     homeMode = .belongings
                                     selection = .home
-                                } else {
-                                    isPaymentsPresented = true
                                 }
                             }
                         }
@@ -179,6 +182,8 @@
                     BudgetEditor()
                 }
                 .navigationDestination(isPresented: $isPaymentsPresented) { PaymentsView() }
+                .navigationDestination(item: $openedBill) { SubscriptionDetail(subscription: $0) }
+                .sheet(item: $openedStatement) { StatementEditor(statement: $0) }
                 .navigationDestination(isPresented: $isCategoriesPresented) { CategoriesView() }
             }
         }
@@ -578,7 +583,7 @@
                     }
                     // Someone who lives alone has no one to invite; the card can go for good.
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Yalnız yaşıyorsanız bu kart bir daha görünmez.")
+                        Text("Kapatırsanız bu kart bir daha görünmez.")
                             .font(.footnote)
                             .foregroundStyle(Color.monduoSecondaryText)
                         Button("Bu kartı kapat") { store.dismissSetupCard() }
@@ -693,17 +698,7 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                                 }
                                 Spacer(minLength: 8)
-                                Label(
-                                    onList ? "Listede" : "Listeye ekle",
-                                    systemImage: onList
-                                        ? "checkmark.circle.fill" : "cart.badge.plus"
-                                )
-                                .labelStyle(.iconOnly)
-                                .font(.title3)
-                                .foregroundStyle(
-                                    onList ? Color.monduoSecondaryText : Color.monduoAccentText
-                                )
-                                .frame(minWidth: 44, minHeight: 44)
+                                ListStatusIcon(isOnList: onList)
                             }
                             .contentShape(.rect)
                         }

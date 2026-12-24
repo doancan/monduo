@@ -11,6 +11,7 @@ struct MonduoApp: App {
         WindowGroup {
             LaunchedView(launch: launch)
                 .monduoAppearance()
+                .selectsAmountsOnEditing()
         }
     }
 }

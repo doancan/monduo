@@ -295,7 +295,7 @@ final class HouseholdStore {
         last.revert(self)
     }
 
-    private func offerUndo(
+    func offerUndo(
         _ message: String, isShared: Bool = false,
         revert: @escaping @MainActor (HouseholdStore) -> Void
     ) {
@@ -474,12 +474,16 @@ final class HouseholdStore {
     }
 
     struct UpcomingEvent: Identifiable {
-        var id: String { "\(title) \(date.timeIntervalSince1970)" }
+        var id: String {
+            paymentID?.uuidString ?? "\(title) \(date.timeIntervalSince1970)"
+        }
         let date: Date
         let title: String
         let detail: String
         let amount: Decimal?
         let symbol: String
+        /// The bill or the card statement behind it.
+        var paymentID: UUID?
     }
 
     /// Payments, reminders and warranty ends on one timeline, soonest first.
@@ -489,7 +493,7 @@ final class HouseholdStore {
                 date: $0.due, title: $0.title,
                 detail: $0.isOverdue(on: .now)
                     ? String(localized: "Gecikti") : String(localized: "Ödeme"),
-                amount: $0.amount, symbol: $0.symbol
+                amount: $0.amount, symbol: $0.symbol, paymentID: $0.id
             )
         }
         let fromReminders = reminders.map {
@@ -850,8 +854,11 @@ final class HouseholdStore {
 
     func toggleCart(_ entry: ShoppingEntry) {
         guard let index = shopping.firstIndex(where: { $0.id == entry.id }) else { return }
-        shopping[index].isInCart.toggle()
-        shopping[index].inCartAt = shopping[index].isInCart ? .now : nil
+        // Changed aside and put back once: the derived numbers follow every write to the list.
+        var changed = shopping[index]
+        changed.isInCart.toggle()
+        changed.inCartAt = changed.isInCart ? .now : nil
+        shopping[index] = changed
     }
 
     func remove(_ entry: ShoppingEntry) {
@@ -867,9 +874,11 @@ final class HouseholdStore {
         let name = name.fitted(80)
         guard !name.isEmpty, let index = shopping.firstIndex(where: { $0.id == entry.id })
         else { return }
-        shopping[index].name = name
-        shopping[index].quantity = quantity.fitted(20)
-        shopping[index].category = category
+        var changed = shopping[index]
+        changed.name = name
+        changed.quantity = quantity.fitted(20)
+        changed.category = category
+        shopping[index] = changed
     }
 
     func adjust(_ item: StockItem, by delta: Int) {
@@ -998,6 +1007,18 @@ final class HouseholdStore {
         if !new.isPersonal { addSampleSpending(new.amount, to: new.category) }
     }
 
+    /// Says what was saved, so that a mistyped amount is noticed at once.
+    func updateWithUndo(_ new: Expense) {
+        guard let old = expenses.first(where: { $0.id == new.id }), old != new else { return }
+        update(new)
+        let name = new.title.isEmpty ? new.category.localizedIfBuiltIn : new.title
+        let notice =
+            hidesAmounts
+            ? String(localized: "\(name) güncellendi")
+            : String(localized: "\(name) güncellendi: \(new.amount.lira)")
+        offerUndo(notice) { $0.update(old) }
+    }
+
     /// Part of a receipt that belongs to another category.
     struct ReceiptPart: Identifiable, Equatable {
         let id = UUID()
@@ -1050,6 +1071,12 @@ final class HouseholdStore {
         addExpense(
             title: title, amount: shares[0], category: category, visibility: visibility,
             paidBy: paidBy, date: date, planID: plan.id)
+        // The first share alone would look like a wrong amount.
+        let notice =
+            hidesAmounts
+            ? String(localized: "\(count) taksit eklendi")
+            : String(localized: "\(total.lira) · \(count) taksit eklendi")
+        offerUndo(notice) { [added = undo] in added?.revert($0) }
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
