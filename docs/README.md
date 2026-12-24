@@ -16,7 +16,7 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Ayarlar: beş tema, açık/koyu görünüm, dil, açılış ekranı, Face ID kilidi, iCloud yedeği ([ADR-0012](decisions/0012-member-owned-icloud-backup.md)).
 - **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
-- **Testler:** 395 paket testi, 35 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
+- **Testler:** 415 paket testi, 35 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
 - **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.
