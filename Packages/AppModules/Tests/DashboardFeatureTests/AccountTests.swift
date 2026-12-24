@@ -39,6 +39,28 @@ struct AccountTests {
         #expect(store.cashOnHand == 1_000)
     }
 
+    /// The chart on Today ends at the amount written above it.
+    @Test func theChartFollowsEverySpending() throws {
+        let store = HouseholdStore(
+            Self.household {
+                $0.subscriptions = [
+                    SubscriptionRecord(
+                        id: UUID(), name: "Elektrik", amountKurus: 50_000,
+                        day: Calendar.current.component(.day, from: .now), symbol: "bolt",
+                        startedOn: CalendarDay(.now))
+                ]
+            })
+        func end() throws -> Double { try #require(store.cumulativeSpending.last).amount }
+
+        store.addExpense(title: "Market", amount: 300, category: "Market")
+        #expect(try end() == 300)
+        store.markPaid(store.subscriptions[0])
+        #expect(try end() == 800)
+        #expect(store.spentThisMonth == 800)
+        store.undoLast()
+        #expect(try end() == 300)
+    }
+
     /// A card purchase reaches the account once: when its statement is paid.
     @Test func aCardPurchaseIsNotCountedTwice() {
         store.addExpense(title: "Market", amount: 300, category: "Market")
