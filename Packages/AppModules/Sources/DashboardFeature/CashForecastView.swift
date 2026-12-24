@@ -121,6 +121,7 @@
             .frame(height: typeSize.isAccessibilitySize ? 200 : 150)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .padding(.vertical, 6)
+            .moneyPrivacy(hidesAmounts)
         }
 
         /// From the money there is now, before the payments of today, to the next income.
