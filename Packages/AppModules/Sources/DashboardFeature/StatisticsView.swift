@@ -83,27 +83,16 @@
                                 .foregroundStyle(Color.monduoSecondaryText)
                         }
                         ForEach(spending) { category in
-                            let share = NSDecimalNumber(decimal: category.spent / max(1, total))
-                                .doubleValue
-                            NavigationLink {
-                                CategoryDetailView(categoryID: category.id)
-                            } label: {
-                                RowStack(spacing: 8) {
-                                    Label(
-                                        category.name.localizedIfBuiltIn,
-                                        systemImage: category.symbol)
-                                    Spacer()
-                                    Text(share, format: .percent.precision(.fractionLength(0)))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Color.monduoSecondaryText)
-                                    Text(category.spent.lira)
-                                        .monospacedDigit()
-                                        .frame(minWidth: 80, alignment: .trailing)
-                                        .moneyPrivacy(store.hidesAmounts)
+                            let row = CategoryShareRow(category: category, total: total)
+                            if store.categories.contains(where: { $0.id == category.id }) {
+                                NavigationLink {
+                                    CategoryDetailView(categoryID: category.id)
+                                } label: {
+                                    row
                                 }
-                                .accessibilityElement(children: .combine)
+                            } else {
+                                row
                             }
-                            .disabled(!store.categories.contains { $0.id == category.id })
                         }
                     }
                 }
@@ -111,6 +100,32 @@
             }
             .monduoScreen()
             .navigationTitle("İstatistikler")
+        }
+    }
+
+    /// What one category took of a month.
+    private struct CategoryShareRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let category: BudgetCategory
+        let total: Decimal
+
+        private var share: Double {
+            NSDecimalNumber(decimal: category.spent / max(1, total)).doubleValue
+        }
+
+        var body: some View {
+            RowStack(spacing: 8) {
+                Label(category.name.localizedIfBuiltIn, systemImage: category.symbol)
+                Spacer()
+                Text(share, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.monduoSecondaryText)
+                Text(category.spent.lira)
+                    .monospacedDigit()
+                    .frame(minWidth: 80, alignment: .trailing)
+                    .moneyPrivacy(store.hidesAmounts)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 #endif
