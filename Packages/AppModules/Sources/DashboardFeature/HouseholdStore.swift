@@ -139,6 +139,17 @@ final class HouseholdStore {
         }
     }
 
+    /// Found by the bank, and all of them by the word for a statement.
+    func statements(matching query: String) -> [CardStatement] {
+        let key = query.searchKey
+        let words = ["ekstreler", String(localized: "Ekstreler")]
+        // A letter or two are not that word yet.
+        if key.count > 2, words.contains(where: { $0.searchKey.hasPrefix(key) }) {
+            return statements
+        }
+        return statements.filter { $0.bank.searchKey.contains(key) }
+    }
+
     /// The category this merchant was last filed under.
     func usualCategory(for merchant: String) -> String? {
         let key = merchant.trimmingCharacters(in: .whitespaces).searchKey
@@ -365,6 +376,10 @@ final class HouseholdStore {
             return
         }
         categories[index].spent += amount
+        // The chart ends at the amount written above it.
+        let today = Calendar.current.component(.day, from: .now) - 1
+        while dailySpending.count <= today { dailySpending.append(0) }
+        dailySpending[today] += NSDecimalNumber(decimal: amount).doubleValue
     }
 
     func addToList(usual name: String) {

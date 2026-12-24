@@ -11,6 +11,7 @@
         @State private var query = ""
         @State private var editing: StockItem?
         @State private var editingExpense: Expense?
+        @State private var editingStatement: CardStatement?
 
         /// The query is prepared once per search, not once per record.
         private func matcher() -> (String) -> Bool {
@@ -78,6 +79,7 @@
                 }
                 .sheet(item: $editing) { StockEditor(item: $0) }
                 .sheet(item: $editingExpense) { ExpenseEditor(expense: $0) }
+                .sheet(item: $editingStatement) { StatementEditor(statement: $0) }
             }
         }
 
@@ -109,11 +111,12 @@
                 matches($0.name) || matches("Faturalar")
                     || matches("Faturalar".localizedIfBuiltIn)
             }
+            let statements = store.statements(matching: query)
             let list = store.shopping.filter { matches($0.name) }
             let expenses = store.expenses(matching: query)
 
-            if belongings.isEmpty && stock.isEmpty && bills.isEmpty && list.isEmpty
-                && expenses.isEmpty
+            if belongings.isEmpty && stock.isEmpty && bills.isEmpty
+                && statements.isEmpty && list.isEmpty && expenses.isEmpty
             {
                 // The phone keeps about 13 months, so "no record" needs that qualification.
                 ContentUnavailableView {
@@ -169,6 +172,33 @@
                                     .moneyPrivacy(store.hidesAmounts)
                             }
                         }
+                    }
+                }
+            }
+            if !statements.isEmpty {
+                Section("Kart ekstreleri") {
+                    ForEach(statements) { statement in
+                        Button {
+                            editingStatement = statement
+                        } label: {
+                            RowStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(statement.bank)
+                                    Text(
+                                        "Son ödeme \(statement.due.formatted(.dateTime.day().month(.wide)))"
+                                    )
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.monduoSecondaryText)
+                                }
+                                Spacer(minLength: 8)
+                                Text(statement.amount.lira)
+                                    .monospacedDigit()
+                                    .moneyPrivacy(store.hidesAmounts)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Düzenler")
                     }
                 }
             }
