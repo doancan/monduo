@@ -226,6 +226,23 @@ struct TwoPhonesTests {
         #expect(await server.received == [])
     }
 
+    /// The server keeps the first of the two: the stock is off by the correction at most, not by the
+    /// whole purchase.
+    @Test func aCorrectionDuringThePurchaseDoesNotFillTheStockTwice() throws {
+        let home = home()
+        let movements = try [0, -1].map { correction in
+            let store = HouseholdStore(home)
+            store.finishShopping(addToStock: Set(store.shopping.map(\.id)), total: 300)
+            let index = try #require(store.stock.firstIndex { $0.id == Self.milk })
+            store.stock[index].quantity += correction
+            return store.snapshot.changes(from: home).compactMap {
+                if case .moveStock(let id, _, _) = $0 { id } else { nil }
+            }
+        }
+        #expect(movements[0].count == 1)
+        #expect(movements[0] == movements[1])
+    }
+
     @Test func theSameDebtSettledOnBothIsSettledOnce() throws {
         let home = AccountTests.household {
             $0.expenses = [

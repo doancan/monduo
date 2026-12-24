@@ -652,7 +652,8 @@ struct BillTests {
         // Too far ahead: a second tap must not pay the next month.
         #expect(store.payments.map(store.canBePaid) == [true, true, false])
 
-        for payment in store.payments { store.markPaid(payment, from: store.accounts[0].id) }
+        store.markPaid(store.statements[0], from: store.accounts[0].id)
+        for bill in store.subscriptions { store.markPaid(bill, from: store.accounts[0].id) }
         #expect(store.statements.isEmpty)
         #expect(store.cashOnHand == 6_600)
         // Paying a card statement is not new spending.

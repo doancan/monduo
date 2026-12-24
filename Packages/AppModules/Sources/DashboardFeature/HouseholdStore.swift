@@ -82,17 +82,15 @@ final class HouseholdStore {
     var visibilities: [Visibility] {
         isSample ? Visibility.allCases : [.household, .personal]
     }
-    /// A few words that are sure to find something.
+    /// A few words that are sure to find something, besides the recent ones listed above them.
     var searchSuggestions: [String] {
-        guard !isSample else {
-            return [
-                "HDMI kablo", "Garanti", "Pil",
-                "Fatura",
-            ]
-        }
-        return Array(
-            (belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
-                + expenses.prefix(2).map(\.title)).uniqued().prefix(5))
+        let words =
+            isSample
+            ? ["HDMI kablo", "Garanti", "Pil", "Fatura"]
+            : belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
+                + expenses.prefix(2).map(\.title)
+        let recent = Set(recentSearches.map(\.searchKey))
+        return Array(words.uniqued().filter { !recent.contains($0.searchKey) }.prefix(5))
     }
     /// Things this household buys again and again.
     var usuals: [String] {
@@ -137,6 +135,17 @@ final class HouseholdStore {
                         || $0.localizedIfBuiltIn.searchKey.contains(key)
                 }
         }
+    }
+
+    /// Found by the bank, and all of them by the word for a statement.
+    func statements(matching query: String) -> [CardStatement] {
+        let key = query.searchKey
+        let words = ["ekstreler", String(localized: "Ekstreler")]
+        // A letter or two are not that word yet.
+        if key.count > 2, words.contains(where: { $0.searchKey.hasPrefix(key) }) {
+            return statements
+        }
+        return statements.filter { $0.bank.searchKey.contains(key) }
     }
 
     /// The category this merchant was last filed under.
@@ -365,6 +374,10 @@ final class HouseholdStore {
             return
         }
         categories[index].spent += amount
+        // The chart ends at the amount written above it.
+        let today = Calendar.current.component(.day, from: .now) - 1
+        while dailySpending.count <= today { dailySpending.append(0) }
+        dailySpending[today] += NSDecimalNumber(decimal: amount).doubleValue
     }
 
     func addToList(usual name: String) {
@@ -1040,16 +1053,33 @@ final class HouseholdStore {
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
-    func markPaid(_ statement: CardStatement, from account: Account.ID? = nil) {
+    /// - Parameter amount: What was really paid. The rest of a statement paid in part waits as one of
+    ///   its own.
+    func markPaid(
+        _ statement: CardStatement, amount: Decimal? = nil, on date: Date = .now,
+        from account: Account.ID? = nil
+    ) {
         guard var record = snapshot.statements.first(where: { $0.id == statement.id }),
             record.paidOn == nil
         else { return }
-        record.paidOn = CalendarDay(.now, calendar: dayCalendar)
+        let amount = amount ?? statement.amount
+        record.amountKurus = amount.kurus
+        record.paidOn = CalendarDay(date, calendar: dayCalendar)
         record.paidAccountId = account
         paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
-        offerUndo(String(localized: "\(statement.bank) ekstresi ödendi"), isShared: true) { store in
+        var rest = statement
+        rest.id = UUID(sharedBy: "rest \(statement.id)")
+        rest.amount = statement.amount - amount
+        if rest.amount > 0 { save(rest, in: \.statements) }
+        // Without the amount: the notice also shows while amounts are hidden.
+        let notice =
+            rest.amount > 0
+            ? String(localized: "\(statement.bank) ekstresinin bir kısmı ödendi, kalanı bekliyor")
+            : String(localized: "\(statement.bank) ekstresi ödendi")
+        offerUndo(notice, isShared: true) { store in
             store.paidStatements.removeAll { $0.id == statement.id }
+            store.statements.removeAll { $0.id == rest.id }
             if !store.statements.contains(where: { $0.id == statement.id }) {
                 store.statements.append(statement)
             }
@@ -1071,15 +1101,6 @@ final class HouseholdStore {
     /// Whether a listed payment can be marked: a statement always, a bill once its day is near.
     func canBePaid(_ payment: UpcomingPayment) -> Bool {
         subscriptions.first { $0.id == payment.id }?.canBePaid(on: .now) ?? true
-    }
-
-    /// Marks a listed payment, whichever kind of record it stands for.
-    func markPaid(_ payment: UpcomingPayment, from account: Account.ID? = nil) {
-        if let statement = statements.first(where: { $0.id == payment.id }) {
-            markPaid(statement, from: account)
-        } else if let bill = subscriptions.first(where: { $0.id == payment.id }) {
-            markPaid(bill, from: account)
-        }
     }
 
     /// Writes this month's payment as spending and moves the bill to its next date.

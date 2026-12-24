@@ -68,7 +68,7 @@
         @Environment(HouseholdStore.self) private var store
         let payment: UpcomingPayment
         @State private var editing: CardStatement?
-        @State private var paying: UpcomingPayment?
+        @State private var payingStatement: CardStatement?
         @State private var payingBill: Subscription?
 
         var body: some View {
@@ -96,7 +96,7 @@
             }
             .sheet(item: $editing) { StatementEditor(statement: $0) }
             .sheet(item: $payingBill) { BillPaymentSheet(bill: $0) }
-            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
+            .sheet(item: $payingStatement) { StatementPaymentSheet(statement: $0) }
         }
 
         private var label: some View {
@@ -106,15 +106,8 @@
         }
 
         private func pay() {
-            if let bill = store.subscriptions.first(where: { $0.id == payment.id }) {
-                payingBill = bill
-                return
-            }
-            guard store.accounts(payableBy: store.me).isEmpty else {
-                paying = payment
-                return
-            }
-            withAnimation { store.markPaid(payment) }
+            payingBill = store.subscriptions.first { $0.id == payment.id }
+            payingStatement = store.statements.first { $0.id == payment.id }
         }
     }
 
@@ -122,21 +115,59 @@
     struct BillPaymentSheet: View {
         @Environment(HouseholdStore.self) private var store
         let bill: Subscription
+
+        var body: some View {
+            PaymentSheet(
+                title: bill.name, amount: bill.amount,
+                note: "Bu tarihle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur."
+            ) { store.markPaid(bill, amount: $0, on: $1, from: $2) }
+        }
+    }
+
+    /// Paying a card statement, in full or in part.
+    struct StatementPaymentSheet: View {
+        @Environment(HouseholdStore.self) private var store
+        let statement: CardStatement
+
+        var body: some View {
+            PaymentSheet(
+                title: statement.bank, amount: statement.amount, offersCard: false,
+                note:
+                    "Daha az öderseniz kalan tutar ekstre olarak beklemeye devam eder. Ekstre ödemesi yeni gider sayılmaz."
+            ) { store.markPaid(statement, amount: $0, on: $1, from: $2) }
+        }
+    }
+
+    private struct PaymentSheet: View {
+        @Environment(HouseholdStore.self) private var store
+        let title: String
+        let offersCard: Bool
+        let note: LocalizedStringKey
+        let pay: (Decimal, Date, Account.ID?) -> Void
         @State private var amount: Decimal?
         @State private var account: Account.ID?
         @State private var date = Date.now
 
-        init(bill: Subscription) {
-            self.bill = bill
-            _amount = State(initialValue: bill.amount)
+        init(
+            title: String, amount: Decimal, offersCard: Bool = true, note: LocalizedStringKey,
+            pay: @escaping (Decimal, Date, Account.ID?) -> Void
+        ) {
+            self.title = title
+            self.offersCard = offersCard
+            self.note = note
+            self.pay = pay
+            _amount = State(initialValue: amount)
         }
 
         var body: some View {
             EditorSheet(
-                title: bill.name, saveTitle: "Ödendi", canSave: (amount ?? 0) > 0,
+                title: title, saveTitle: "Ödendi", canSave: (amount ?? 0) > 0,
                 save: {
-                    withAnimation { store.markPaid(bill, amount: amount, on: date, from: account) }
-                    if !store.accounts.isEmpty { PaymentSource.remember(account) }
+                    withAnimation { pay(amount ?? 0, date, account) }
+                    // "No account" for a statement says nothing about the next purchase.
+                    if !store.accounts.isEmpty, offersCard || account != nil {
+                        PaymentSource.remember(account)
+                    }
                 },
                 requirement: "Kaydetmek için tutar girin."
             ) {
@@ -146,14 +177,15 @@
                         "Ödeme tarihi", selection: $date, in: ...Date.now,
                         displayedComponents: .date)
                     if !store.accounts(payableBy: store.me).isEmpty {
-                        PaymentSourcePicker(payer: store.me, selection: $account)
+                        PaymentSourcePicker(
+                            payer: store.me, offersCard: offersCard, selection: $account)
                     }
                 } footer: {
-                    Text("Bu tarihle harcamalara yazılır. Tutar, sonraki ödemenin tahmini olur.")
+                    Text(note)
                 }
             }
             .presentationDetents([.medium, .large])
-            .onAppear { account = PaymentSource.remembered(in: store) }
+            .onAppear { account = PaymentSource.remembered(in: store, offersCard: offersCard) }
         }
     }
 

@@ -12746,6 +12746,40 @@
           }
         }
       }
+    },
+    "Daha az öderseniz kalan tutar ekstre olarak beklemeye devam eder. Ekstre ödemesi yeni gider sayılmaz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you pay less, the rest keeps waiting as a statement. Paying a statement does not count as new spending."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha az öderseniz kalan tutar ekstre olarak beklemeye devam eder. Ekstre ödemesi yeni gider sayılmaz."
+          }
+        }
+      }
+    },
+    "%@ ekstresinin bir kısmı ödendi, kalanı bekliyor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of the %@ statement paid, the rest is waiting"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ekstresinin bir kısmı ödendi, kalanı bekliyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
