@@ -45,4 +45,5 @@ katmanı bu boyut için ağırdır ve ekranların her birine ayrı veri yolu ger
   ağ kodu içermez.
 - **Olumsuz / maliyet:** her yenileme bütün evi indirir. 5.000 gider ile sorgu 17 ms sürüyor; ev
   belirgin büyürse artımlı okumaya geçilir.
-- **Takip:** `HouseholdSessionTests`, `HouseholdChangeTests`, `HouseholdWireTests`.
+- **Takip:** `HouseholdSessionTests`, `HouseholdChangeTests`, `HouseholdWireTests`,
+  `ClientRequestTests` (isteklerin kaydı) ve `make verify-client-requests` (kaydın gerçek şemada denenmesi).

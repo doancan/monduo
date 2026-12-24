@@ -18,7 +18,7 @@ SUPABASE_ENV = supabase status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHAB
 
 .DEFAULT_GOAL := help
 .PHONY: help setup generate verify format format-check test-packages test-app \
-	db-start db-stop db-reset verify-db verify-integration verify-security local-config run
+	db-start db-stop db-reset verify-db verify-client-requests verify-integration verify-security local-config run
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -67,6 +67,10 @@ db-reset: ## Recreate the local database from migrations
 
 verify-db: db-start db-reset ## Apply all migrations from scratch and run the RLS/tenant tests
 	supabase test db
+
+verify-client-requests: verify-db ## verify-db plus the recorded requests of the iOS client against the local stack
+	eval "$$($(SUPABASE_ENV))" && \
+	API_URL="$$API_URL" PUBLISHABLE_KEY="$$PUBLISHABLE_KEY" bash supabase/tests/client/replay.sh
 
 verify-integration: verify-db ## verify-db plus the Swift adapter end to end against the local stack
 	eval "$$($(SUPABASE_ENV))" && \
