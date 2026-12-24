@@ -128,13 +128,17 @@
     struct StatementPaymentSheet: View {
         @Environment(HouseholdStore.self) private var store
         let statement: CardStatement
+        var onPaid: () -> Void = {}
 
         var body: some View {
             PaymentSheet(
                 title: statement.bank, amount: statement.amount, offersCard: false,
                 note:
                     "Daha az öderseniz kalan tutar ekstre olarak beklemeye devam eder. Ekstre ödemesi yeni gider sayılmaz."
-            ) { store.markPaid(statement, amount: $0, on: $1, from: $2) }
+            ) {
+                store.markPaid(statement, amount: $0, on: $1, from: $2)
+                onPaid()
+            }
         }
     }
 

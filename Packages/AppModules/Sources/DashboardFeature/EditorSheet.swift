@@ -376,7 +376,14 @@
         @State private var paying: CardStatement?
         @Environment(\.dismiss) private var dismiss
 
-        private var isOpen: Bool { store.statements.contains { $0.id == statement?.id } }
+        /// The statement as it is now; nil when it is new or paid.
+        private var open: CardStatement? { store.statements.first { $0.id == statement?.id } }
+
+        private var isEdited: Bool {
+            guard let statement else { return false }
+            return bank.fitted(60) != statement.bank || amount != statement.amount
+                || due != statement.due
+        }
 
         var body: some View {
             EditorSheet(
@@ -394,12 +401,15 @@
                 } footer: {
                     Text("Kart numarası istenmez ve saklanmaz.")
                 }
-                if isOpen {
+                if let open {
                     Section {
                         Button("Ödendi olarak işaretle", systemImage: "checkmark.circle") {
-                            paying = statement
+                            paying = open
                         }
                         .monduoAction()
+                        .disabled(isEdited)
+                    } footer: {
+                        if isEdited { Text("Önce değişiklikleri kaydedin.") }
                     }
                 }
             }
@@ -407,15 +417,18 @@
                 guard let statement else { return }
                 (bank, amount, due) = (statement.bank, statement.amount, statement.due)
             }
-            .sheet(item: $paying) { StatementPaymentSheet(statement: $0) }
-            .onChange(of: isOpen) { wasOpen, _ in if wasOpen { dismiss() } }
+            .sheet(item: $paying) { StatementPaymentSheet(statement: $0) { dismiss() } }
+            .onChange(of: open == nil) { _, isGone in if isGone { dismiss() } }
         }
 
         private func save() {
-            store.save(
-                CardStatement(
-                    id: statement?.id ?? UUID(), bank: bank.fitted(60), amount: amount ?? 0,
-                    due: due))
+            var saved = CardStatement(bank: bank.fitted(60), amount: amount ?? 0, due: due)
+            if let statement {
+                saved.id = statement.id
+                // Someone may have paid a part while the form was open.
+                if amount == statement.amount, let open { saved.amount = open.amount }
+            }
+            store.save(saved)
         }
     }
 

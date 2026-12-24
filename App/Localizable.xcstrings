@@ -13154,6 +13154,23 @@
           }
         }
       }
+    },
+    "Önce değişiklikleri kaydedin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your changes first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce değişiklikleri kaydedin."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

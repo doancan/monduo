@@ -242,4 +242,21 @@ struct DailyUseTests {
         #expect(!payments.isEmpty)
         #expect(payments.allSatisfy { $0.paymentID.map(known.contains) == true })
     }
+
+    @Test func undoingACorrectionKeepsWhatSomeoneElseChanged() throws {
+        let store = HouseholdStore(AccountTests.household())
+        store.addExpense(title: "Migros", amount: 100, category: "Market")
+        var corrected = store.expenses[0]
+        corrected.amount = 200
+        store.updateWithUndo(corrected)
+        store.expenses[0].title = "Migros Jet"
+        store.undoLast()
+        #expect(store.expenses[0].amount == 100)
+        #expect(store.expenses[0].title == "Migros Jet")
+
+        store.updateWithUndo(corrected)
+        store.expenses[0].amount = 250
+        store.undoLast()
+        #expect(store.expenses[0].amount == 250)
+    }
 }

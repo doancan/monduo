@@ -217,13 +217,16 @@ struct AccountTests {
         store.markPaid(statement, amount: 200, from: Self.bank)
         let rest = try #require(store.statements.first)
         #expect(store.statements.count == 1)
-        #expect((rest.bank, rest.amount, rest.due) == ("Kart", 400, statement.due))
+        #expect(
+            rest
+                == CardStatement(
+                    id: statement.id, bank: "Kart", amount: 400, due: statement.due))
         #expect(store.cashOnHand == 800)
 
         // The partner's phone records the same part under the same identifier.
         let other = HouseholdStore(home)
         other.markPaid(other.statements[0], amount: 200, from: Self.bank)
-        #expect(other.statements.map(\.id) == [rest.id])
+        #expect(other.paidStatements.map(\.id) == store.paidStatements.map(\.id))
 
         store.undoLast()
         #expect(store.statements == [statement])
@@ -239,6 +242,66 @@ struct AccountTests {
         store.markPaid(store.statements[0], from: Self.bank)
         #expect(store.statements.isEmpty)
         #expect(store.cashOnHand == 400)
+    }
+
+    /// What the server holds after both phones, neither knowing of the other, sent their payments.
+    private func server(
+        after payments: [(HouseholdStore) -> Void], from home: HouseholdSnapshot
+    ) -> [StatementRecord] {
+        var rows = Dictionary(uniqueKeysWithValues: home.statements.map { ($0.id, $0) })
+        for payment in payments {
+            let phone = HouseholdStore(home)
+            payment(phone)
+            for change in phone.snapshot.changes(from: home) {
+                switch change {
+                case .saveStatement(var record):
+                    // Saving never touches the payment.
+                    record.paidOn = rows[record.id]?.paidOn
+                    record.paidAccountId = rows[record.id]?.paidAccountId
+                    rows[record.id] = record
+                case .payStatement(let id, let day, let account):
+                    rows[id]?.paidOn = day
+                    rows[id]?.paidAccountId = account
+                case .reopenStatement(let id):
+                    rows[id]?.paidOn = nil
+                default: break
+                }
+            }
+        }
+        return rows.values.sorted { $0.amountKurus < $1.amountKurus }
+    }
+
+    @Test func noPaymentOfOneStatementReplacesAnother() {
+        let home = homeWithStatement()
+        let part = { (store: HouseholdStore) in
+            store.markPaid(store.statements[0], amount: 200, from: Self.bank)
+        }
+        let full = { (store: HouseholdStore) in
+            store.markPaid(store.statements[0], from: Self.bank)
+        }
+        // In either order, and when a part arrives again after the rest was paid.
+        for payments in [[part, full], [full, part], [part, full, part]] {
+            let rows = server(after: payments, from: home)
+            #expect(rows.map(\.amountKurus) == [20_000, 40_000])
+            #expect(rows.allSatisfy { $0.paidOn != nil })
+        }
+        let other = { (store: HouseholdStore) in
+            store.markPaid(store.statements[0], amount: 250, from: Self.bank)
+        }
+        let rows = server(after: [part, other], from: home)
+        #expect(rows.filter { $0.paidOn != nil }.map(\.amountKurus) == [20_000, 25_000])
+    }
+
+    @Test func aPaymentCountsAgainstTheStatementAsItIsNow() {
+        let store = HouseholdStore(homeWithStatement())
+        let shown = store.statements[0]
+        // Corrected from 600 to 800 while the payment form was open.
+        store.statements[0].amount = 800
+        store.markPaid(shown, amount: 600, from: Self.bank)
+        #expect(store.statements.map(\.amount) == [200])
+        store.undoLast()
+        #expect(store.statements.map(\.amount) == [800])
+        #expect(store.paidStatements.isEmpty)
     }
 
     @Test func payingMoreThanTheStatementLeavesNothingOpen() {
