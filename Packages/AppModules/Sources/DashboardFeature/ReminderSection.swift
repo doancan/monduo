@@ -6,22 +6,32 @@
     struct ReminderSection: View {
         @AppStorage(PaymentReminders.settingKey) private var isOn = false
         @State private var isDenied = false
+        @State private var isAsking = false
         @Environment(\.openURL) private var openURL
         @Environment(\.scenePhase) private var scenePhase
 
+        /// On only once it is allowed: notifications planned before that are dropped by iOS.
+        private var choice: Binding<Bool> {
+            Binding(
+                get: { isOn || isAsking },
+                set: { wanted in
+                    guard wanted else {
+                        isOn = false
+                        return
+                    }
+                    isAsking = true
+                    Task {
+                        isOn = await PaymentReminders.requestPermission()
+                        isDenied = !isOn
+                        isAsking = false
+                    }
+                })
+        }
+
         var body: some View {
             Section {
-                Toggle("Ödeme günlerini hatırlat", isOn: $isOn)
-                    .onChange(of: isOn) { _, wantsReminders in
-                        // Also runs when a refusal switches it back off; the hint has to stay then.
-                        guard wantsReminders else { return }
-                        isDenied = false
-                        Task {
-                            guard await !PaymentReminders.requestPermission() else { return }
-                            isOn = false
-                            isDenied = true
-                        }
-                    }
+                Toggle("Ödeme günlerini hatırlat", isOn: choice)
+                    .disabled(isAsking)
                 if isDenied {
                     Button("Bildirimlere Ayarlar'dan izin verin") {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) {

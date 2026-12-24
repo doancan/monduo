@@ -81,14 +81,24 @@ extension HouseholdChange {
 }
 
 extension HouseholdChange {
-    /// The same change with other products in place of the given ones. Nil when nothing is left to
-    /// do: the product that takes over keeps its own details and is not deleted.
-    public func redirectingStock(_ twins: [UUID: UUID]) -> HouseholdChange? {
+    /// The same change with other products and categories in place of the given ones. Nil when
+    /// nothing is left to do: the record that takes over keeps its own details and is not deleted.
+    public func redirecting(_ twins: [UUID: UUID]) -> HouseholdChange? {
         switch self {
         case .saveStock(let record) where twins[record.id] != nil:
             return nil
         case .delete(.stock, let id) where twins[id] != nil:
             return nil
+        case .saveCategory(let record) where twins[record.id] != nil:
+            return nil
+        case .delete(.categories, let id) where twins[id] != nil:
+            return nil
+        case .saveExpense(var record):
+            record.categoryId = record.categoryId.map { twins[$0] ?? $0 }
+            return .saveExpense(record)
+        case .saveInstallment(var record):
+            record.categoryId = record.categoryId.map { twins[$0] ?? $0 }
+            return .saveInstallment(record)
         case .moveStock(let id, let item, let delta):
             return .moveStock(id: id, item: twins[item] ?? item, delta: delta)
         case .addToList(var record):
@@ -173,10 +183,18 @@ extension HouseholdSnapshot {
 
         let quantities = Dictionary(
             old.stock.map { ($0.id, $0.quantity) }, uniquingKeysWith: { first, _ in first })
+        let stillListed = Set(shopping.map(\.id))
+        let bought = Dictionary(
+            grouping: old.shopping.filter { !stillListed.contains($0.id) }, by: \.stockItemId)
         for item in stock where item.quantity != quantities[item.id] ?? 0 {
-            changes.append(
-                .moveStock(
-                    id: UUID(), item: item.id, delta: item.quantity - (quantities[item.id] ?? 0)))
+            let delta = item.quantity - (quantities[item.id] ?? 0)
+            // Two phones finishing the same cart fill the stock once.
+            let entries = delta > 0 ? bought[item.id] ?? [] : []
+            let id =
+                entries.isEmpty
+                ? UUID()
+                : UUID(sharedBy: "bought \(item.id) \(delta)", of: entries.map(\.id))
+            changes.append(.moveStock(id: id, item: item.id, delta: delta))
         }
 
         let listed = Dictionary(

@@ -115,11 +115,41 @@ final class HouseholdStore {
         }
     }
 
+    /// By title or category. A year holds thousands of records but few different words, so each
+    /// word is compared once: this runs on every keystroke.
+    func expenses(matching query: String) -> [Expense] {
+        let key = query.searchKey
+        guard !key.isEmpty else { return expenses }
+        var titles: [String: Bool] = [:]
+        var categories: [String: Bool] = [:]
+        func remembered(
+            _ word: String, in answers: inout [String: Bool], matches: (String) -> Bool
+        ) -> Bool {
+            if let answer = answers[word] { return answer }
+            let answer = matches(word)
+            answers[word] = answer
+            return answer
+        }
+        return expenses.filter { expense in
+            remembered(expense.title, in: &titles) { $0.searchKey.contains(key) }
+                || remembered(expense.category, in: &categories) {
+                    $0.searchKey.contains(key)
+                        || $0.localizedIfBuiltIn.searchKey.contains(key)
+                }
+        }
+    }
+
     /// The category this merchant was last filed under.
     func usualCategory(for merchant: String) -> String? {
         let key = merchant.trimmingCharacters(in: .whitespaces).searchKey
         guard !key.isEmpty else { return nil }
-        let last = expenses.first { $0.title.searchKey == key }?.category
+        var others = Set<String>()
+        let last = expenses.first { expense in
+            guard !others.contains(expense.title) else { return false }
+            if expense.title.searchKey == key { return true }
+            others.insert(expense.title)
+            return false
+        }?.category
         return categories.first { $0.name == last }?.name
     }
 
@@ -769,6 +799,16 @@ final class HouseholdStore {
         }
     }
 
+    /// A form that was open while somebody paid the statement corrects it without reopening it.
+    func save(_ statement: CardStatement) {
+        guard let index = paidStatements.firstIndex(where: { $0.id == statement.id }) else {
+            return save(statement, in: \.statements)
+        }
+        paidStatements[index].bank = statement.bank
+        paidStatements[index].amountKurus = statement.amount.kurus
+        paidStatements[index].dueOn = CalendarDay(statement.due, calendar: dayCalendar)
+    }
+
     /// The list is sorted, so a new product can land off screen: the notice confirms it.
     func addStock(_ item: StockItem) {
         stock.append(item)
@@ -833,7 +873,8 @@ final class HouseholdStore {
         if total > 0 {
             addExpense(
                 title: String(localized: "Market alışverişi"), amount: total,
-                category: existingCategory("Market"), from: account)
+                category: existingCategory("Market"), from: account,
+                sharedID: UUID(sharedBy: "receipt", of: bought.map(\.id)))
         }
         let done = [
             String(localized: "Alışveriş bitti"),
@@ -848,7 +889,13 @@ final class HouseholdStore {
                     store.adjust(item, by: -count)
                 }
             }
-            store.shopping.append(contentsOf: bought)
+            // As new entries: what is bought with them later is another purchase.
+            store.shopping.append(
+                contentsOf: bought.map {
+                    var entry = $0
+                    entry.id = UUID()
+                    return entry
+                })
             store.purchases = purchasesBefore
         }
     }
@@ -872,11 +919,13 @@ final class HouseholdStore {
     func addExpense(
         title: String, amount: Decimal, category: String, visibility: Visibility = .household,
         paidBy: Member? = nil, date: Date = .now, planID: Installment.ID? = nil,
-        from account: Account.ID? = nil, bill: Subscription.ID? = nil
+        from account: Account.ID? = nil, bill: Subscription.ID? = nil, sharedID: UUID? = nil
     ) {
         // Nobody else can have paid for what only I may see.
         let payer = visibility == .personal ? me : paidBy ?? me
+        let isNew = !expenses.contains { $0.id == sharedID }
         let expense = Expense(
+            id: (isNew ? sharedID : nil) ?? UUID(),
             title: title, category: category, amount: amount, date: date, paidBy: payer,
             visibility: visibility, planID: planID, ownerID: me.id, accountID: account,
             subscriptionID: bill, isSharedMoney: isShared(account))
@@ -1038,11 +1087,14 @@ final class HouseholdStore {
         else { return }
         let before = subscriptions[index]
         let amount = amount ?? before.amount
-        subscriptions[index].lastPaid = before.due(on: .now)
+        let due = before.due(on: .now)
+        let dueDay = CalendarDay(due, calendar: dayCalendar).text
+        subscriptions[index].lastPaid = due
         subscriptions[index].amount = amount
         addExpense(
             title: before.name, amount: amount, category: existingCategory("Faturalar"),
-            date: date, from: account, bill: before.id)
+            date: date, from: account, bill: before.id,
+            sharedID: UUID(sharedBy: "paid \(before.id) \(dueDay)"))
         offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
             added?.revert(store)
             if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {

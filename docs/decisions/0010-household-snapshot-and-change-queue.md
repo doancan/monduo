@@ -27,6 +27,9 @@ katmanı bu boyut için ağırdır ve ekranların her birine ayrı veri yolu ger
   şifreli, yedeklere girmez, çıkışta silinir.
 - **Çakışma:** aynı kaydı iki kişi düzenlerse son yazan kazanır. Bütçe ayarlarında yalnızca değişen
   alan gönderilir (TD-007).
+- **Aynı olay iki telefonda:** ödenen fatura, bitirilen sepet ve stoğa giren ürün, kimliğini olayın
+  kendisinden alır (`UUID(sharedBy:)`); iki kişi aynı anda kaydederse tek kayıt olur. Aynı adla
+  eklenen ürün ve kategoride ikinci telefonun kayıtları önce gelene bağlanır.
 
 ## Alternatifler
 

@@ -109,7 +109,14 @@
 
     /// Keeps the planned notifications in line with the payments while reminders are on.
     private struct ReminderScheduling: ViewModifier {
+        private struct Trigger: Equatable {
+            let plans: [PaymentReminders.Plan]
+            /// Notifications can be allowed in the system's settings meanwhile.
+            let isActive: Bool
+        }
+
         let store: HouseholdStore
+        @Environment(\.scenePhase) private var scenePhase
         @AppStorage(PaymentReminders.settingKey) private var isOn = false
 
         private var plans: [PaymentReminders.Plan] {
@@ -118,8 +125,8 @@
         }
 
         func body(content: Content) -> some View {
-            content.task(id: plans) {
-                guard !store.isSample else { return }
+            content.task(id: Trigger(plans: plans, isActive: scenePhase == .active)) {
+                guard !store.isSample, scenePhase == .active else { return }
                 await PaymentReminders.replace(with: plans)
             }
         }

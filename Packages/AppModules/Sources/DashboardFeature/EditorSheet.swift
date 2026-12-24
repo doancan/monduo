@@ -401,7 +401,7 @@
             store.save(
                 CardStatement(
                     id: statement?.id ?? UUID(), bank: bank.fitted(60), amount: amount ?? 0,
-                    due: due), in: \.statements)
+                    due: due))
         }
     }
 

@@ -90,4 +90,18 @@ struct FindingRecordsTests {
         store.householdID = other
         #expect(!store.isSetupCardDismissed)
     }
+
+    @Test func aLongHistoryIsSearchedByTitleAndCategory() {
+        let store = HouseholdStore.sample()
+        let shops = ["Migros", "Şok", "Eczane", "KILIF dünyası"]
+        store.expenses = (0..<5_000).map {
+            Expense(
+                title: shops[$0 % 4], category: $0 % 4 == 2 ? "Sağlık" : "Market", amount: 10,
+                date: .now, paidBy: store.me, visibility: .household)
+        }
+        #expect(store.expenses(matching: "kilif").count == 1_250)
+        #expect(store.expenses(matching: "saglik ").count == 1_250)
+        #expect(store.expenses(matching: "yok böyle").isEmpty)
+        #expect(store.expenses(matching: "").count == 5_000)
+    }
 }

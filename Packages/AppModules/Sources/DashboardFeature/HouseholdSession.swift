@@ -183,7 +183,7 @@ public final class HouseholdSession {
                 await end()
                 return false
             }
-            redirectTwins(in: batch, to: snapshot.stock)
+            redirectTwins(in: batch, to: snapshot)
         } catch {
             postpone(error)
             return false
@@ -197,12 +197,18 @@ public final class HouseholdSession {
         return true
     }
 
-    /// The household has a product once per unit. When two phones add the same one, the second
-    /// phone's movements and list entries go to the product that arrived first.
-    private func redirectTwins(in batch: [HouseholdChange], to stock: [StockRecord]) {
-        for case .saveStock(let mine) in batch where !stock.contains(where: { $0.id == mine.id }) {
-            twins[mine.id] =
-                stock.first { $0.name == mine.name && $0.unit == mine.unit }?.id
+    /// The household has a product once per unit and a category once per name. When two phones add
+    /// the same one, what the second phone recorded for it goes to the one that arrived first.
+    private func redirectTwins(in batch: [HouseholdChange], to snapshot: HouseholdSnapshot) {
+        for change in batch {
+            switch change {
+            case .saveStock(let mine) where !snapshot.stock.contains { $0.id == mine.id }:
+                twins[mine.id] =
+                    snapshot.stock.first { $0.name == mine.name && $0.unit == mine.unit }?.id
+            case .saveCategory(let mine) where !snapshot.categories.contains { $0.id == mine.id }:
+                twins[mine.id] = snapshot.categories.first { $0.name == mine.name }?.id
+            default: break
+            }
         }
     }
 
@@ -235,7 +241,7 @@ public final class HouseholdSession {
     }
 
     private func apply(_ changes: [HouseholdChange]) async throws(RepositoryError) {
-        let redirected = changes.compactMap { $0.redirectingStock(twins) }
+        let redirected = changes.compactMap { $0.redirecting(twins) }
         guard !redirected.isEmpty else { return }
         try await data.apply(redirected, to: store.householdID)
     }
