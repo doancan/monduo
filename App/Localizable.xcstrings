@@ -12576,6 +12576,159 @@
           }
         }
       }
+    },
+    "Kaydetmek için ad ve oda girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name and a room to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için ad ve oda girin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için ad ve tutar girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name and an amount to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için ad ve tutar girin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için banka ve tutar girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a bank and an amount to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için banka ve tutar girin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için ad ve hedef tutar girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name and a target amount to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için ad ve hedef tutar girin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için ad girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için ad girin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için tutar girin ve iki farklı hesap seçin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an amount and choose two different accounts to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için tutar girin ve iki farklı hesap seçin."
+          }
+        }
+      }
+    },
+    "Kaydetmek için tutar girin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an amount to save."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetmek için tutar girin."
+          }
+        }
+      }
+    },
+    "Bu alışverişin bütün taksitleri de silinir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All instalments of this purchase are deleted as well."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu alışverişin bütün taksitleri de silinir."
+          }
+        }
+      }
+    },
+    "Bütün taksitler silindi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All instalments deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün taksitler silindi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

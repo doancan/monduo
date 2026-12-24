@@ -81,7 +81,7 @@
         @Environment(\.dismiss) private var dismiss
         let category: BudgetCategory
         @State private var name = ""
-        @State private var limit: Decimal = 0
+        @State private var limit: Decimal?
         @State private var symbol = ""
         @State private var color = Color.monduoAccentText
         @State private var isDeleteConfirming = false
@@ -121,14 +121,8 @@
                                 .foregroundStyle(Color.monduoWarning)
                             }
                         }
-                        Section("Aylık limit") {
-                            TextField(
-                                "Limit", value: $limit,
-                                format: .lira(fractionDigits: 0)
-                            )
-                            .accessibilityLabel("Aylık limit")
-                            .keyboardType(.numberPad)
-                            .monospacedDigit()
+                        Section {
+                            AmountField(String(localized: "Aylık limit"), amount: $limit)
                         }
                         Section("Simge") {
                             LazyVGrid(
@@ -221,7 +215,7 @@
                                 name: name == category.name.localizedIfBuiltIn
                                     ? category.name : name,
                                 symbol: symbol, color: color,
-                                limit: max(0, limit))
+                                limit: max(0, limit ?? 0))
                             dismiss()
                         } label: {
                             Text("Kaydet").prominentButtonLabel()
@@ -230,9 +224,11 @@
                         .disabled(name.fitted(40).isEmpty || isNameTaken)
                     }
                 }
+                // As in the other forms, a stray swipe must not throw away what was typed.
+                .interactiveDismissDisabled()
                 .onAppear {
                     name = category.name.localizedIfBuiltIn
-                    limit = category.limit
+                    limit = category.limit > 0 ? category.limit : nil
                     symbol = category.symbol
                     color = category.color
                 }

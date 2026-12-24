@@ -193,7 +193,6 @@
                         ) {
                             Button("Sil", role: .destructive) {
                                 store.delete(initial, from: \.subscriptions)
-                                dismiss()
                             }
                         } message: {
                             Text(
@@ -216,6 +215,9 @@
                 AddSubscriptionSheet(editing: subscription)
             }
             .sheet(item: $paying) { BillPaymentSheet(bill: $0) }
+            .onChange(of: store.subscriptions.contains { $0.id == initial.id }) { _, exists in
+                if !exists { dismiss() }
+            }
         }
     }
 #endif

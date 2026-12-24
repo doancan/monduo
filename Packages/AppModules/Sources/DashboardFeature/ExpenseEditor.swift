@@ -23,7 +23,10 @@
         var body: some View {
             EditorSheet(
                 title: String(localized: "Harcamayı düzenle"), canSave: (amount ?? 0) > 0,
-                save: save, delete: { store.deleteWithUndo(expense) }
+                save: save, delete: { store.deleteWithUndo(expense) },
+                deleteMessage: isInstalment
+                    ? "Bu alışverişin bütün taksitleri de silinir." : nil,
+                requirement: "Kaydetmek için tutar girin."
             ) {
                 Section {
                     AmountField(String(localized: "Tutar"), amount: $amount)
