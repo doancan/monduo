@@ -145,9 +145,11 @@
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .task(id: undo.id) {
                             AccessibilityNotification.Announcement(undo.message).post()
-                            // Finding the button takes longer without seeing it.
-                            guard !isVoiceOverOn else { return }
-                            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                            // Finding the button takes longer without seeing it. A shared step is
+                            // not sent meanwhile, so that offer has to end at some point.
+                            guard !isVoiceOverOn || undo.isShared else { return }
+                            let time = Duration.seconds(isVoiceOverOn ? 30 : 5)
+                            do { try await Task.sleep(for: time) } catch { return }
                             withAnimation { store.undo = nil }
                         }
                 }

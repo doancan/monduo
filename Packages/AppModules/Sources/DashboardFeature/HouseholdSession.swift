@@ -28,6 +28,8 @@ public final class HouseholdSession {
 
     /// The store as the server will know it once `unsent` has arrived.
     @ObservationIgnored private var known: HouseholdSnapshot
+    /// The store as it was last written to the phone.
+    @ObservationIgnored private var saved: HouseholdSnapshot
     @ObservationIgnored private var unsent: [HouseholdChange]
     /// Grows with every queued change, to recognise answers that are older than one.
     @ObservationIgnored private var revision = 0
@@ -57,6 +59,7 @@ public final class HouseholdSession {
         store = HouseholdStore(household.snapshot)
         store.purchases = household.purchases ?? []
         known = store.snapshot
+        saved = known
         unsent = household.unsent
         observe()
     }
@@ -88,8 +91,11 @@ public final class HouseholdSession {
     /// Sends what is waiting. False when something could not be sent and still waits.
     @discardableResult
     public func sendPending() async -> Bool {
-        if store.undo?.isShared == true { store.undo = nil }
-        await collectAndSend()
+        // Again for what was recorded while a request was on its way: the caller may close next.
+        repeat {
+            if store.undo?.isShared == true { store.undo = nil }
+            await collectAndSend()
+        } while !isClosed && unsent.isEmpty && store.snapshot != known
         return unsent.isEmpty
     }
 
@@ -129,7 +135,10 @@ public final class HouseholdSession {
         pendingCollection?.cancel()
         pendingCollection = Task { [weak self, settleTime] in
             try? await Task.sleep(for: settleTime)
-            guard !Task.isCancelled, let self, store.undo?.isShared != true else { return }
+            guard !Task.isCancelled, let self else { return }
+            // Kept on the phone at once, also while it can still be taken back.
+            if store.snapshot != saved { await persist() }
+            guard store.undo?.isShared != true else { return }
             await collectAndSend()
         }
     }
@@ -282,10 +291,14 @@ public final class HouseholdSession {
 
     private func persist() async {
         guard !isClosed else { return }
+        let current = store.snapshot
+        // What is not queued yet has to be sent after a restart too.
+        let waiting = current == known ? unsent : unsent + current.changes(from: known)
         do {
             try await cache.save(
-                CachedHousehold(snapshot: known, unsent: unsent, purchases: store.purchases),
+                CachedHousehold(snapshot: current, unsent: waiting, purchases: store.purchases),
                 for: user)
+            saved = current
             cannotSave = false
         } catch {
             cannotSave = true

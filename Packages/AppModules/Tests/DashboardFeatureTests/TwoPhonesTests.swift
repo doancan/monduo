@@ -79,11 +79,13 @@ struct TwoPhonesTests {
         #expect(phones[0].expenses[0].id != phones[1].expenses[0].id)
     }
 
-    func session(_ home: HouseholdSnapshot, _ server: FakeServer) -> HouseholdSession {
+    func session(
+        _ home: HouseholdSnapshot, _ server: FakeServer, _ cache: MemoryCache = MemoryCache()
+    ) -> HouseholdSession {
         HouseholdSession(
             user: UserID(HouseholdSessionTests.me),
             household: CachedHousehold(snapshot: home, unsent: []),
-            data: server, households: FakeFamily(), cache: MemoryCache(),
+            data: server, households: FakeFamily(), cache: cache,
             settleTime: .milliseconds(1), onGone: {})
     }
 
@@ -133,6 +135,53 @@ struct TwoPhonesTests {
         await session.sendPending()
         #expect(session.store.undo == nil)
         #expect(await !server.received.isEmpty)
+    }
+
+    /// A crash while the undo is offered must not lose the payment, nor bring back an undone one.
+    @Test func aPaymentIsKeptOnThePhoneWhileItCanBeTakenBack() async throws {
+        let home = home()
+        let server = FakeServer(home)
+        let cache = MemoryCache()
+        let session = session(home, server, cache)
+        func paymentsWaiting() async -> Int {
+            await cache.household?.unsent.count {
+                if case .saveExpense = $0 { true } else { false }
+            } ?? 0
+        }
+        session.store.markPaid(session.store.subscriptions[0])
+        for _ in 0..<200 where await paymentsWaiting() == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await paymentsWaiting() == 1)
+        #expect(await cache.household?.snapshot.expenses.count == 1)
+        #expect(await server.received == [])
+        session.store.undoLast()
+        for _ in 0..<200 where await paymentsWaiting() == 1 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await paymentsWaiting() == 0)
+        #expect(await cache.household?.snapshot.expenses.isEmpty == true)
+    }
+
+    /// Signing out waits for this; what is recorded during a slow request has to go as well.
+    @Test func whatIsPaidDuringASlowRequestIsSentToo() async throws {
+        let home = home()
+        let server = FakeServer(home)
+        let session = session(home, server)
+        await server.slowDown()
+        session.store.addExpense(title: "Ekmek", amount: 20, category: "Market")
+        let sending = Task { await session.sendPending() }
+        for _ in 0..<200 where await !server.isWaiting {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        session.store.markPaid(session.store.subscriptions[0])
+        await server.open()
+        #expect(await sending.value)
+        await session.close()
+        let sent = await server.received.count {
+            if case .saveExpense = $0 { true } else { false }
+        }
+        #expect(sent == 2)
     }
 
     @Test func theSameDebtSettledOnBothIsSettledOnce() throws {
