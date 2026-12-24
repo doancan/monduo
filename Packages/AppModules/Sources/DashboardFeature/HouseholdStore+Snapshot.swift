@@ -377,7 +377,11 @@ extension BudgetMethod {
 
 extension Decimal {
     init(kurus: Int) {
-        self = Decimal(kurus) / 100
+        // Shifting the point, not dividing: every amount of every record goes through here each
+        // time the household is put in place.
+        self.init(
+            sign: kurus < 0 ? .minus : .plus, exponent: -2,
+            significand: Decimal(kurus.magnitude))
     }
 
     /// Whole kuruş, within what a household could ever enter.

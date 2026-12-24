@@ -154,10 +154,10 @@ public final class HouseholdSession {
             unsent += current.changes(from: known)
             known = current
             revision += 1
-            await persist()
+            await persist(current)
         } else if current != saved {
             // Taken back before it was sent: the copy on the phone still has it.
-            await persist()
+            await persist(current)
         }
         await send()
     }
@@ -295,9 +295,11 @@ public final class HouseholdSession {
         known = store.snapshot
     }
 
-    private func persist() async {
+    /// - Parameter snapshot: The store's snapshot when the caller has just built it, without
+    ///   suspending since: with years of records it is not built twice for nothing.
+    private func persist(_ snapshot: HouseholdSnapshot? = nil) async {
         guard !isClosed else { return }
-        let current = store.snapshot
+        let current = snapshot ?? store.snapshot
         // What is not queued yet has to be sent after a restart too.
         let waiting = current == known ? unsent : unsent + current.changes(from: known)
         do {
