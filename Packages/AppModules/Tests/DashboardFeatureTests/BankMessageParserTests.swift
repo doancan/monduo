@@ -80,6 +80,8 @@ struct BankMessageParserTests {
     @Test(arguments: [
         "1234 ile biten kartinizdan MIGROS'ta 250,00 TL harcama yapilmistir. Kampanyalarimiz icin tiklayin.",
         "Kartinizdan 250,00 TL tutarinda alisveris yapilmistir. Son odeme tarihi 05.01.2027.",
+        "250,00 TL harcama yapilmistir.Kampanya icin tiklayin",
+        "250,00 TL harcama yapilmis olup kampanya puaniniz eklendi",
         "250,00 TL tutarindaki isleminiz gerceklesti. 500 TL ve uzeri taksit kampanyasi",
     ]) func aPurchaseWithAnAdvertisementIsStillOne(_ message: String) throws {
         let result = try #require(BankMessageParser.parse(message))

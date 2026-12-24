@@ -179,6 +179,8 @@ struct Installment: Identifiable, Hashable {
     var visibility: Visibility = .household
     var paidBy: Member?
     var ownerID: Member.ID?
+    /// When it was recorded, if known.
+    var createdAt: Date?
 
     /// Calendar months since the purchase; 0 in the month of the first share.
     func monthsSinceStart(asOf date: Date = .now) -> Int {
@@ -275,7 +277,7 @@ struct Subscription: Identifiable, Hashable {
     }
 
     /// With the last payment moved to the new schedule, so that the next one is not taken as paid.
-    func rescheduled(day: Int, month: Int?) -> Subscription {
+    func rescheduled(day: Int, month: Int?, on today: Date) -> Subscription {
         var copy = self
         (copy.day, copy.month) = (day, month)
         guard let lastPaid, let month, month != self.month else { return copy }
@@ -292,7 +294,10 @@ struct Subscription: Identifiable, Hashable {
             self.month == nil
             ? calendar.dateInterval(of: .month, for: lastPaid)?.end
             : calendar.date(byAdding: .month, value: 4, to: lastPaid)
-        copy.lastPaid = candidates.last { $0 < end ?? lastPaid } ?? lastPaid
+        // A new day that has already passed belongs to the payment made this year: it is not missed.
+        let nextYear = calendar.date(byAdding: .month, value: 11, to: lastPaid) ?? lastPaid
+        let limit = max(end ?? lastPaid, min(calendar.startOfDay(for: today), nextYear))
+        copy.lastPaid = candidates.last { $0 < limit } ?? lastPaid
         return copy
     }
 

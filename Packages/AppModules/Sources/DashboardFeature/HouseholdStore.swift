@@ -976,7 +976,8 @@ final class HouseholdStore {
         let plan = Installment(
             title: title, card: card, category: category, monthly: shares[1], totalCount: count,
             startedOn: date, visibility: visibility,
-            paidBy: visibility == .personal ? me : paidBy ?? me, ownerID: me.id)
+            paidBy: visibility == .personal ? me : paidBy ?? me, ownerID: me.id,
+            createdAt: .now)
         installments.append(plan)
         addExpense(
             title: title, amount: shares[0], category: category, visibility: visibility,
@@ -1054,12 +1055,12 @@ final class HouseholdStore {
     /// Changes a bill's name, amount, day and symbol. Its history stays.
     func update(
         _ subscription: Subscription, name: String, amount: Decimal, day: Int,
-        month: Int? = nil, symbol: String
+        month: Int? = nil, symbol: String, now: Date = .now
     ) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else {
             return
         }
-        var bill = subscriptions[index].rescheduled(day: day, month: month)
+        var bill = subscriptions[index].rescheduled(day: day, month: month, on: now)
         let name = name.fitted(80)
         if !name.isEmpty { bill.name = name }
         bill.amount = amount

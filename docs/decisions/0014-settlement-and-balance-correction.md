@@ -18,6 +18,7 @@ görmediği bugünkü hareketler yüzünden bir sonraki eşitlemede yanlış son
   giderler anlık görüntüde kalmaya devam eder; ayrı bir devir kaydı ya da özet yoktur.
 - **Gider, o gün evde olanlar arasında bölünür.** Harcama ya da kayıt gününden geç olanı esas alınır;
   katılma günü dahildir, ödeyen her zaman katılır. Katılma tarihi bilinmeyen üye hep evdeymiş sayılır.
+  Taksit payı, ayın sonu ile taksidin kayıt gününden geç olanına göre bölünür.
 - **Ortak hesaptan ödenen gider kimsenin borcu değildir.** Bu, ödeme anında hesabın görünürlüğüne göre
   belirlenir ve `from_shared_money` ile saklanır. Hesap sonradan silinse, kişisel ya da ortak yapılsa
   da eski borçlar değişmez. Yedekten dönen ya da silinip geri alınan kayıt

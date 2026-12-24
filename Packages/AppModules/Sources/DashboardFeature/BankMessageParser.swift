@@ -73,7 +73,7 @@ enum BankMessageParser {
         if has(["gelmistir", "gelen havale", "gelen eft", "gelen fast"]) { return true }
         // "250,00 TL harcama yapilmistir": done, unlike "500 TL harcama yapana 50 TL puan".
         let isDone = key.contains(
-            /(?:tl|try)\s+(?:tutarinda\w*\s+)?(?:harcama|alisveris|islem)\w*\s+(?:yapilmistir|yapildi|gerceklesti|gerceklesmistir|gerceklestirildi|gerceklestirilmistir|onaylandi|onaylanmistir)\b/
+            /(?:tl|try)\s+(?:tutarinda\w*\s+)?(?:harcama|alisveris|islem)\w*\s+(?:yapildi|gerceklesti|gerceklestirildi|onaylandi|(?:yapil|gerceklestiril|gercekles|onaylan)mis(?:tir)?)(?![a-z])/
         )
         if isDone { return false }
         if has(["kampanya", "ve uzeri"]) { return true }

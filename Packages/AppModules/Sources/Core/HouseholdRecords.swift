@@ -162,11 +162,13 @@ public struct InstallmentRecord: Codable, Equatable, Sendable, Identifiable {
     public var visibility: RecordVisibility
     public var paidBy: UUID?
     public var ownerId: UUID?
+    /// Missing in caches and backups of earlier versions.
+    public var createdAt: Date?
 
     public init(
         id: UUID, title: String, card: String, categoryId: UUID? = nil, monthlyKurus: Int,
         totalCount: Int, startedOn: CalendarDay, visibility: RecordVisibility, paidBy: UUID? = nil,
-        ownerId: UUID? = nil
+        ownerId: UUID? = nil, createdAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -178,6 +180,7 @@ public struct InstallmentRecord: Codable, Equatable, Sendable, Identifiable {
         self.visibility = visibility
         self.paidBy = paidBy
         self.ownerId = ownerId
+        self.createdAt = createdAt
     }
 }
 
