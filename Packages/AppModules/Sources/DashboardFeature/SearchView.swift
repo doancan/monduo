@@ -47,15 +47,17 @@
                                     "Eklediğiniz eşyalar, stoklar, liste ve harcamalar burada bulunur."
                                 ))
                         } else if query.isEmpty {
-                            Section("Önerilen") {
-                                ForEach(store.searchSuggestions, id: \.self) {
-                                    suggestion in
-                                    Button {
-                                        query = suggestion
-                                    } label: {
-                                        Label(suggestion, systemImage: "magnifyingglass")
+                            let suggestions = store.searchSuggestions
+                            if !suggestions.isEmpty {
+                                Section("Önerilen") {
+                                    ForEach(suggestions, id: \.self) { suggestion in
+                                        Button {
+                                            query = suggestion
+                                        } label: {
+                                            Label(suggestion, systemImage: "magnifyingglass")
+                                        }
+                                        .foregroundStyle(Color.monduoPrimaryText)
                                     }
-                                    .foregroundStyle(Color.monduoPrimaryText)
                                 }
                             }
                         } else {

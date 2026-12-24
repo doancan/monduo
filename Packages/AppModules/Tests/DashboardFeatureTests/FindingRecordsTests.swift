@@ -118,4 +118,10 @@ struct FindingRecordsTests {
         #expect(store.statements(matching: "e").isEmpty)
         #expect(store.statements(matching: "süt").isEmpty)
     }
+
+    @Test func aRecentSearchIsNotSuggestedAgain() {
+        let store = HouseholdStore.sample()
+        store.recentSearches = ["garanti"]
+        #expect(store.searchSuggestions == ["HDMI kablo", "Pil", "Fatura"])
+    }
 }

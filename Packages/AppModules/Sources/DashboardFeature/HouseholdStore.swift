@@ -82,17 +82,15 @@ final class HouseholdStore {
     var visibilities: [Visibility] {
         isSample ? Visibility.allCases : [.household, .personal]
     }
-    /// A few words that are sure to find something.
+    /// A few words that are sure to find something, besides the recent ones listed above them.
     var searchSuggestions: [String] {
-        guard !isSample else {
-            return [
-                "HDMI kablo", "Garanti", "Pil",
-                "Fatura",
-            ]
-        }
-        return Array(
-            (belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
-                + expenses.prefix(2).map(\.title)).uniqued().prefix(5))
+        let words =
+            isSample
+            ? ["HDMI kablo", "Garanti", "Pil", "Fatura"]
+            : belongings.prefix(2).map(\.name) + stock.prefix(2).map(\.name)
+                + expenses.prefix(2).map(\.title)
+        let recent = Set(recentSearches.map(\.searchKey))
+        return Array(words.uniqued().filter { !recent.contains($0.searchKey) }.prefix(5))
     }
     /// Things this household buys again and again.
     var usuals: [String] {
