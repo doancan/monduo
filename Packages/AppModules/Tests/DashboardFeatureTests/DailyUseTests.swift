@@ -259,4 +259,14 @@ struct DailyUseTests {
         store.undoLast()
         #expect(store.expenses[0].amount == 250)
     }
+
+    @Test func aWarrantyOnTodayKnowsItsBelonging() throws {
+        var home = AccountTests.household()
+        let soon = try #require(Calendar.current.date(byAdding: .day, value: 5, to: .now))
+        let fridge = BelongingRecord(
+            id: UUID(), name: "Buzdolabı", symbol: "refrigerator", room: "Mutfak", place: "",
+            store: "", warrantyEndsOn: CalendarDay(soon), maintenance: "")
+        home.belongings = [fridge]
+        #expect(HouseholdStore(home).upcoming.compactMap(\.belongingID) == [fridge.id])
+    }
 }

@@ -13171,6 +13171,23 @@
           }
         }
       }
+    },
+    "Azaldı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azaldı"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

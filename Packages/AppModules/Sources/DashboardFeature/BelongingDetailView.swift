@@ -63,8 +63,9 @@
                             LabeledContent(
                                 "Bitiş", value: ends.formatted(date: .long, time: .omitted))
                             let days =
-                                Calendar.current.dateComponents([.day], from: .now, to: ends).day
-                                ?? 0
+                                Calendar.current.dateComponents(
+                                    [.day], from: Calendar.current.startOfDay(for: .now), to: ends
+                                ).day ?? 0
                             LabeledContent("Kalan") {
                                 if days < 0 {
                                     Text("Süresi doldu")

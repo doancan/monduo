@@ -484,6 +484,8 @@ final class HouseholdStore {
         let symbol: String
         /// The bill or the card statement behind it.
         var paymentID: UUID?
+        /// The belonging whose warranty ends.
+        var belongingID: Belonging.ID?
     }
 
     /// Payments, reminders and warranty ends on one timeline, soonest first.
@@ -498,7 +500,8 @@ final class HouseholdStore {
         }
         let fromReminders = reminders.map {
             UpcomingEvent(
-                date: $0.due, title: $0.title, detail: $0.detail, amount: nil, symbol: $0.symbol)
+                date: $0.due, title: $0.title, detail: $0.detail, amount: nil, symbol: $0.symbol,
+                belongingID: $0.id)
         }
         return (fromPayments + fromReminders).sorted { $0.date < $1.date }.prefix(5).map { $0 }
     }

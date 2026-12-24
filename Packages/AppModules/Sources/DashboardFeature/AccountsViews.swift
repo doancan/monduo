@@ -351,6 +351,7 @@
                     )
                 }
             }
+            .endsEditing(onChangeOf: [source, target])
             .onAppear {
                 (source, target) = store.usualTransfer(with: from)
             }

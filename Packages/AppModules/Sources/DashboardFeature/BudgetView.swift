@@ -147,9 +147,8 @@
                         NavigationLink {
                             PaymentsView()
                         } label: {
-                            LabeledContent("Tüm ödemeler", value: store.upcomingTotal.lira)
-                                .monospacedDigit()
-                                .moneyPrivacy(store.hidesAmounts)
+                            AmountRow(
+                                String(localized: "Tüm ödemeler"), value: store.upcomingTotal.lira)
                         }
                     }
 

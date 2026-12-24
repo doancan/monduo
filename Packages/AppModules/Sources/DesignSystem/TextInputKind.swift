@@ -38,6 +38,19 @@ extension View {
             self
         #endif
     }
+
+    /// Leaves the text field when another part of the form changes. A menu does not take the focus,
+    /// so digits typed after it would be added to an amount that looks finished.
+    public func endsEditing(onChangeOf value: some Equatable) -> some View {
+        #if os(iOS)
+            onChange(of: value) {
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+        #else
+            self
+        #endif
+    }
 }
 
 private struct TextInputModifier: ViewModifier {

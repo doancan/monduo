@@ -18,6 +18,7 @@
         @State private var isPaymentsPresented = false
         @State private var openedBill: Subscription?
         @State private var openedStatement: CardStatement?
+        @State private var openedBelonging: Belonging?
         @State private var isCategoriesPresented = false
 
         private var columns: [GridItem] {
@@ -142,8 +143,11 @@
                                 if let id = event.paymentID {
                                     openedBill = store.subscriptions.first { $0.id == id }
                                     openedStatement = store.statements.first { $0.id == id }
+                                } else if let item = store.belongings.first(where: {
+                                    $0.id == event.belongingID
+                                }) {
+                                    openedBelonging = item
                                 } else {
-                                    // The rest are warranties.
                                     homeMode = .belongings
                                     selection = .home
                                 }
@@ -183,6 +187,7 @@
                 }
                 .navigationDestination(isPresented: $isPaymentsPresented) { PaymentsView() }
                 .navigationDestination(item: $openedBill) { SubscriptionDetail(subscription: $0) }
+                .navigationDestination(item: $openedBelonging) { BelongingDetailView(item: $0) }
                 .sheet(item: $openedStatement) { StatementEditor(statement: $0) }
                 .navigationDestination(isPresented: $isCategoriesPresented) { CategoriesView() }
             }
@@ -379,18 +384,24 @@
                     )
                     .foregroundStyle(Color.secondary.opacity(0.6))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                    .accessibilityHidden(true)
                 }
                 ForEach(points, id: \.day) { point in
                     AreaMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount)
                     )
                     .foregroundStyle(Color.monduoAccentText.opacity(0.12))
+                    .accessibilityHidden(true)
                     LineMark(
                         x: .value("Gün", point.day, unit: .day), y: .value("Tutar", point.amount),
                         series: .value("Seri", "Harcama")
                     )
                     .foregroundStyle(Color.monduoAccentText)
                     .lineStyle(StrokeStyle(lineWidth: 2))
+                    .accessibilityLabel(point.day.formatted(.dateTime.day().month(.wide)))
+                    .accessibilityValue(
+                        store.hidesAmounts
+                            ? String(localized: "Tutar gizli") : point.amount.formatted(.wholeLira))
                 }
                 if let selected {
                     RuleMark(x: .value("Gün", selected.day, unit: .day))
