@@ -10,6 +10,7 @@
 
     struct CategoryRow: View {
         @Environment(HouseholdStore.self) private var store
+        @ScaledMetric(relativeTo: .body) private var iconWidth = 28
         let category: BudgetCategory
 
         var body: some View {
@@ -20,6 +21,8 @@
                     } icon: {
                         Image(systemName: category.symbol)
                             .foregroundStyle(category.tint)
+                            // Symbols differ in width; the names start at one line.
+                            .frame(width: iconWidth)
                     }
                     // The list's own label style hides its real width from the row.
                     .labelStyle(.titleAndIcon)
