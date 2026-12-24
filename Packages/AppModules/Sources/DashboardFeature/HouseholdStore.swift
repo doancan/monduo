@@ -474,7 +474,9 @@ final class HouseholdStore {
     }
 
     struct UpcomingEvent: Identifiable {
-        var id: String { "\(title) \(date.timeIntervalSince1970)" }
+        var id: String {
+            paymentID?.uuidString ?? "\(title) \(date.timeIntervalSince1970)"
+        }
         let date: Date
         let title: String
         let detail: String

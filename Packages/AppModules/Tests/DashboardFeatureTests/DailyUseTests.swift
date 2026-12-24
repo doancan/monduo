@@ -229,6 +229,12 @@ struct DailyUseTests {
         #expect(store.spendingByCategory(monthsAgo: 2).isEmpty)
     }
 
+    @Test func twoStatementsOfOneBankOnOneDayAreTwoPayments() {
+        let store = HouseholdStore(AccountTests.household())
+        store.statements = [100, 200].map { CardStatement(bank: "Kart", amount: $0, due: .now) }
+        #expect(Set(store.upcoming.map(\.id)).count == 2)
+    }
+
     @Test func aPaymentOnTodayKnowsItsRecord() {
         let store = HouseholdStore.sample()
         let known = Set(store.subscriptions.map(\.id) + store.statements.map(\.id))
