@@ -36,7 +36,7 @@ struct MonthEndForecastTests {
         for day in days { spend(amount, on: Self.date(3, day)) }
     }
 
-    func forecast(on now: Date) -> MonthEndForecast? {
+    func monthEnd(on now: Date) -> MonthEndForecast? {
         store.recalculate(now: now)
         return store.monthEndForecast(on: now)
     }
@@ -51,7 +51,7 @@ struct MonthEndForecastTests {
 
     @Test func everydaySpendingGoesOnAtThePaceOfTheMonth() throws {
         spendDaily()
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         #expect(forecast.spent == 1_000)
         #expect(forecast.daysAhead == 21)
         #expect(forecast.everyday == 2_100)
@@ -62,7 +62,7 @@ struct MonthEndForecastTests {
     @Test(arguments: [(2027, 2, 18), (2028, 2, 19), (2027, 4, 20), (2027, 5, 21)])
     func theLengthOfTheMonthCounts(year: Int, month: Int, daysAhead: Int) throws {
         for day in 1...10 { spend(100, on: Self.date(year, month, day)) }
-        let forecast = try #require(forecast(on: Self.date(year, month, 10)))
+        let forecast = try #require(monthEnd(on: Self.date(year, month, 10)))
         #expect(forecast.daysAhead == daysAhead)
         #expect(forecast.total == 1_000 + 100 * Decimal(daysAhead))
     }
@@ -70,7 +70,7 @@ struct MonthEndForecastTests {
     @Test func aBigPurchaseIsNotMultiplied() throws {
         spendDaily()
         spend(30_000, on: Self.date(3, 4))
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         // Eleven purchases of 100 in ten days.
         #expect(forecast.everyday == 2_310)
         #expect(forecast.total == 33_310)
@@ -81,7 +81,7 @@ struct MonthEndForecastTests {
         spendDaily()
         spend(30_000, on: Self.date(3, 1), category: "Kira")
         spend(20_000, on: Self.date(3, 2), category: "Kredi")
-        #expect(try #require(forecast(on: now)).everyday == 2_520)
+        #expect(try #require(monthEnd(on: now)).everyday == 2_520)
     }
 
     /// Leaving it out would promise a month under budget to whoever shops once a week.
@@ -89,20 +89,20 @@ struct MonthEndForecastTests {
         spendDaily()
         spend(3_000, on: Self.date(3, 3))
         spend(3_000, on: Self.date(3, 10))
-        #expect(try #require(forecast(on: now)).everyday == 14_700)
+        #expect(try #require(monthEnd(on: now)).everyday == 14_700)
     }
 
     /// Large but regular shopping is the pace itself.
     @Test func equalLargePurchasesAllCount() throws {
         spend(2_000, on: Self.date(2, 20))
         for day in [2, 4, 6, 8, 10] { spend(2_000, on: Self.date(3, day)) }
-        #expect(try #require(forecast(on: now)).everyday == 21_000)
+        #expect(try #require(monthEnd(on: now)).everyday == 21_000)
     }
 
     @Test func aRefundCountsOnceAndNeverTurnsThePaceAround() throws {
         spendDaily()
         spend(-5_000, on: Self.date(3, 9))
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         #expect(forecast.spent == -4_000)
         #expect(forecast.everyday == 2_100)
     }
@@ -110,16 +110,16 @@ struct MonthEndForecastTests {
     @Test func personalSpendingIsLeftOut() throws {
         spendDaily()
         spend(900, on: Self.date(3, 9), visibility: .personal)
-        #expect(try #require(forecast(on: now)).total == 3_100)
+        #expect(try #require(monthEnd(on: now)).total == 3_100)
     }
 
     /// A household that starts on the 11th has not spent nothing for ten days.
     @Test func aHouseholdThatStartsMidMonthIsMeasuredFromItsFirstRecord() throws {
         spendDaily(11...20)
-        #expect(try #require(forecast(on: Self.date(3, 20))).everyday == 1_100)
+        #expect(try #require(monthEnd(on: Self.date(3, 20))).everyday == 1_100)
         // With older records the empty days are really empty.
         spend(100, on: Self.date(2, 20))
-        #expect(try #require(forecast(on: Self.date(3, 20))).everyday == 550)
+        #expect(try #require(monthEnd(on: Self.date(3, 20))).everyday == 550)
     }
 
     // MARK: Fixed payments
@@ -129,7 +129,7 @@ struct MonthEndForecastTests {
         store.subscriptions = [bill(50, day: 10), bill(400, day: 31), bill(70, day: 5)]
         // The one of the 5th was paid.
         store.subscriptions[2].lastPaid = Self.date(3, 5)
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         #expect(forecast.bills == [50, 400])
         #expect(forecast.total == 3_550)
     }
@@ -137,7 +137,7 @@ struct MonthEndForecastTests {
     @Test func anOverdueBillIsStillToBePaid() throws {
         spendDaily()
         store.subscriptions = [bill(70, day: 5)]
-        #expect(try #require(forecast(on: now)).bills == [70])
+        #expect(try #require(monthEnd(on: now)).bills == [70])
     }
 
     @Test func aPaidBillIsSpentAndNotExtrapolated() throws {
@@ -145,7 +145,7 @@ struct MonthEndForecastTests {
         store.subscriptions = [bill(600, day: 5)]
         store.subscriptions[0].lastPaid = Self.date(3, 5)
         spend(600, on: Self.date(3, 5), bill: store.subscriptions[0].id)
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         #expect(forecast.bills.isEmpty)
         #expect(forecast.total == 3_700)
     }
@@ -155,9 +155,9 @@ struct MonthEndForecastTests {
         var insurance = bill(12_000, day: 15, month: 3)
         insurance.lastPaid = Self.date(2026, 3, 15)
         store.subscriptions = [insurance]
-        #expect(try #require(forecast(on: now)).bills == [12_000])
+        #expect(try #require(monthEnd(on: now)).bills == [12_000])
         store.subscriptions[0].month = 4
-        #expect(try #require(forecast(on: now)).bills.isEmpty)
+        #expect(try #require(monthEnd(on: now)).bills.isEmpty)
     }
 
     /// This month's share is in the spending from the 1st, whether it is the first one or a later one.
@@ -171,7 +171,7 @@ struct MonthEndForecastTests {
             startedOn: Self.date(1, 3))
         store.installments = [new, old]
         spend(1_000, on: Self.date(3, 3), plan: new.id)
-        let forecast = try #require(forecast(on: now))
+        let forecast = try #require(monthEnd(on: now))
         #expect(forecast.spent == 2_500)
         #expect(forecast.total == 4_600)
     }
@@ -180,22 +180,22 @@ struct MonthEndForecastTests {
     @Test func cardStatementsAreNotSpending() throws {
         spendDaily()
         store.statements = [CardStatement(bank: "Banka", amount: 9_000, due: Self.date(3, 20))]
-        #expect(try #require(forecast(on: now)).total == 3_100)
+        #expect(try #require(monthEnd(on: now)).total == 3_100)
     }
 
     // MARK: When it is shown
 
     @Test func theFirstWeekIsTooEarly() {
         for day in 1...7 { spend(100, on: Self.date(3, day, hour: 0)) }
-        #expect(forecast(on: Self.date(3, 1)) == nil)
-        #expect(forecast(on: Self.date(3, 6, hour: 23)) == nil)
-        #expect(forecast(on: Self.date(3, 7, hour: 0)) != nil)
+        #expect(monthEnd(on: Self.date(3, 1)) == nil)
+        #expect(monthEnd(on: Self.date(3, 6, hour: 23)) == nil)
+        #expect(monthEnd(on: Self.date(3, 7, hour: 0)) != nil)
     }
 
     @Test func aWeekOfRecordsIsNeededAlsoLaterInTheMonth() {
         spendDaily(14...20)
-        #expect(forecast(on: Self.date(3, 19)) == nil)
-        #expect(forecast(on: Self.date(3, 20)) != nil)
+        #expect(monthEnd(on: Self.date(3, 19)) == nil)
+        #expect(monthEnd(on: Self.date(3, 20)) != nil)
     }
 
     @Test func fourPurchasesAreTooFew() {
@@ -205,15 +205,15 @@ struct MonthEndForecastTests {
         spend(100, on: Self.date(3, 5), plan: UUID())
         spend(-100, on: Self.date(3, 5))
         spend(100, on: Self.date(2, 5))
-        #expect(forecast(on: now) == nil)
+        #expect(monthEnd(on: now) == nil)
         spend(100, on: Self.date(3, 6))
-        #expect(forecast(on: now) != nil)
+        #expect(monthEnd(on: now) != nil)
     }
 
     @Test func onTheLastDayOnlyWhatIsDueIsAdded() throws {
         spendDaily()
         store.subscriptions = [bill(400, day: 31)]
-        let forecast = try #require(forecast(on: Self.date(3, 31, hour: 23)))
+        let forecast = try #require(monthEnd(on: Self.date(3, 31, hour: 23)))
         #expect(forecast.daysAhead == 0)
         #expect(forecast.everyday == 0)
         #expect(forecast.total == store.spentThisMonth + 400)
@@ -222,14 +222,14 @@ struct MonthEndForecastTests {
     /// Also when nothing is left to estimate: one rule for when the line is there.
     @Test func fourPurchasesAreTooFewOnTheLastDayToo() {
         spendDaily(1...4)
-        #expect(forecast(on: Self.date(3, 31)) == nil)
+        #expect(monthEnd(on: Self.date(3, 31)) == nil)
     }
 
     // MARK: In words
 
     private func text(budget: Decimal, hidesAmount: Bool = false) throws -> String {
         store.monthlyBudget = budget
-        return try #require(forecast(on: now)).text(hidesAmount: hidesAmount)
+        return try #require(monthEnd(on: now)).text(hidesAmount: hidesAmount)
     }
 
     @Test func theSentenceComparesWithTheBudget() throws {
