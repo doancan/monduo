@@ -55,6 +55,12 @@
                                     ? Color.monduoAccentText : Color.monduoAccentText.opacity(0.35)
                             )
                             .cornerRadius(4)
+                            .accessibilityLabel(entry.month)
+                            .accessibilityValue(
+                                store.hidesAmounts
+                                    ? String(localized: "Tutar gizli")
+                                    : Decimal(entry.amount).formatted(.wholeLira)
+                            )
                             .annotation(position: .top) {
                                 Text(entry.amount.thousandsLabel)
                                     .font(.caption2)

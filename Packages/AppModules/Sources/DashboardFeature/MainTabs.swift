@@ -60,7 +60,12 @@
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             // Above the tab bar, in thumb reach and clear of the navigation bar.
-            .overlay(alignment: .bottom) { UndoOverlay(store: store) }
+            .overlay(alignment: .bottom) {
+                UndoOverlay(
+                    store: store,
+                    isAboveButton: selection == .shopping
+                        && store.shopping.contains { $0.isInCart })
+            }
             .sheet(isPresented: $store.isQuickAddPresented) {
                 QuickAddSheet()
             }
@@ -135,13 +140,16 @@
     /// Offers to take back the last step.
     private struct UndoOverlay: View {
         let store: HouseholdStore
+        /// "Alışverişi bitir" is pinned above the tab bar and has to stay in reach.
+        let isAboveButton: Bool
+        @ScaledMetric private var buttonHeight = 58
         @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
         var body: some View {
             VStack {
                 if let undo = store.undo {
                     UndoToast(title: undo.message) { withAnimation { store.undoLast() } }
-                        .padding(.bottom, 96)
+                        .padding(.bottom, isAboveButton ? 96 + buttonHeight : 96)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .task(id: undo.id) {
                             AccessibilityNotification.Announcement(undo.message).post()

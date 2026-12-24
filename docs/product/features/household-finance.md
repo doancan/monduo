@@ -51,6 +51,7 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 | AC-13 | **Given** ödendi işaretli fatura **When** harcama kaydı silinir **Then** fatura yeniden ödenecekler arasına döner | MoneyCorrectnessTests |
 | AC-14 | **Given** hesaplarda ₺1.000, tampon ₺200, maaştan önce ₺900 ekstre **When** kırılım açılır **Then** para ekstre gününde ₺100'e iner ve o gün tamponun altına indiği yazar; geciken ödeme bugünden düşülür | CashForecastTests |
 | AC-15 | **Given** 10 Mart, günde ₺100 harcama, ay sonunda ₺400 fatura ve tek seferlik ₺30.000 alışveriş **When** Özet açılır **Then** tahminde fatura ve büyük alışveriş bir kez sayılır, yalnızca günlük harcama kalan günlere yayılır; ekstre eklenmez | MonthEndForecastTests |
+| AC-16 | **Given** ₺600 ekstre **When** ₺200'ü ödenir **Then** ödenen kısım ödenmiş ayrı bir kayıt olur, ekstre ₺400 ile açık kalır; öbür telefon aynı anda tamamını öderse iki ödeme de korunur ve açık tutar kalmaz | AccountTests |
 
 ## Sınır durumları
 

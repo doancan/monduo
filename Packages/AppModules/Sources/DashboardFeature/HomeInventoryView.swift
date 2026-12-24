@@ -199,6 +199,26 @@
         let item: StockItem
         let edit: () -> Void
 
+        /// Bold and in the warning colour, next to or below the amount.
+        private struct LowStyle: ViewModifier {
+            func body(content: Content) -> some View {
+                content.fontWeight(.semibold).foregroundStyle(Color.monduoWarning)
+            }
+        }
+
+        private var isRunningLow: Bool { item.isLow && item.quantity > 0 }
+
+        private var amount: some View {
+            Text(
+                item.quantity == 0
+                    ? String(localized: "Bitti") : String.counted(item.quantity, unit: item.unit)
+            )
+            .monospacedDigit()
+            .fontWeight(item.quantity == 0 ? .semibold : nil)
+            .foregroundStyle(
+                item.quantity == 0 ? Color.monduoWarning : Color.monduoSecondaryText)
+        }
+
         private var quantity: Binding<Int> {
             Binding(
                 get: { item.quantity },
@@ -221,21 +241,14 @@
                             tint: item.isLow ? Color.monduoWarning : .monduoAccentText)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name)
-                            HStack(spacing: 6) {
-                                Text(
-                                    item.quantity == 0
-                                        ? String(localized: "Bitti")
-                                        : String.counted(item.quantity, unit: item.unit)
-                                )
-                                .monospacedDigit()
-                                .fontWeight(item.quantity == 0 ? .semibold : nil)
-                                .foregroundStyle(
-                                    item.quantity == 0
-                                        ? Color.monduoWarning : Color.monduoSecondaryText)
-                                if item.isLow && item.quantity > 0 {
-                                    Text("· Azaldı")
-                                        .fontWeight(.semibold)
-                                        .foregroundStyle(Color.monduoWarning)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 4) {
+                                    amount
+                                    if isRunningLow { Text("· Azaldı").modifier(LowStyle()) }
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    amount
+                                    if isRunningLow { Text("Azaldı").modifier(LowStyle()) }
                                 }
                             }
                             .font(.subheadline)
