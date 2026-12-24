@@ -474,12 +474,16 @@ final class HouseholdStore {
     }
 
     struct UpcomingEvent: Identifiable {
-        var id: String { "\(title) \(date.timeIntervalSince1970)" }
+        var id: String {
+            paymentID?.uuidString ?? "\(title) \(date.timeIntervalSince1970)"
+        }
         let date: Date
         let title: String
         let detail: String
         let amount: Decimal?
         let symbol: String
+        /// The bill or the card statement behind it.
+        var paymentID: UUID?
     }
 
     /// Payments, reminders and warranty ends on one timeline, soonest first.
@@ -489,7 +493,7 @@ final class HouseholdStore {
                 date: $0.due, title: $0.title,
                 detail: $0.isOverdue(on: .now)
                     ? String(localized: "Gecikti") : String(localized: "Ödeme"),
-                amount: $0.amount, symbol: $0.symbol
+                amount: $0.amount, symbol: $0.symbol, paymentID: $0.id
             )
         }
         let fromReminders = reminders.map {
@@ -850,8 +854,11 @@ final class HouseholdStore {
 
     func toggleCart(_ entry: ShoppingEntry) {
         guard let index = shopping.firstIndex(where: { $0.id == entry.id }) else { return }
-        shopping[index].isInCart.toggle()
-        shopping[index].inCartAt = shopping[index].isInCart ? .now : nil
+        // Changed aside and put back once: the derived numbers follow every write to the list.
+        var changed = shopping[index]
+        changed.isInCart.toggle()
+        changed.inCartAt = changed.isInCart ? .now : nil
+        shopping[index] = changed
     }
 
     func remove(_ entry: ShoppingEntry) {
@@ -867,9 +874,11 @@ final class HouseholdStore {
         let name = name.fitted(80)
         guard !name.isEmpty, let index = shopping.firstIndex(where: { $0.id == entry.id })
         else { return }
-        shopping[index].name = name
-        shopping[index].quantity = quantity.fitted(20)
-        shopping[index].category = category
+        var changed = shopping[index]
+        changed.name = name
+        changed.quantity = quantity.fitted(20)
+        changed.category = category
+        shopping[index] = changed
     }
 
     func adjust(_ item: StockItem, by delta: Int) {

@@ -7,6 +7,13 @@
     /// How this month compares, the last six months, and where the money went.
     struct StatisticsView: View {
         @Environment(HouseholdStore.self) private var store
+        /// How long ago the month is whose categories are listed.
+        @State private var monthsAgo = 0
+
+        private func title(monthsAgo: Int) -> String {
+            let month = Calendar.current.date(byAdding: .month, value: -monthsAgo, to: .now) ?? .now
+            return month.formatted(.dateTime.month(.wide).year())
+        }
 
         var body: some View {
             List {
@@ -44,7 +51,7 @@
                                 x: .value("Ay", entry.month), y: .value("Harcama", entry.amount)
                             )
                             .foregroundStyle(
-                                entry.month == store.monthlyHistory.last?.month
+                                entry.month == store.monthlyHistory.dropLast(monthsAgo).last?.month
                                     ? Color.monduoAccentText : Color.monduoAccentText.opacity(0.35)
                             )
                             .cornerRadius(4)
@@ -63,28 +70,28 @@
                         .accessibilityLabel("Son altı ayın aylık harcaması")
                     }
 
-                    Section("Bu ay nereye gitti") {
-                        let total = store.categories.reduce(Decimal(0)) { $0 + $1.spent }
-                        ForEach(store.categories.sorted { $0.spent > $1.spent }) { category in
-                            let share = NSDecimalNumber(decimal: category.spent / max(1, total))
-                                .doubleValue
-                            NavigationLink {
-                                CategoryDetailView(categoryID: category.id)
-                            } label: {
-                                RowStack(spacing: 8) {
-                                    Label(
-                                        category.name.localizedIfBuiltIn,
-                                        systemImage: category.symbol)
-                                    Spacer()
-                                    Text(share, format: .percent.precision(.fractionLength(0)))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Color.monduoSecondaryText)
-                                    Text(category.spent.lira)
-                                        .monospacedDigit()
-                                        .frame(minWidth: 80, alignment: .trailing)
-                                        .moneyPrivacy(store.hidesAmounts)
+                    Section("Nereye gitti") {
+                        Picker("Ay", selection: $monthsAgo) {
+                            ForEach(store.monthlyHistory.indices, id: \.self) {
+                                Text(title(monthsAgo: $0)).tag($0)
+                            }
+                        }
+                        let spending = store.spendingByCategory(monthsAgo: monthsAgo)
+                        let total = spending.reduce(Decimal(0)) { $0 + $1.spent }
+                        if total == 0 {
+                            Text("Bu ay için harcama kaydı yok.")
+                                .foregroundStyle(Color.monduoSecondaryText)
+                        }
+                        ForEach(spending) { category in
+                            let row = CategoryShareRow(category: category, total: total)
+                            if store.categories.contains(where: { $0.id == category.id }) {
+                                NavigationLink {
+                                    CategoryDetailView(categoryID: category.id)
+                                } label: {
+                                    row
                                 }
-                                .accessibilityElement(children: .combine)
+                            } else {
+                                row
                             }
                         }
                     }
@@ -93,6 +100,32 @@
             }
             .monduoScreen()
             .navigationTitle("İstatistikler")
+        }
+    }
+
+    /// What one category took of a month.
+    private struct CategoryShareRow: View {
+        @Environment(HouseholdStore.self) private var store
+        let category: BudgetCategory
+        let total: Decimal
+
+        private var share: Double {
+            NSDecimalNumber(decimal: category.spent / max(1, total)).doubleValue
+        }
+
+        var body: some View {
+            RowStack(spacing: 8) {
+                Label(category.name.localizedIfBuiltIn, systemImage: category.symbol)
+                Spacer()
+                Text(share, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.monduoSecondaryText)
+                Text(category.spent.lira)
+                    .monospacedDigit()
+                    .frame(minWidth: 80, alignment: .trailing)
+                    .moneyPrivacy(store.hidesAmounts)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 #endif

@@ -8,26 +8,21 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
     func snapshot() async throws(RepositoryError) -> HouseholdSnapshot? {
         try await authorizedRequest(client) {
             let data = try await client.rpc("household_snapshot").execute().data
-            return try HouseholdWire.decoder.decode(HouseholdSnapshot?.self, from: data)
+            return try await HouseholdWire.decode(HouseholdSnapshot?.self, from: data)
         }
     }
 
     func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] {
         try await authorizedRequest(client) {
-            // The server answers with at most this many rows at a time.
-            let page = 1000
-            var expenses: [ExpenseRecord] = []
-            while true {
+            try await HouseholdWire.allRows { range in
                 let data = try await client.from("expenses")
                     .select(
                         "id,title,category_id,amount_kurus,spent_on,visibility,installment_plan_id,paid_by,owner_id,created_at,account_id,subscription_id,from_shared_money"
                     )
                     .order("id")
-                    .range(from: expenses.count, to: expenses.count + page - 1)
+                    .range(from: range.lowerBound, to: range.upperBound - 1)
                     .execute().data
-                let rows = try HouseholdWire.decoder.decode([ExpenseRecord].self, from: data)
-                expenses += rows
-                if rows.count < page { return expenses }
+                return try await HouseholdWire.decode([ExpenseRecord].self, from: data)
             }
         }
     }
@@ -99,6 +94,28 @@ enum HouseholdWire {
         }
         return encoder
     }()
+
+    /// Every row of a table, read in pages. The server answers with at most its own `max_rows`,
+    /// whatever was asked for, so only an empty page says that nothing is left.
+    static func allRows<Row>(
+        _ page: (Range<Int>) async throws -> [Row]
+    ) async throws -> [Row] {
+        let size = 1000
+        var all: [Row] = []
+        while true {
+            let rows = try await page(all.count..<all.count + size)
+            if rows.isEmpty { return all }
+            all += rows
+        }
+    }
+
+    /// Reads an answer off the caller's actor: years of records take too long for the main thread.
+    @concurrent
+    static func decode<Value: Decodable & Sendable>(
+        _ type: Value.Type, from data: Data
+    ) async throws -> Value {
+        try decoder.decode(type, from: data)
+    }
 
     static func timestamp(from text: String) -> Date? {
         let precise = Date.ISO8601FormatStyle(includingFractionalSeconds: true)

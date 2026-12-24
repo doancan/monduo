@@ -10,13 +10,13 @@ komutları ve klasör yapısı kök [README](../README.md) dosyasındadır.
   - Apple ile giriş (FR-002) ve e-posta koduyla giriş (yalnızca Debug derlemesinde), çıkış ve uygulama içinden hesap silme (FR-001, FR-007).
   - Ev kurma, davet koduyla katılma, roller, üye çıkarma ve ayrılma (FR-003…FR-006).
   - Ortak alışveriş listesi, stok ve eşyalar (FR-020…FR-023, FR-030, FR-031, FR-033, FR-040…FR-043).
-  - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı.
+  - Bütçe: harcama, kategori ve limit, taksit, abonelik, ekstre, gelir, birikim, hesaplaşma tutarı, ay sonu tahmini (FR-015).
   - Çevrimdışı kullanım (FR-044, [ADR-0010](decisions/0010-household-snapshot-and-change-queue.md)).
   - Ödeme ve garanti hatırlatmaları (cihazda, FR-050) ve verileri JSON olarak dışa aktarma.
   - Ayarlar: beş tema, açık/koyu görünüm, dil, açılış ekranı, Face ID kilidi, iCloud yedeği ([ADR-0012](decisions/0012-member-owned-icloud-backup.md)).
 - **Diller:** Türkçe ve İngilizce, bütün ekranlarda.
 - **Örnek veri:** sunucu ayarı olmayan Debug derlemesi aynı ekranları örnek evle açar.
-- **Testler:** 164 paket testi, 20 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
+- **Testler:** 395 paket testi, 35 app testi, 125 pgTAP testi; yerel Supabase'e karşı 6 uçtan uca test.
 - **Tasarım:** onaylandı ([app-experience.md](product/features/app-experience.md)).
 - **Marka:** nihai ikon `App/AppIcon.icon` (açık, koyu, tonlu, şeffaf); palet ve logolar
   `DesignSystem`'de, ana dosyalar ve kurallar [design/brand](../design/brand/README.md) altında.

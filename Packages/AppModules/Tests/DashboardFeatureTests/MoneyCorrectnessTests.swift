@@ -344,3 +344,13 @@ struct MoneyCorrectnessTests {
                 == Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 5)))
     }
 }
+
+@MainActor
+@Suite("Kuruş as money")
+struct KurusTests {
+    @Test(arguments: [0, 1, -1, 5, -250, 123_456_789, -99_999_999_999])
+    func anAmountKeepsItsExactValue(kurus: Int) {
+        #expect(Decimal(kurus: kurus) == Decimal(kurus) / 100)
+        #expect(Decimal(kurus: kurus).kurus == kurus)
+    }
+}

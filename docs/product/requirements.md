@@ -33,7 +33,8 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | FR-012 | Aylık ortak bütçe ve kategori limiti | **Given** limit tanımlı **When** ortak harcamalar limitin %80'ine/%100'üne ulaşır **Then** ana sayfada uyarı ve bildirim | MVP | Geliştiriliyor | — |
 | FR-013 | Düzenli ödemeler (fatura, abonelik) | **Given** tekrar kuralı (aylık/yıllık) **When** vade yaklaşır **Then** FR-050 ile hatırlatılır; ödendi işaretlenince gider kaydı oluşur, kayıt silinince ödeme yeniden açılır | MVP | Geliştiriliyor | — |
 | FR-014 | Aylık ve yıllık rapor | **Given** dönem **When** açılır **Then** kategori bazlı toplamlar; kişisel kayıtlar yalnızca sahibinin raporunda | MVP | Geliştiriliyor | — |
-| FR-015 | Ay sonu bütçe tahmini ve tasarruf önerileri | — | Sonraki | Taslak | — |
+| FR-015 | Ay sonu harcama tahmini ve bütçeyle kıyası | spec AC-15; tahmin olduğu yazar, tavsiye vermez | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
+| FR-081 | Tasarruf önerileri | — | Sonraki | Taslak | — |
 | FR-016 | Güvenle harcanabilir tutar (maaşa kadar, yaklaşan ödemeler düşülmüş, kırılımı açık) | spec AC-1, AC-2 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-017 | Gelir ve üye başına maaş günü; dönem maaş döngüsüne göre | spec AC-1 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-018 | Kim ödedi, bölüşüm (%50/50 ya da gelire orantılı) ve eşler arası hesaplaşma | spec AC-5; üyeler ödediklerini kaydeder, kalan borç sonraki aya devreder ([ADR-0014](../decisions/0014-settlement-and-balance-correction.md)) | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
