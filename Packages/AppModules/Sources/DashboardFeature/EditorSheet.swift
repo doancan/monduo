@@ -340,8 +340,11 @@
                     Picker("Kimin", selection: $member) {
                         ForEach(store.adults) { Text($0.name).tag(Optional($0)) }
                     }
-                    TextField("Adı", text: $title)
-                        .accessibilityLabel("Adı").textInput(.sentence)
+                    LabeledContent("Adı") {
+                        TextField("Adı", text: $title)
+                            .multilineTextAlignment(.trailing)
+                            .textInput(.sentence)
+                    }
                     AmountField(String(localized: "Tutar"), amount: $amount)
                     DayOfMonthPicker(day: $day)
                 } footer: {
