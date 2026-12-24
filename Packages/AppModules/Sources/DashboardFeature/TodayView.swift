@@ -35,7 +35,7 @@
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 16) {
-                        if store.isSample {
+                        if store.showsSampleNotice {
                             Notice(
                                 text: String(localized: "Örnek veri. Girdikleriniz kaydedilmez."),
                                 symbol: "info.circle")

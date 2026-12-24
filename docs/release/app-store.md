@@ -45,8 +45,9 @@ EVDEKİ STOK VE EŞYALAR
 AİLE BÜTÇESİ
 • Harcamayı birkaç saniyede girin, kategorilere limit koyun.
 • Taksitler, abonelikler, faturalar ve kart ekstreleri tek yerde.
-• Sonraki maaşa kadar günde ne harcanabileceğini görün.
-• Ortak harcamalarda kimin kime ne kadar ödeyeceğini görün.
+• Banka ve nakit hesaplarınızın bakiyesini elle takip edin, aralarında transfer yazın.
+• Sonraki maaşa kadar günde ne harcanabileceğini, hesaplardaki paranın hangi gün en aza ineceğini görün.
+• Ortak harcamalarda kimin kime ne kadar ödeyeceğini görün, ödeşince kaydedin.
 • Birikim hedefleri belirleyin.
 
 SİZE AİT
@@ -89,8 +90,9 @@ SUPPLIES AND BELONGINGS
 FAMILY BUDGET
 • Add spending in seconds and set limits for categories.
 • Instalments, subscriptions, bills and card statements in one place.
-• See what you can spend per day until the next payday.
-• See who owes whom for shared spending.
+• Keep the balances of your bank and cash accounts by hand, and record transfers between them.
+• See what you can spend per day until the next payday, and on which day the money in your accounts is lowest.
+• See who owes whom for shared spending, and record it when you settle up.
 • Set savings goals.
 
 YOURS

@@ -14,6 +14,7 @@ final class HouseholdStore {
     var householdName: String
     /// True for made-up data, which the app labels as such.
     var isSample = false
+    var showsSampleNotice = false
     var members: [Member]
     /// The signed-in member; listed first.
     var me: Member { members.first ?? .former }
