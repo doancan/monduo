@@ -209,7 +209,21 @@ extension HouseholdStore {
 
     func transfer(_ amount: Decimal, from: Account, to: Account, on date: Date = .now) {
         guard amount > 0, from.id != to.id else { return }
-        transfers.insert(
-            AccountTransfer(from: from.id, to: to.id, amount: amount, date: date), at: 0)
+        let transfer = AccountTransfer(from: from.id, to: to.id, amount: amount, date: date)
+        transfers.insert(transfer, at: 0)
+        offerUndo(String(localized: "\(to.name) hesabına aktarıldı")) { store in
+            store.transfers.removeAll { $0.id == transfer.id }
+        }
+    }
+
+    /// Most transfers put money aside, so savings receive it unless something else is chosen.
+    func usualTransfer(with account: Account?) -> (from: Account.ID?, to: Account.ID?) {
+        let savings = accounts.first { $0.kind == .savings }
+        if let account, account.kind == .savings {
+            return (accounts.first { $0.kind != .savings }?.id, account.id)
+        }
+        let source = account ?? accounts.first { $0.kind != .savings } ?? accounts.first
+        let other = accounts.first { $0.id != source?.id }
+        return (source?.id, savings?.id == source?.id ? other?.id : savings?.id ?? other?.id)
     }
 }

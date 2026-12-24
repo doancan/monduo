@@ -55,15 +55,6 @@
                                 ForEach(inCart) { entry in
                                     ShoppingRow(entry: entry)
                                 }
-                                Button {
-                                    isFinishPresented = true
-                                } label: {
-                                    Text("Alışverişi bitir")
-                                        .frame(maxWidth: .infinity)
-                                        .prominentButtonLabel()
-                                }
-                                .buttonStyle(.glassProminent)
-                                .controlSize(.large)
                             } header: {
                                 Text("Sepette · \(inCart.count)")
                             }
@@ -75,6 +66,22 @@
                     .monduoRow()
                 }
                 .monduoScreen()
+                // At the till the list can be long; finishing stays within reach.
+                .safeAreaInset(edge: .bottom) {
+                    if !inCart.isEmpty {
+                        Button {
+                            isFinishPresented = true
+                        } label: {
+                            Text("Alışverişi bitir")
+                                .frame(maxWidth: .infinity)
+                                .prominentButtonLabel()
+                        }
+                        .buttonStyle(.glassProminent)
+                        .controlSize(.large)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                    }
+                }
                 .refreshable { await session?.refresh() }
                 .navigationTitle("Alışveriş")
                 .navigationSubtitle("\(pending.count) ürün · \(store.householdName)")

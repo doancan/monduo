@@ -2216,23 +2216,6 @@
         }
       }
     },
-    "Bu dönemi ödendi say": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mark this period as paid"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu dönemi ödendi say"
-          }
-        }
-      }
-    },
     "Bu kategorideki %lld harcama silinmez, “Diğer” kategorisine taşınır.": {
       "extractionState": "manual",
       "localizations": {
@@ -10900,23 +10883,6 @@
         }
       }
     },
-    "Yalnız yaşıyorsanız bu kart bir daha görünmez.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If you live alone, this card will not appear again."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yalnız yaşıyorsanız bu kart bir daha görünmez."
-          }
-        }
-      }
-    },
     "Bu kartı kapat": {
       "extractionState": "manual",
       "localizations": {
@@ -12777,6 +12743,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ekstresinin bir kısmı ödendi, kalanı bekliyor"
+          }
+        }
+      }
+    },
+    "Girilmemiş": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not entered"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girilmemiş"
+          }
+        }
+      }
+    },
+    "Ödendi olarak işaretle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as paid"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödendi olarak işaretle"
+          }
+        }
+      }
+    },
+    "Kapatırsanız bu kart bir daha görünmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you close this card, it will not appear again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapatırsanız bu kart bir daha görünmez."
+          }
+        }
+      }
+    },
+    "%@ güncellendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ güncellendi"
+          }
+        }
+      }
+    },
+    "%@ güncellendi: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ güncellendi: %@"
+          }
+        }
+      }
+    },
+    "%@ hesabına aktarıldı": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved to %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hesabına aktarıldı"
+          }
+        }
+      }
+    },
+    "%lld taksit eklendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld instalments added"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld taksit eklendi"
+          }
+        }
+      }
+    },
+    "%@ · %lld taksit eklendi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld instalments added"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld taksit eklendi"
           }
         }
       }

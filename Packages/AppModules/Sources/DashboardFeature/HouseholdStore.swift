@@ -295,7 +295,7 @@ final class HouseholdStore {
         last.revert(self)
     }
 
-    private func offerUndo(
+    func offerUndo(
         _ message: String, isShared: Bool = false,
         revert: @escaping @MainActor (HouseholdStore) -> Void
     ) {
@@ -998,6 +998,18 @@ final class HouseholdStore {
         if !new.isPersonal { addSampleSpending(new.amount, to: new.category) }
     }
 
+    /// Says what was saved, so that a mistyped amount is noticed at once.
+    func updateWithUndo(_ new: Expense) {
+        guard let old = expenses.first(where: { $0.id == new.id }), old != new else { return }
+        update(new)
+        let name = new.title.isEmpty ? new.category.localizedIfBuiltIn : new.title
+        let notice =
+            hidesAmounts
+            ? String(localized: "\(name) güncellendi")
+            : String(localized: "\(name) güncellendi: \(new.amount.lira)")
+        offerUndo(notice) { $0.update(old) }
+    }
+
     /// Part of a receipt that belongs to another category.
     struct ReceiptPart: Identifiable, Equatable {
         let id = UUID()
@@ -1050,6 +1062,12 @@ final class HouseholdStore {
         addExpense(
             title: title, amount: shares[0], category: category, visibility: visibility,
             paidBy: paidBy, date: date, planID: plan.id)
+        // The first share alone would look like a wrong amount.
+        let notice =
+            hidesAmounts
+            ? String(localized: "\(count) taksit eklendi")
+            : String(localized: "\(total.lira) · \(count) taksit eklendi")
+        offerUndo(notice) { [added = undo] in added?.revert($0) }
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
