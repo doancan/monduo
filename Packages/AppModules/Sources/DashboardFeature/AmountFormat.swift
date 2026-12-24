@@ -100,8 +100,8 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
             let number = "\(digits(groups.joined()))" + ".\(digits(fraction))"
             guard let result = Decimal(string: number, locale: Locale(identifier: "en_US_POSIX"))
             else { throw Unreadable() }
-            guard result <= .largestAmount else { throw Unreadable() }
-            return isNegative ? -result : result
+            let amount = min(result, .largestAmount)
+            return isNegative ? -amount : amount
         }
     }
 }

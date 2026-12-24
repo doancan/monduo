@@ -12,13 +12,9 @@
         @State private var editing: Expense?
 
         private var filtered: [Expense] {
-            let key = query.searchKey
-            return store.expenses.filter { expense in
+            store.expenses(matching: query).filter { expense in
                 (scope == nil || expense.visibility == scope)
                     && (payer == nil || expense.paidBy == payer)
-                    && (query.isEmpty || expense.title.searchKey.contains(key)
-                        || expense.category.searchKey.contains(key)
-                        || expense.category.localizedIfBuiltIn.searchKey.contains(key))
                     // Someone else's personal records are never shown (ADR-0009).
                     && (expense.visibility != .personal || expense.paidBy == store.me)
             }

@@ -253,6 +253,8 @@
                     ? String(localized: "Hesap ekle") : String(localized: "Hesabı düzenle"),
                 canSave: !name.fitted(40).isEmpty, save: save,
                 delete: account.map { account in { store.delete(account) } },
+                deleteMessage:
+                    "Bakiyesi toplamdan düşer. Harcamalar silinmez, yalnızca hesapla bağları kalkar.",
                 requirement: "Kaydetmek için ad girin."
             ) {
                 Section {

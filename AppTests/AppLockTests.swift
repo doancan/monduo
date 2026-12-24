@@ -46,4 +46,26 @@ struct AppLockTests {
         lock.phaseChanged(to: .active)
         #expect(lock.isLocked)
     }
+
+    /// Closing the prompt makes the app active again; asking then would never end.
+    @Test func aCancelledPromptDoesNotComeBackByItself() async throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        defaults.set(true, forKey: AppLock.settingKey)
+        var prompts = 0
+        let lock = AppLock(defaults: defaults, now: { [clock] in clock.now }) {
+            prompts += 1
+            return false
+        }
+        await lock.unlockOnOpening()
+        lock.phaseChanged(to: .inactive)
+        lock.phaseChanged(to: .active)
+        await lock.unlockOnOpening()
+        #expect(prompts == 1)
+        await lock.unlock()
+        #expect(prompts == 2, "the button still asks")
+        lock.phaseChanged(to: .background)
+        lock.phaseChanged(to: .active)
+        await lock.unlockOnOpening()
+        #expect(prompts == 3, "coming back asks again")
+    }
 }

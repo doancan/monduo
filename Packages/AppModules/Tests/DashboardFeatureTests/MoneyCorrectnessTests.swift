@@ -53,32 +53,13 @@ struct MoneyCorrectnessTests {
 
     // MARK: Statements
 
-    @Test func undoingAStatementPaymentReachesTheServer() async throws {
-        let home = statementHome()
-        let server = FakeServer(home)
-        let session = session(home, server)
-        let store = session.store
-        store.markPaid(store.statements[0], from: Self.bank)
-        await session.sendPending()
-        store.undoLast()
-        await session.sendPending()
-        #expect(store.statements.count == 1)
-        #expect(await server.received.count == 2, "the server still has it as paid")
-    }
-
+    /// A refresh while the undo is offered must neither send the payment nor end the offer.
     @Test func theUndoSurvivesARefreshInBetween() async throws {
         let home = statementHome()
         let server = FakeServer(home)
         let session = session(home, server)
         let store = session.store
         store.markPaid(store.statements[0], from: Self.bank)
-        await session.sendPending()
-        // The server lists what was paid.
-        var paid = home
-        paid.statements[0].paidOn = CalendarDay(.now)
-        paid.statements[0].paidAccountId = Self.bank
-        paid.accounts[0].balanceKurus = 70_000
-        await server.set(paid)
         await session.refresh()
         #expect(store.statements.isEmpty)
         #expect(store.cashOnHand == 700)
@@ -86,7 +67,7 @@ struct MoneyCorrectnessTests {
         await session.sendPending()
         #expect(store.statements.count == 1)
         #expect(store.cashOnHand == 1_000)
-        #expect(await server.received.last == .reopenStatement(home.statements[0].id))
+        #expect(await server.received == [])
     }
 
     // MARK: Correcting a balance
@@ -186,7 +167,7 @@ struct MoneyCorrectnessTests {
         #expect(record.amountKurus == 2_000)
         #expect(record.fromMember == debt.from.id)
 
-        store.undoLast()
+        store.deleteWithUndo(store.settlementPayments[0])
         #expect(store.settlements.map(\.amount) == [50])
         await session.sendPending()
         #expect(await server.received.last == .delete(.settlements, record.id))

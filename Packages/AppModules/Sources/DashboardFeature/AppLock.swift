@@ -14,6 +14,8 @@
         /// Hides the content in the app switcher.
         private(set) var isCovered = false
         private(set) var isAsking = false
+        /// Closing the prompt makes the app active again, so asking by itself has to stop there.
+        @ObservationIgnored private var asksByItself = true
         @ObservationIgnored private var leftAt: Date?
         @ObservationIgnored private let defaults: UserDefaults
         @ObservationIgnored private let now: () -> Date
@@ -41,6 +43,7 @@
                 isCovered = false
             case .background:
                 leftAt = leftAt ?? now()
+                asksByItself = true
                 isCovered = isOn
             default:
                 // Also while Face ID itself is on the screen.
@@ -53,6 +56,13 @@
             isAsking = true
             defer { isAsking = false }
             if await authenticate() { isLocked = false }
+        }
+
+        /// Asks once each time the app is opened; after a refusal the button does.
+        func unlockOnOpening() async {
+            guard isLocked, asksByItself else { return }
+            asksByItself = false
+            await unlock()
         }
 
         /// Whether the phone has a passcode at all; without one there is nothing to ask for.
@@ -87,7 +97,7 @@
                     isHidden ? cover() : uncover()
                 }
                 .task(id: scenePhase) {
-                    if scenePhase == .active { await lock.unlock() }
+                    if scenePhase == .active { await lock.unlockOnOpening() }
                 }
                 .onDisappear { uncover() }
         }

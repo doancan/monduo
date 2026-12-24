@@ -110,10 +110,7 @@
                     || matches("Faturalar".localizedIfBuiltIn)
             }
             let list = store.shopping.filter { matches($0.name) }
-            let expenses = store.expenses.filter {
-                matches($0.title) || matches($0.category)
-                    || matches($0.category.localizedIfBuiltIn)
-            }
+            let expenses = store.expenses(matching: query)
 
             if belongings.isEmpty && stock.isEmpty && bills.isEmpty && list.isEmpty
                 && expenses.isEmpty

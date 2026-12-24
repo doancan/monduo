@@ -31,6 +31,8 @@
                 isAdult: false)
             let store = HouseholdStore(householdName: "Yılmaz Ailesi", members: [elif, can, deniz])
             store.isSample = true
+            // `-hidesSampleNotice YES` for the store screenshots.
+            store.showsSampleNotice = !UserDefaults.standard.bool(forKey: "hidesSampleNotice")
 
             let calendar = Calendar.current
             func days(_ value: Int) -> Date {
