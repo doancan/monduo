@@ -198,4 +198,53 @@ struct AccountTests {
             calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 12)))
         #expect(store.safeToSpend(on: friday).days == 1)
     }
+
+    // MARK: Paying part of a statement
+
+    private func homeWithStatement() -> HouseholdSnapshot {
+        Self.household {
+            $0.statements = [
+                StatementRecord(
+                    id: UUID(), bank: "Kart", amountKurus: 60_000, dueOn: CalendarDay(.now))
+            ]
+        }
+    }
+
+    @Test func theRestOfAStatementStaysOpen() throws {
+        let home = homeWithStatement()
+        let store = HouseholdStore(home)
+        let statement = store.statements[0]
+        store.markPaid(statement, amount: 200, from: Self.bank)
+        let rest = try #require(store.statements.first)
+        #expect(store.statements.count == 1)
+        #expect((rest.bank, rest.amount, rest.due) == ("Kart", 400, statement.due))
+        #expect(store.cashOnHand == 800)
+
+        // The partner's phone records the same part under the same identifier.
+        let other = HouseholdStore(home)
+        other.markPaid(other.statements[0], amount: 200, from: Self.bank)
+        #expect(other.statements.map(\.id) == [rest.id])
+
+        store.undoLast()
+        #expect(store.statements == [statement])
+        #expect(store.cashOnHand == 1_000)
+        #expect(store.snapshot.changes(from: home).isEmpty)
+    }
+
+    @Test func theRestCanBePaidInPartsToo() {
+        let store = HouseholdStore(homeWithStatement())
+        store.markPaid(store.statements[0], amount: 200, from: Self.bank)
+        store.markPaid(store.statements[0], amount: 100, from: Self.bank)
+        #expect(store.statements.map(\.amount) == [300])
+        store.markPaid(store.statements[0], from: Self.bank)
+        #expect(store.statements.isEmpty)
+        #expect(store.cashOnHand == 400)
+    }
+
+    @Test func payingMoreThanTheStatementLeavesNothingOpen() {
+        let store = HouseholdStore(homeWithStatement())
+        store.markPaid(store.statements[0], amount: 650, from: Self.bank)
+        #expect(store.statements.isEmpty)
+        #expect(store.cashOnHand == 350)
+    }
 }

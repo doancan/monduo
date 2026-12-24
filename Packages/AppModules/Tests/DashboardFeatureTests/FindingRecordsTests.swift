@@ -104,4 +104,24 @@ struct FindingRecordsTests {
         #expect(store.expenses(matching: "yok böyle").isEmpty)
         #expect(store.expenses(matching: "").count == 5_000)
     }
+
+    @Test func aStatementIsFoundByItsBankAndByWhatItIs() {
+        let store = HouseholdStore(
+            AccountTests.household {
+                $0.statements = ["Garanti BBVA", "Akbank"].map {
+                    StatementRecord(
+                        id: UUID(), bank: $0, amountKurus: 10_000, dueOn: CalendarDay(.now))
+                }
+            })
+        #expect(store.statements(matching: "garanti").map(\.bank) == ["Garanti BBVA"])
+        #expect(store.statements(matching: "ekstre").count == 2)
+        #expect(store.statements(matching: "e").isEmpty)
+        #expect(store.statements(matching: "süt").isEmpty)
+    }
+
+    @Test func aRecentSearchIsNotSuggestedAgain() {
+        let store = HouseholdStore.sample()
+        store.recentSearches = ["garanti"]
+        #expect(store.searchSuggestions == ["HDMI kablo", "Pil", "Fatura"])
+    }
 }

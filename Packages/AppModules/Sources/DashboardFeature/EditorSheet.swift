@@ -373,6 +373,10 @@
         @State private var bank = ""
         @State private var amount: Decimal?
         @State private var due = Date.now
+        @State private var paying: CardStatement?
+        @Environment(\.dismiss) private var dismiss
+
+        private var isOpen: Bool { store.statements.contains { $0.id == statement?.id } }
 
         var body: some View {
             EditorSheet(
@@ -390,11 +394,21 @@
                 } footer: {
                     Text("Kart numarası istenmez ve saklanmaz.")
                 }
+                if isOpen {
+                    Section {
+                        Button("Ödendi olarak işaretle", systemImage: "checkmark.circle") {
+                            paying = statement
+                        }
+                        .monduoAction()
+                    }
+                }
             }
             .onAppear {
                 guard let statement else { return }
                 (bank, amount, due) = (statement.bank, statement.amount, statement.due)
             }
+            .sheet(item: $paying) { StatementPaymentSheet(statement: $0) }
+            .onChange(of: isOpen) { wasOpen, _ in if wasOpen { dismiss() } }
         }
 
         private func save() {
