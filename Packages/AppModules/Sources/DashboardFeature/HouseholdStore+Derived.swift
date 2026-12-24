@@ -126,6 +126,30 @@ extension HouseholdStore {
         }
     }
 
+    /// Where the money of a month went, the largest first. A month gone by lists only what was
+    /// spent on; spending of a deleted category counts as "Diğer".
+    func spendingByCategory(monthsAgo: Int, now: Date = .now) -> [BudgetCategory] {
+        guard monthsAgo > 0 else { return categories.sorted { $0.spent > $1.spent } }
+        var spent: [String: Decimal] = [:]
+        forEachHouseholdSpending(months: monthsAgo + 1, now: now) { expense, ago, _ in
+            if ago == monthsAgo { spent[expense.category, default: 0] += expense.amount }
+        }
+        var result = categories.map {
+            var category = $0
+            category.spent = spent.removeValue(forKey: $0.name) ?? 0
+            return category
+        }
+        let rest = spent.values.reduce(0, +)
+        if let other = result.firstIndex(where: { $0.name == "Diğer" }) {
+            result[other].spent += rest
+        } else {
+            result.append(
+                BudgetCategory(
+                    name: "Diğer", symbol: "ellipsis.circle", color: .gray, spent: rest, limit: 0))
+        }
+        return result.filter { $0.spent != 0 }.sorted { $0.spent > $1.spent }
+    }
+
     /// Bills and card statements of the next month, overdue ones first.
     private func recalculatePayments(now: Date) {
         let horizon = now.addingTimeInterval(60 * 60 * 24 * 31)

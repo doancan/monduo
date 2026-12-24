@@ -2097,23 +2097,6 @@
         }
       }
     },
-    "Bu ay nereye gitti": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where this month went"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu ay nereye gitti"
-          }
-        }
-      }
-    },
     "Bu ay ortak harcamalara ayırdığınız toplam tutar.": {
       "extractionState": "manual",
       "localizations": {
@@ -13134,6 +13117,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %lld taksit eklendi"
+          }
+        }
+      }
+    },
+    "Nereye gitti": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where it went"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereye gitti"
+          }
+        }
+      }
+    },
+    "Bu ay için harcama kaydı yok.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending recorded for this month."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ay için harcama kaydı yok."
           }
         }
       }

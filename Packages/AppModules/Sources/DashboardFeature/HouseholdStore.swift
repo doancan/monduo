@@ -480,6 +480,8 @@ final class HouseholdStore {
         let detail: String
         let amount: Decimal?
         let symbol: String
+        /// The bill or the card statement behind it.
+        var paymentID: UUID?
     }
 
     /// Payments, reminders and warranty ends on one timeline, soonest first.
@@ -489,7 +491,7 @@ final class HouseholdStore {
                 date: $0.due, title: $0.title,
                 detail: $0.isOverdue(on: .now)
                     ? String(localized: "Gecikti") : String(localized: "Ödeme"),
-                amount: $0.amount, symbol: $0.symbol
+                amount: $0.amount, symbol: $0.symbol, paymentID: $0.id
             )
         }
         let fromReminders = reminders.map {
