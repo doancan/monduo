@@ -70,6 +70,26 @@
         }
     }
 
+    /// The value of the day a finger is on, above its line in a chart.
+    struct ChartCallout: View {
+        let date: Date
+        let amount: String
+
+        var body: some View {
+            VStack(spacing: 2) {
+                Text(date, format: .dateTime.day().month())
+                    .font(.caption2)
+                    .foregroundStyle(Color.monduoSecondaryText)
+                Text(amount)
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.monduoBackground, in: .rect(cornerRadius: 8))
+        }
+    }
+
     struct MemberAvatar: View {
         let member: Member
         @ScaledMetric(relativeTo: .caption) private var size = 22

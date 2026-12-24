@@ -12338,6 +12338,227 @@
           }
         }
       }
+    },
+    "bugün": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bugün"
+          }
+        }
+      }
+    },
+    "En düşük: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En düşük: %@"
+          }
+        }
+      }
+    },
+    "En düşük: %@, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest: %1$@, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En düşük: %@, %@"
+          }
+        }
+      }
+    },
+    "Hesaplardaki para tamponun altına inmiyor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts stays above the buffer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para tamponun altına inmiyor."
+          }
+        }
+      }
+    },
+    "Hesaplardaki para sıfırın altına inmiyor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts does not fall below zero."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para sıfırın altına inmiyor."
+          }
+        }
+      }
+    },
+    "Hesaplardaki para bugün tamponun altında.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts is below the buffer today."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para bugün tamponun altında."
+          }
+        }
+      }
+    },
+    "Hesaplardaki para %@ günü tamponun altına iniyor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts falls below the buffer on %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para %@ günü tamponun altına iniyor."
+          }
+        }
+      }
+    },
+    "Hesaplardaki para bugün sıfırın altında.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts is below zero today."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para bugün sıfırın altında."
+          }
+        }
+      }
+    },
+    "Hesaplardaki para %@ günü sıfırın altına iniyor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money in your accounts falls below zero on %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplardaki para %@ günü sıfırın altına iniyor."
+          }
+        }
+      }
+    },
+    "Bu dönemde kayıtlı ödeme yok.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payments recorded for this period."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dönemde kayıtlı ödeme yok."
+          }
+        }
+      }
+    },
+    "Maaşa kadar nakit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash until payday"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maaşa kadar nakit"
+          }
+        }
+      }
+    },
+    "Ay sonuna kadar nakit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash until the end of the month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ay sonuna kadar nakit"
+          }
+        }
+      }
+    },
+    "Yalnızca kayıtlı ödemeler düşülür; günlük harcamalar ve birikim dahil değildir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only recorded payments are taken off; everyday spending and savings are not included."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca kayıtlı ödemeler düşülür; günlük harcamalar ve birikim dahil değildir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

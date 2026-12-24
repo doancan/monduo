@@ -158,6 +158,9 @@
                             )
                         }
                         .monospacedDigit()
+                        if let forecast = store.cashForecast {
+                            CashForecastSection(forecast: forecast)
+                        }
                     }
                     .monduoRow()
                 }

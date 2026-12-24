@@ -504,33 +504,29 @@ final class HouseholdStore {
 
     func safeToSpend(on now: Date) -> SafeToSpend {
         let calendar = Calendar.current
-        let next =
-            incomes
-            .map { ($0, Self.nextOccurrence(of: $0.day, after: now)) }
-            .min { $0.1 < $1.1 }
-        let nextDate = next?.1 ?? Self.nextOccurrence(of: 1, after: now, isPayday: false)
+        let period = incomePeriod(on: now)
         let days = max(
             1,
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: nextDate).day
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: period.end).day
                 ?? 1)
 
         var lines: [SafeToSpend.Line] = []
-        for statement in statements where statement.due < nextDate {
+        var bills: [Decimal] = []
+        for payment in period.payments {
+            switch payment.source {
+            case .statement(let statement):
+                lines.append(
+                    .init(
+                        title: String(localized: "\(statement.bank) ekstresi"),
+                        amount: payment.amount))
+            case .bill: bills.append(payment.amount)
+            }
+        }
+        if !bills.isEmpty {
             lines.append(
                 .init(
-                    title: String(localized: "\(statement.bank) ekstresi"), amount: statement.amount
-                ))
-        }
-        // An overdue bill comes round again, possibly before the next income.
-        let billsDue = subscriptions.flatMap { bill in
-            let next = bill.isOverdue(on: now) ? [bill.nextRenewal(on: now)] : []
-            return ([bill.due(on: now)] + next).filter { $0 < nextDate }.map { _ in bill }
-        }
-        if !billsDue.isEmpty {
-            lines.append(
-                .init(
-                    title: String(localized: "\(billsDue.count) fatura ve abonelik"),
-                    amount: billsDue.reduce(0) { $0 + $1.amount }))
+                    title: String(localized: "\(bills.count) fatura ve abonelik"),
+                    amount: bills.reduce(0, +)))
         }
         // What was already moved to savings this month left the cash; it is not set aside twice.
         // Nothing links a transfer to a goal, so it is taken to be in what the nearest ones have.
@@ -549,7 +545,7 @@ final class HouseholdStore {
         return SafeToSpend(
             cash: isFresh ? 0 : cashOnHand, deductions: isFresh ? [] : lines,
             buffer: isFresh ? 0 : safetyBuffer,
-            nextIncome: next?.0, nextIncomeDate: nextDate, days: days)
+            nextIncome: period.nextIncome, nextIncomeDate: period.end, days: days)
     }
 
     /// Against the same days of last month, not the whole month (nil when there is no history).
