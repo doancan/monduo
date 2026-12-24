@@ -12729,6 +12729,23 @@
           }
         }
       }
+    },
+    "Bakiyesi toplamdan düşer. Harcamalar silinmez, yalnızca hesapla bağları kalkar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its balance leaves the total. Spending is kept; it is only no longer linked to the account."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakiyesi toplamdan düşer. Harcamalar silinmez, yalnızca hesapla bağları kalkar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
