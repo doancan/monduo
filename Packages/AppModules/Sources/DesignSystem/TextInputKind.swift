@@ -33,25 +33,53 @@ extension View {
                 else { return }
                 // After the tap has placed the cursor.
                 Task { field.selectAll(nil) }
-            }
-        #else
-            self
-        #endif
-    }
-
-    /// Leaves the text field when another part of the form changes. A menu does not take the focus,
-    /// so digits typed after it would be added to an amount that looks finished.
-    public func endsEditing(onChangeOf value: some Equatable) -> some View {
-        #if os(iOS)
-            onChange(of: value) {
-                UIApplication.shared.sendAction(
-                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                AmountEditing.shared.begin(field)
             }
         #else
             self
         #endif
     }
 }
+
+#if os(iOS)
+    /// Selects an amount again once something else was tapped. A menu, a toggle or a date does not
+    /// take the focus, so digits typed afterwards would be added to an amount that looks finished.
+    /// The field keeps the focus: closing the keyboard moves the form, and the menu does not open.
+    private final class AmountEditing: NSObject, UIGestureRecognizerDelegate {
+        static let shared = AmountEditing()
+
+        private weak var field: UITextField?
+        private var wasLeft = false
+        private lazy var tap: UITapGestureRecognizer = {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+            tap.cancelsTouchesInView = false
+            tap.delaysTouchesEnded = false
+            tap.delegate = self
+            return tap
+        }()
+
+        func begin(_ field: UITextField) {
+            self.field = field
+            wasLeft = false
+            field.window?.addGestureRecognizer(tap)
+        }
+
+        @objc private func tapped() {
+            guard let field, field.isFirstResponder else { return }
+            let isInside = field.bounds.contains(tap.location(in: field))
+            // Further taps in the field place the cursor.
+            guard !isInside || wasLeft else { return }
+            wasLeft = !isInside
+            // After the tap has placed the cursor.
+            Task { field.selectAll(nil) }
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool { true }
+    }
+#endif
 
 private struct TextInputModifier: ViewModifier {
     let kind: TextInputKind
