@@ -56,7 +56,7 @@ request() { # actor, index
         partner) me="$partner_id" other="$owner_id" ;;
         outsider) me="$outsider_id" ;;
     esac
-    # Filters spell ids in capitals, bodies do not.
+    # The client writes ids in capitals in some places and in lower case in others.
     jq -c --argjson index "$2" --arg household "$household_id" --arg me "$me" --arg other "$other" '
         . as $all | .requests[$index] | walk(if type == "string" then
             gsub($all.household; $household; "i") | gsub($all.me; $me; "i")
@@ -96,8 +96,10 @@ rows() { # actor
 # How many rows of the request do not hold what was sent. Zero is right.
 missing() { # rows
     jq -n --argjson request "$REQUEST" --argjson rows "$1" '
-        def comparable: if type == "string"
-            then sub("^(?<time>[0-9-]+T[0-9:]+)(\\.[0-9]+)?(Z|\\+00:00)$"; "\(.time)Z") else . end;
+        # The server writes ids in lower case and times in its own format.
+        def comparable: if type != "string" then .
+            elif test("^[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}$") then ascii_downcase
+            else sub("^(?<time>[0-9-]+T[0-9:]+)(\\.[0-9]+)?(Z|\\+00:00)$"; "\(.time)Z") end;
         # Left empty by earlier versions and then decided by the server.
         def decided_by_server($sent): $sent.value == null
             and ($sent.key == "created_at" or $sent.key == "from_shared_money");
