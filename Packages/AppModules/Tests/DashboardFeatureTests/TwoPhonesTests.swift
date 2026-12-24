@@ -184,6 +184,48 @@ struct TwoPhonesTests {
         #expect(sent == 2)
     }
 
+    /// Only leaving ends the offer to undo, not a refresh that was already sending.
+    @Test func aRefreshUnderWayKeepsTheOfferToUndo() async throws {
+        let home = home()
+        let server = FakeServer(home)
+        let session = session(home, server)
+        await server.slowDown()
+        session.store.addExpense(title: "Ekmek", amount: 20, category: "Market")
+        let refreshing = Task { await session.refresh() }
+        for _ in 0..<200 where await !server.isWaiting {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        session.store.markPaid(session.store.subscriptions[0])
+        await server.open()
+        await refreshing.value
+        #expect(session.store.undo?.isShared == true)
+        #expect(await server.received.count == 1)
+        session.store.undoLast()
+        #expect(session.store.expenses.map(\.title) == ["Ekmek"])
+    }
+
+    /// The payment is on the phone already; leaving right after the undo must remove it there too.
+    @Test func anUndonePaymentDoesNotComeBackAfterARestart() async throws {
+        let home = home()
+        let server = FakeServer(home)
+        let cache = MemoryCache()
+        let session = HouseholdSession(
+            user: UserID(HouseholdSessionTests.me),
+            household: CachedHousehold(snapshot: home, unsent: []),
+            data: server, households: FakeFamily(), cache: cache,
+            settleTime: .milliseconds(100), onGone: {})
+        session.store.markPaid(session.store.subscriptions[0])
+        for _ in 0..<200 where await cache.household?.unsent.isEmpty != false {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await cache.household?.unsent.isEmpty == false)
+        session.store.undoLast()
+        await session.sendPending()
+        #expect(await cache.household?.unsent == [])
+        #expect(await cache.household?.snapshot.expenses == [])
+        #expect(await server.received == [])
+    }
+
     @Test func theSameDebtSettledOnBothIsSettledOnce() throws {
         let home = AccountTests.household {
             $0.expenses = [

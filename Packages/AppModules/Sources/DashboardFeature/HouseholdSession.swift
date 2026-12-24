@@ -74,7 +74,8 @@ public final class HouseholdSession {
         if cannotSave { await persist() }
         // The next one is due soon; sending now would end the offer to undo.
         guard store.undo?.isShared != true else { return }
-        guard await sendPending(), !isClosed else { return }
+        await collectAndSend()
+        guard unsent.isEmpty, !isClosed else { return }
         let asked = revision
         do {
             guard let snapshot = try await data.snapshot() else { return await end() }
@@ -136,10 +137,12 @@ public final class HouseholdSession {
         pendingCollection = Task { [weak self, settleTime] in
             try? await Task.sleep(for: settleTime)
             guard !Task.isCancelled, let self else { return }
-            // Kept on the phone at once, also while it can still be taken back.
-            if store.snapshot != saved { await persist() }
-            guard store.undo?.isShared != true else { return }
-            await collectAndSend()
+            if store.undo?.isShared == true {
+                // Not sent yet, but a crash must not lose it.
+                if store.snapshot != saved { await persist() }
+            } else {
+                await collectAndSend()
+            }
         }
     }
 
@@ -151,6 +154,9 @@ public final class HouseholdSession {
             unsent += current.changes(from: known)
             known = current
             revision += 1
+            await persist()
+        } else if current != saved {
+            // Taken back before it was sent: the copy on the phone still has it.
             await persist()
         }
         await send()
