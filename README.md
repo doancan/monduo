@@ -72,6 +72,7 @@ Bu dosya git'e girmez, örneği `Config/Local.xcconfig.example`'dır.
 | `make verify` | Format kontrolü, strict derleme, paket ve app testleri | Evet |
 | `make verify-db` | Migration'ları sıfırdan uygular, pgTAP yetki testlerini çalıştırır | Evet |
 | `make verify-security` | Git geçmişinde secret arar (gitleaks ya da Docker) | Evet |
+| `make verify-client-requests` | `verify-db` ve uygulamanın gönderdiği, kayda alınmış istekleri yerel Supabase'e gönderip sonucu denetler | Evet |
 | `make verify-integration` | `verify-db` ve yerel Supabase'e karşı uçtan uca testler | Hayır ([TD-001](docs/architecture/tech-debt.md)) |
 
 Tüm hedefler için `make help`.

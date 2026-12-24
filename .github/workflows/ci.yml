@@ -35,7 +35,7 @@ jobs:
       - run: make setup verify
 
   database:
-    name: make verify-db (RLS and tenant isolation)
+    name: make verify-db verify-client-requests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -43,7 +43,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.120.0
-      - run: make verify-db
+      - run: make verify-db verify-client-requests
 
   security:
     name: make verify-security (secret scan)

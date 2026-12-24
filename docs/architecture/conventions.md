@@ -10,7 +10,7 @@ tekrarlanmaz.
 | Format + lint | Toolchain'deki `swift format` (`lint --strict`) | `.swift-format` |
 | Derleme sıkılığı | Swift 6 dil modu, uyarı = hata, `ExistentialAny`, `NonisolatedNonsendingByDefault` | `Packages/AppModules/Package.swift`, `project.yml` |
 | Test | Swift Testing (`@Test`, `#expect`), pgTAP | — |
-| Doğrulama | `make verify` · `make verify-db` · `make verify-integration` · `make verify-security` | `Makefile` |
+| Doğrulama | `make verify` · `make verify-db` · `make verify-client-requests` · `make verify-integration` · `make verify-security` | `Makefile` |
 
 ## Dizin ve isimlendirme
 

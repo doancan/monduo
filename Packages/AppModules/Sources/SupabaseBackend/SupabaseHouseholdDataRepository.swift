@@ -14,7 +14,8 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
 
     func allExpenses() async throws(RepositoryError) -> [ExpenseRecord] {
         try await authorizedRequest(client) {
-            // The server answers with at most this many rows at a time.
+            // The server may answer with fewer rows than asked for (`max_rows`), so only an empty
+            // page is the end.
             let page = 1000
             var expenses: [ExpenseRecord] = []
             while true {
@@ -26,8 +27,8 @@ struct SupabaseHouseholdDataRepository: HouseholdDataRepository {
                     .range(from: expenses.count, to: expenses.count + page - 1)
                     .execute().data
                 let rows = try HouseholdWire.decoder.decode([ExpenseRecord].self, from: data)
+                if rows.isEmpty { return expenses }
                 expenses += rows
-                if rows.count < page { return expenses }
             }
         }
     }
