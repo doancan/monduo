@@ -17,6 +17,8 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 
 - **Güvenle harcanabilir:** bir sonraki maaşa kadar günde ne harcanabileceği; yaklaşan ekstre,
   fatura, taksit ve birikim taahhüdü düşülmüş, hesabı ⓘ ile açık.
+- **Maaşa kadar nakit:** aynı ⓘ kırılımında, kayıtlı ödemelerle paranın gün gün nereye indiği; en
+  düşük tutar ve günü. Bilgidir, tavsiye değildir.
 - **Gelir ve maaş günleri:** üye başına maaş/gelir; dönem maaş döngüsüne göre.
 - **Kim ödedi, bölüşüm, hesaplaşma:** ortak gider %50/50 ya da gelire orantılı; ay sonu özeti.
 - **Görünürlük:** Ortak / Eşimle / Kişisel.
@@ -44,6 +46,7 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 | AC-11 | **Given** Elif, Can'a ₺300 borçlu **When** ₺200 ödeme kaydedilir **Then** ₺100 borç kalır, sonraki aya devreder ve ödeme harcama sayılmaz | MoneyCorrectnessTests |
 | AC-12 | **Given** Mart'ta yıllık ₺12.000 kasko **When** listelenir **Then** yılda bir kez vadesi gelir, aylık toplamda ₺1.000 sayılır | YearlyBillTests |
 | AC-13 | **Given** ödendi işaretli fatura **When** harcama kaydı silinir **Then** fatura yeniden ödenecekler arasına döner | MoneyCorrectnessTests |
+| AC-14 | **Given** hesaplarda ₺1.000, tampon ₺200, maaştan önce ₺900 ekstre **When** kırılım açılır **Then** para ekstre gününde ₺100'e iner ve o gün tamponun altına indiği yazar; geciken ödeme bugünden düşülür | CashForecastTests |
 
 ## Sınır durumları
 

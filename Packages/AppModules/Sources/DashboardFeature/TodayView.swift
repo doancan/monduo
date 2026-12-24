@@ -393,20 +393,8 @@
                         .annotation(
                             position: .top, overflowResolution: .init(x: .fit, y: .disabled)
                         ) {
-                            VStack(spacing: 2) {
-                                Text(selected.day, format: .dateTime.day().month())
-                                    .font(.caption2)
-                                    .foregroundStyle(Color.monduoSecondaryText)
-                                Text(
-                                    selected.amount,
-                                    format: .wholeLira
-                                )
-                                .font(.caption.weight(.semibold))
-                                .monospacedDigit()
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.monduoBackground, in: .rect(cornerRadius: 8))
+                            ChartCallout(
+                                date: selected.day, amount: selected.amount.formatted(.wholeLira))
                         }
                     PointMark(
                         x: .value("Gün", selected.day, unit: .day),

@@ -38,6 +38,7 @@ Kapsamlı özellikler için geliştirmeden önce `features/` altında ayrı bir 
 | FR-017 | Gelir ve üye başına maaş günü; dönem maaş döngüsüne göre | spec AC-1 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-018 | Kim ödedi, bölüşüm (%50/50 ya da gelire orantılı) ve eşler arası hesaplaşma | spec AC-5; üyeler ödediklerini kaydeder, kalan borç sonraki aya devreder ([ADR-0014](../decisions/0014-settlement-and-balance-correction.md)) | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 | FR-019 | Üç seviyeli görünürlük: Ortak / Eşimle / Kişisel | spec AC-6 | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
+| FR-080 | Maaşa kadar nakit: hesaplardaki paranın sonraki gelire kadar gün gün beklenen seyri | spec AC-14; yalnızca kayıtlı ödemeler düşülür, günlük harcama tahmin edilmez; FR-016 ile aynı ödeme listesinden hesaplanır | MVP | Geliştiriliyor | [spec](features/household-finance.md) |
 
 ### Ev stok yönetimi
 
