@@ -578,7 +578,7 @@
                     }
                     // Someone who lives alone has no one to invite; the card can go for good.
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Yalnız yaşıyorsanız bu kart bir daha görünmez.")
+                        Text("Kapatırsanız bu kart bir daha görünmez.")
                             .font(.footnote)
                             .foregroundStyle(Color.monduoSecondaryText)
                         Button("Bu kartı kapat") { store.dismissSetupCard() }
@@ -693,17 +693,7 @@
                                     .foregroundStyle(Color.monduoSecondaryText)
                                 }
                                 Spacer(minLength: 8)
-                                Label(
-                                    onList ? "Listede" : "Listeye ekle",
-                                    systemImage: onList
-                                        ? "checkmark.circle.fill" : "cart.badge.plus"
-                                )
-                                .labelStyle(.iconOnly)
-                                .font(.title3)
-                                .foregroundStyle(
-                                    onList ? Color.monduoSecondaryText : Color.monduoAccentText
-                                )
-                                .frame(minWidth: 44, minHeight: 44)
+                                ListStatusIcon(isOnList: onList)
                             }
                             .contentShape(.rect)
                         }

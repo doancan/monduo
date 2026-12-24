@@ -352,8 +352,7 @@
                 }
             }
             .onAppear {
-                source = from?.id ?? store.accounts.first?.id
-                target = store.accounts.first { $0.id != source }?.id
+                (source, target) = store.usualTransfer(with: from)
             }
         }
 

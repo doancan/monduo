@@ -168,7 +168,7 @@
                     if canBePaid || subscription.lastPaid != nil {
                         Section {
                             if canBePaid {
-                                Button("Bu dönemi ödendi say", systemImage: "checkmark.circle") {
+                                Button("Ödendi olarak işaretle", systemImage: "checkmark.circle") {
                                     paying = subscription
                                 }
                                 .monduoAction()
