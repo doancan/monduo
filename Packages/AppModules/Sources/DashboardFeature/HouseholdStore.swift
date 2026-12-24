@@ -1016,7 +1016,25 @@ final class HouseholdStore {
             hidesAmounts
             ? String(localized: "\(name) güncellendi")
             : String(localized: "\(name) güncellendi: \(new.amount.lira)")
-        offerUndo(notice) { $0.update(old) }
+        offerUndo(notice) { store in
+            guard var current = store.expenses.first(where: { $0.id == new.id }) else { return }
+            // Only what this correction changed: someone else may have corrected the rest since.
+            func restore<Value: Equatable>(_ field: WritableKeyPath<Expense, Value>) {
+                if old[keyPath: field] != new[keyPath: field],
+                    current[keyPath: field] == new[keyPath: field]
+                {
+                    current[keyPath: field] = old[keyPath: field]
+                }
+            }
+            restore(\.title)
+            restore(\.category)
+            restore(\.amount)
+            restore(\.date)
+            restore(\.paidBy)
+            restore(\.visibility)
+            restore(\.accountID)
+            store.update(current)
+        }
     }
 
     /// Part of a receipt that belongs to another category.
@@ -1080,35 +1098,61 @@ final class HouseholdStore {
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
-    /// - Parameter amount: What was really paid. The rest of a statement paid in part waits as one of
-    ///   its own.
+    /// - Parameter amount: What was really paid; everything still open when nil.
     func markPaid(
         _ statement: CardStatement, amount: Decimal? = nil, on date: Date = .now,
         from account: Account.ID? = nil
     ) {
-        guard var record = snapshot.statements.first(where: { $0.id == statement.id }),
-            record.paidOn == nil
-        else { return }
-        let amount = amount ?? statement.amount
+        // The form may have been open while someone corrected the statement or paid a part of it.
+        guard let index = statements.firstIndex(where: { $0.id == statement.id }) else { return }
+        let open = statements[index]
+        let amount = amount ?? open.amount
+        let day = CalendarDay(date, calendar: dayCalendar)
+        if amount < open.amount {
+            pay(amount, of: open, on: day, from: account)
+            return
+        }
+        guard var record = snapshot.statements.first(where: { $0.id == open.id }) else { return }
         record.amountKurus = amount.kurus
-        record.paidOn = CalendarDay(date, calendar: dayCalendar)
+        record.paidOn = day
         record.paidAccountId = account
         paidStatements.append(record)
-        statements.removeAll { $0.id == statement.id }
-        var rest = statement
-        rest.id = UUID(sharedBy: "rest \(statement.id)")
-        rest.amount = statement.amount - amount
-        if rest.amount > 0 { save(rest, in: \.statements) }
+        statements.remove(at: index)
+        offerUndo(String(localized: "\(open.bank) ekstresi ödendi"), isShared: true) { store in
+            store.paidStatements.removeAll { $0.id == open.id }
+            if !store.statements.contains(where: { $0.id == open.id }) {
+                store.statements.append(open)
+            }
+        }
+    }
+
+    /// Records a part as a paid statement of its own; the statement stays open with the rest. That
+    /// way a payment in full from another phone meets the rest, and no payment replaces another.
+    private func pay(
+        _ amount: Decimal, of open: CardStatement, on day: CalendarDay, from account: Account.ID?
+    ) {
+        // Two phones that record the same part record it once.
+        var id = UUID(sharedBy: "part \(amount.kurus) of \(open.amount.kurus) \(open.id)")
+        if paidStatements.contains(where: { $0.id == id }) { id = UUID() }
+        paidStatements.append(
+            StatementRecord(
+                id: id, bank: open.bank, amountKurus: amount.kurus,
+                dueOn: CalendarDay(open.due, calendar: dayCalendar), paidOn: day,
+                paidAccountId: account))
+        var rest = open
+        rest.amount -= amount
+        save(rest, in: \.statements)
         // Without the amount: the notice also shows while amounts are hidden.
-        let notice =
-            rest.amount > 0
-            ? String(localized: "\(statement.bank) ekstresinin bir kısmı ödendi, kalanı bekliyor")
-            : String(localized: "\(statement.bank) ekstresi ödendi")
+        let notice = String(
+            localized: "\(open.bank) ekstresinin bir kısmı ödendi, kalanı bekliyor")
         offerUndo(notice, isShared: true) { store in
-            store.paidStatements.removeAll { $0.id == statement.id }
-            store.statements.removeAll { $0.id == rest.id }
-            if !store.statements.contains(where: { $0.id == statement.id }) {
-                store.statements.append(statement)
+            store.paidStatements.removeAll { $0.id == id }
+            if let index = store.statements.firstIndex(where: { $0.id == open.id }) {
+                store.statements[index].amount += amount
+            } else {
+                // The rest was paid meanwhile, so only this part is owed again.
+                store.statements.append(
+                    CardStatement(id: id, bank: open.bank, amount: amount, due: open.due))
             }
         }
     }
