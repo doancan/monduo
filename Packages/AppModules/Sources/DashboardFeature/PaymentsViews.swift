@@ -46,7 +46,7 @@
                             .buttonStyle(.plain)
                             .swipeActions {
                                 Button("Ödendi", systemImage: "checkmark") {
-                                    pay(statement)
+                                    paying = statement
                                 }
                                 .tint(Color.monduoAccent)
                             }
@@ -70,15 +70,7 @@
             }
             .sheet(isPresented: $isAddPresented) { StatementEditor(statement: nil) }
             .sheet(item: $editing) { StatementEditor(statement: $0) }
-            .askingForAccount(for: $paying) { store.markPaid($0, from: $1) }
-        }
-
-        private func pay(_ statement: CardStatement) {
-            guard store.accounts(payableBy: store.me).isEmpty else {
-                paying = statement
-                return
-            }
-            withAnimation { store.markPaid(statement) }
+            .sheet(item: $paying) { StatementPaymentSheet(statement: $0) }
         }
     }
 
