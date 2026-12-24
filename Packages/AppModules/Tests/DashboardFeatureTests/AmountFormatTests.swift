@@ -37,7 +37,7 @@ struct AmountFormatTests {
         #expect(try english.parseStrategy.parse(text) == Decimal(string: expected))
     }
 
-    @Test(arguments: ["", "₺", "on iki", "12a", "1.25.00", "1.2,5.0"])
+    @Test(arguments: ["", "TL", "on iki", "12a", "1.25.00", "1.2,5.0"])
     func nonsenseIsNotAnAmount(_ text: String) {
         #expect(throws: (any Error).self) { try turkish.parseStrategy.parse(text) }
     }
@@ -69,5 +69,20 @@ struct AmountFormatTests {
         var shorter = shown
         shorter.remove(at: end)
         #expect(try format.parseStrategy.parse(shorter) == 125, "\(shorter)")
+    }
+
+    /// Only the sign is left of "₺8.000" once its digits are deleted. Unread, the field would keep
+    /// the last amount it understood: ₺8.
+    @Test func anAmountWhoseDigitsWereDeletedIsZero() throws {
+        #expect(try turkish.parseStrategy.parse("₺") == 0)
+        #expect(try turkish.parseStrategy.parse("₺ ") == 0)
+    }
+
+    /// A larger amount would be saved as another one.
+    @Test func anAmountThatCannotBeSavedIsRefused() throws {
+        #expect(try turkish.parseStrategy.parse("999.999.999,99") == .largestAmount)
+        #expect(throws: (any Error).self) {
+            try turkish.parseStrategy.parse("1.000.000.000")
+        }
     }
 }

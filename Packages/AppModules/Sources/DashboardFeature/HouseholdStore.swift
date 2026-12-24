@@ -263,7 +263,10 @@ final class HouseholdStore {
         let plan = installments.first { $0.id == expense.planID }
         let bill = subscriptions.first { $0.id == expense.subscriptionID }
         delete(expense)
-        offerUndo(String(localized: "Harcama silindi")) { store in
+        let message =
+            plan == nil
+            ? String(localized: "Harcama silindi") : String(localized: "Bütün taksitler silindi")
+        offerUndo(message) { store in
             if let bill, let index = store.subscriptions.firstIndex(where: { $0.id == bill.id }) {
                 store.subscriptions[index].lastPaid = bill.lastPaid
                 store.subscriptions[index].amount = bill.amount

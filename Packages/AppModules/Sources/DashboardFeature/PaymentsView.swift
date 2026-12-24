@@ -137,7 +137,8 @@
                 save: {
                     withAnimation { store.markPaid(bill, amount: amount, on: date, from: account) }
                     if !store.accounts.isEmpty { PaymentSource.remember(account) }
-                }
+                },
+                requirement: "Kaydetmek için tutar girin."
             ) {
                 Section {
                     AmountField(String(localized: "Ödenen tutar"), amount: $amount)

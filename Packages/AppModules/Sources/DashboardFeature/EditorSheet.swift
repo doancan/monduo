@@ -11,6 +11,10 @@
         let save: () -> Void
         /// Present for an existing record only.
         var delete: (() -> Void)?
+        /// What else goes with the record.
+        var deleteMessage: LocalizedStringKey?
+        /// What has to be filled in before saving, shown while that is missing.
+        var requirement: LocalizedStringKey?
         @ViewBuilder let fields: Fields
         @Environment(\.dismiss) private var dismiss
         @State private var isDeleteConfirming = false
@@ -20,6 +24,12 @@
                 Form {
                     Group {
                         fields
+                        if let requirement, !canSave {
+                            Section {
+                            } footer: {
+                                Text(requirement)
+                            }
+                        }
                         if let delete {
                             Section {
                                 Button("Sil", systemImage: "trash", role: .destructive) {
@@ -34,6 +44,8 @@
                                         delete()
                                         dismiss()
                                     }
+                                } message: {
+                                    if let deleteMessage { Text(deleteMessage) }
                                 }
                             }
                         }
@@ -231,7 +243,8 @@
                 title: item == nil
                     ? String(localized: "Eşya ekle") : String(localized: "Eşyayı düzenle"),
                 canSave: !name.fitted(120).isEmpty && !room.fitted(60).isEmpty, save: save,
-                delete: item.map { item in { store.delete(item, from: \.belongings) } }
+                delete: item.map { item in { store.delete(item, from: \.belongings) } },
+                requirement: "Kaydetmek için ad ve oda girin."
             ) {
                 Section {
                     TextField("Eşya adı", text: $name)
@@ -320,7 +333,8 @@
                     ? String(localized: "Gelir ekle") : String(localized: "Geliri düzenle"),
                 canSave: (amount ?? 0) > 0 && !title.fitted(80).isEmpty && member != nil,
                 save: save,
-                delete: income.map { income in { store.delete(income, from: \.incomes) } }
+                delete: income.map { income in { store.delete(income, from: \.incomes) } },
+                requirement: "Kaydetmek için ad ve tutar girin."
             ) {
                 Section {
                     Picker("Kimin", selection: $member) {
@@ -363,7 +377,8 @@
                 title: statement == nil
                     ? String(localized: "Ekstre ekle") : String(localized: "Ekstreyi düzenle"),
                 canSave: (amount ?? 0) > 0 && !bank.fitted(60).isEmpty, save: save,
-                delete: statement.map { item in { store.delete(item, from: \.statements) } }
+                delete: statement.map { item in { store.delete(item, from: \.statements) } },
+                requirement: "Kaydetmek için banka ve tutar girin."
             ) {
                 Section {
                     TextField("Banka ya da kart adı", text: $bank)
@@ -409,7 +424,8 @@
                 title: goal == nil
                     ? String(localized: "Hedef ekle") : String(localized: "Hedefi düzenle"),
                 canSave: (target ?? 0) > 0 && !name.fitted(80).isEmpty, save: save,
-                delete: goal.map { goal in { store.delete(goal, from: \.goals) } }
+                delete: goal.map { goal in { store.delete(goal, from: \.goals) } },
+                requirement: "Kaydetmek için ad ve hedef tutar girin."
             ) {
                 Section {
                     TextField("Hedef adı", text: $name)

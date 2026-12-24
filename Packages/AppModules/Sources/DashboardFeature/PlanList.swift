@@ -57,7 +57,11 @@
                         if store.isSample {
                             Picker("Yöntem", selection: $store.budgetMethod) {
                                 ForEach(
-                                    showsAdvanced ? BudgetMethod.allCases : [.payday, .monthly],
+                                    BudgetMethod.allCases.filter {
+                                        // The chosen one is always listed.
+                                        showsAdvanced
+                                            || [.payday, .monthly, store.budgetMethod].contains($0)
+                                    },
                                     id: \.self
                                 ) {
                                     Text($0.localizedTitle)

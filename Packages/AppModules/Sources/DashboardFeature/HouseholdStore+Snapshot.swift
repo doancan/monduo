@@ -381,11 +381,14 @@ extension Decimal {
     }
 
     /// Whole kuruş, within what a household could ever enter.
+    /// The largest amount that can be saved: ₺999.999.999,99.
+    nonisolated static let largestAmount = Decimal(99_999_999_999) / 100
+
     var kurus: Int {
         var scaled = self * 100
         var rounded = Decimal()
         NSDecimalRound(&rounded, &scaled, 0, .plain)
-        let limit = Decimal(99_999_999_999)
+        let limit = Self.largestAmount * 100
         return NSDecimalNumber(decimal: Swift.min(limit, Swift.max(-limit, rounded))).intValue
     }
 }

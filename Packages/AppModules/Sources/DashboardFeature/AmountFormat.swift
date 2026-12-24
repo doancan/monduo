@@ -70,6 +70,8 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
             let isNegative = text.first == "-" || text.first == "−"
             if isNegative || text.first == "+" { text.removeFirst() }
 
+            // Only the sign is left: the digits were deleted.
+            if isShown, text.isEmpty { return 0 }
             if isShown { text = withoutGrouping(text, decimal: decimal) }
 
             let separators = text.filter { $0 == "." || $0 == "," }
@@ -99,6 +101,7 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
             let number = "\(digits(groups.joined()))" + ".\(digits(fraction))"
             guard let result = Decimal(string: number, locale: Locale(identifier: "en_US_POSIX"))
             else { throw Unreadable() }
+            guard result <= .largestAmount else { throw Unreadable() }
             return isNegative ? -result : result
         }
     }

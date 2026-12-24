@@ -27,4 +27,16 @@ struct BrandTests {
         let launch = Color("LaunchBackground", bundle: .main).resolve(in: environment)
         #expect(launch == Color.monduoBackground.resolve(in: environment))
     }
+
+    /// SwiftUI also asks for colours while it draws away from the main thread.
+    @Test func aCategoryColourCanBeReadOffTheMainThread() async {
+        let colour = UIColor(Color.red.legibleInDarkMode)
+        let brightness = await Task.detached {
+            let dark = colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            var white: CGFloat = 0
+            dark.getWhite(&white, alpha: nil)
+            return white
+        }.value
+        #expect(brightness > 0)
+    }
 }

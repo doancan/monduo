@@ -35,7 +35,8 @@ extension Color {
     extension Color {
         /// A colour chosen for light screens, such as a category's, made lighter in dark mode so
         /// that its symbol stands out there too. The light colour stays as it was chosen.
-        public var legibleInDarkMode: Color {
+        /// `nonisolated`, because SwiftUI asks for the colour on its rendering thread as well.
+        public nonisolated var legibleInDarkMode: Color {
             let chosen = self
             return Color(
                 UIColor { traits in

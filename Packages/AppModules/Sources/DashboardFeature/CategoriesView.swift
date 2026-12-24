@@ -230,6 +230,8 @@
                         .disabled(name.fitted(40).isEmpty || isNameTaken)
                     }
                 }
+                // As in the other forms, a stray swipe must not throw away what was typed.
+                .interactiveDismissDisabled()
                 .onAppear {
                     name = category.name.localizedIfBuiltIn
                     limit = category.limit

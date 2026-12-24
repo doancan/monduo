@@ -100,12 +100,14 @@
         @State private var isEditPresented = false
         @State private var isBalancePresented = false
         @State private var isTransferPresented = false
+        @Environment(\.dismiss) private var dismiss
 
         init(account: Account) {
             initial = account
         }
 
         private var account: Account { store.account(initial.id) ?? initial }
+        private var isGone: Bool { store.account(initial.id) == nil }
 
         var body: some View {
             let movements = store.movements(of: account)
@@ -174,6 +176,10 @@
                 }
             }
             .sheet(isPresented: $isEditPresented) { AccountEditor(account: account) }
+            // Deleted here or by another member: nothing on this page can be saved any more.
+            .onChange(of: isGone && !isEditPresented) { _, isClosing in
+                if isClosing { dismiss() }
+            }
             .sheet(isPresented: $isBalancePresented) { BalanceEditor(account: account) }
             .sheet(isPresented: $isTransferPresented) { TransferEditor(from: account) }
         }
@@ -246,7 +252,8 @@
                 title: account == nil
                     ? String(localized: "Hesap ekle") : String(localized: "Hesabı düzenle"),
                 canSave: !name.fitted(40).isEmpty, save: save,
-                delete: account.map { account in { store.delete(account) } }
+                delete: account.map { account in { store.delete(account) } },
+                requirement: "Kaydetmek için ad girin."
             ) {
                 Section {
                     TextField("Hesap adı (ör. Vadesiz)", text: $name)
@@ -325,7 +332,8 @@
             EditorSheet(
                 title: String(localized: "Transfer"),
                 canSave: (amount ?? 0) > 0 && source != nil && target != nil && source != target,
-                save: save
+                save: save,
+                requirement: "Kaydetmek için tutar girin ve iki farklı hesap seçin."
             ) {
                 Section {
                     AmountField(String(localized: "Tutar"), amount: $amount)
