@@ -78,11 +78,9 @@ struct AmountFormatTests {
         #expect(try turkish.parseStrategy.parse("₺ ") == 0)
     }
 
-    /// A larger amount would be saved as another one.
-    @Test func anAmountThatCannotBeSavedIsRefused() throws {
+    /// Refusing the last digit would leave a tenth of the amount behind.
+    @Test func anAmountBeyondWhatCanBeSavedIsTheLargest() throws {
         #expect(try turkish.parseStrategy.parse("999.999.999,99") == .largestAmount)
-        #expect(throws: (any Error).self) {
-            try turkish.parseStrategy.parse("1.000.000.000")
-        }
+        #expect(try turkish.parseStrategy.parse("1000000000") == .largestAmount)
     }
 }

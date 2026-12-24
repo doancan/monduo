@@ -272,6 +272,9 @@ final class HouseholdStore {
     struct Undo: Identifiable {
         let id = UUID()
         let message: String
+        /// Another phone may record the same event under the same identifier. Such a step is sent
+        /// once it cannot be taken back: undoing it later would delete the other member's record.
+        let isShared: Bool
         /// Reverses the step record by record, so changes made by others in the meantime stay.
         fileprivate let revert: @MainActor (HouseholdStore) -> Void
     }
@@ -284,9 +287,10 @@ final class HouseholdStore {
     }
 
     private func offerUndo(
-        _ message: String, revert: @escaping @MainActor (HouseholdStore) -> Void
+        _ message: String, isShared: Bool = false,
+        revert: @escaping @MainActor (HouseholdStore) -> Void
     ) {
-        undo = Undo(message: message, revert: revert)
+        undo = Undo(message: message, isShared: isShared, revert: revert)
     }
 
     func deleteWithUndo(_ expense: Expense) {
@@ -302,8 +306,9 @@ final class HouseholdStore {
                 store.subscriptions[index].lastPaid = bill.lastPaid
                 store.subscriptions[index].amount = bill.amount
             }
-            if let plan { store.installments.append(plan) }
-            store.expenses.append(expense)
+            if let plan { store.save(plan, in: \.installments) }
+            // Another member may have recorded the same payment again meanwhile.
+            store.save(expense, in: \.expenses)
             store.expenses.sort { $0.date > $1.date }
             if !expense.isPersonal { store.addSampleSpending(expense.amount, to: expense.category) }
         }
@@ -688,10 +693,16 @@ final class HouseholdStore {
     func settle(_ transfer: Transfer, amount: Decimal, now: Date = .now) {
         let amount = Decimal(kurus: min(amount, owed(transfer)).kurus)
         guard amount > 0 else { return }
+        let day = CalendarDay(now, calendar: dayCalendar).text
+        let sharedID = UUID(
+            sharedBy: "settled \(transfer.from.id) \(transfer.to.id) \(amount.kurus) \(day)")
+        // The same amount once more on the same day is another payment.
+        let isNew = !settlementPayments.contains { $0.id == sharedID }
         let payment = SettlementPayment(
-            from: transfer.from, to: transfer.to, amount: amount, date: now)
+            id: isNew ? sharedID : UUID(), from: transfer.from, to: transfer.to, amount: amount,
+            date: now)
         settlementPayments.insert(payment, at: 0)
-        offerUndo(String(localized: "Ödeme kaydedildi")) { store in
+        offerUndo(String(localized: "Ödeme kaydedildi"), isShared: true) { store in
             store.settlementPayments.removeAll { $0.id == payment.id }
         }
     }
@@ -711,7 +722,7 @@ final class HouseholdStore {
         }
         let removed = settlementPayments.remove(at: index)
         offerUndo(String(localized: "Ödeme silindi")) { store in
-            store.settlementPayments.append(removed)
+            store.save(removed, in: \.settlementPayments)
             store.settlementPayments.sort { $0.date > $1.date }
         }
     }
@@ -807,6 +818,7 @@ final class HouseholdStore {
         paidStatements[index].bank = statement.bank
         paidStatements[index].amountKurus = statement.amount.kurus
         paidStatements[index].dueOn = CalendarDay(statement.due, calendar: dayCalendar)
+        recalculate()
     }
 
     /// The list is sorted, so a new product can land off screen: the notice confirms it.
@@ -881,7 +893,7 @@ final class HouseholdStore {
             total > 0 && !hidesAmounts ? total.lira : nil,
             stocked.isEmpty ? nil : String(localized: "stoğa eklenen: \(stocked.count)"),
         ]
-        offerUndo(done.compactMap(\.self).joined(separator: " · ")) {
+        offerUndo(done.compactMap(\.self).joined(separator: " · "), isShared: true) {
             [added = undo, stocked] store in
             added?.revert(store)
             for (id, count) in stocked {
@@ -889,13 +901,7 @@ final class HouseholdStore {
                     store.adjust(item, by: -count)
                 }
             }
-            // As new entries: what is bought with them later is another purchase.
-            store.shopping.append(
-                contentsOf: bought.map {
-                    var entry = $0
-                    entry.id = UUID()
-                    return entry
-                })
+            store.shopping.append(contentsOf: bought)
             store.purchases = purchasesBefore
         }
     }
@@ -1042,7 +1048,7 @@ final class HouseholdStore {
         record.paidAccountId = account
         paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
-        offerUndo(String(localized: "\(statement.bank) ekstresi ödendi")) { store in
+        offerUndo(String(localized: "\(statement.bank) ekstresi ödendi"), isShared: true) { store in
             store.paidStatements.removeAll { $0.id == statement.id }
             if !store.statements.contains(where: { $0.id == statement.id }) {
                 store.statements.append(statement)
@@ -1095,7 +1101,8 @@ final class HouseholdStore {
             title: before.name, amount: amount, category: existingCategory("Faturalar"),
             date: date, from: account, bill: before.id,
             sharedID: UUID(sharedBy: "paid \(before.id) \(dueDay)"))
-        offerUndo(String(localized: "\(before.name) ödendi")) { [added = undo] store in
+        offerUndo(String(localized: "\(before.name) ödendi"), isShared: true) {
+            [added = undo] store in
             added?.revert(store)
             if let index = store.subscriptions.firstIndex(where: { $0.id == before.id }) {
                 store.subscriptions[index].lastPaid = before.lastPaid

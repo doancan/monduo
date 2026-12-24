@@ -72,8 +72,12 @@ public struct PaymentReminders {
     /// Replaces everything planned before, so paid or deleted payments are not announced.
     static func replace(with plans: [Plan]) async {
         let center = UNUserNotificationCenter.current()
-        // Adding first replaces a plan in place: the app can be suspended at any point here, and
-        // must not leave the phone without reminders.
+        // The app can be suspended at any point here: what is paid goes first, and what is still
+        // right stays all along, because adding replaces it in place.
+        let current = Set(plans.map(\.id))
+        let old = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { $0.hasPrefix(prefix) && !current.contains($0) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
         for plan in plans {
             guard !Task.isCancelled else { return }
             let content = UNMutableNotificationContent()
@@ -86,10 +90,5 @@ public struct PaymentReminders {
                     trigger: UNCalendarNotificationTrigger(
                         dateMatching: plan.date, repeats: false)))
         }
-        let current = Set(plans.map(\.id))
-        let old = await center.pendingNotificationRequests().map(\.identifier)
-            .filter { $0.hasPrefix(prefix) && !current.contains($0) }
-        guard !Task.isCancelled else { return }
-        center.removePendingNotificationRequests(withIdentifiers: old)
     }
 }

@@ -69,6 +69,8 @@ public final class HouseholdSession {
         // The day may have changed since, also without a connection.
         store.recalculate()
         if cannotSave { await persist() }
+        // The next one is due soon; sending now would end the offer to undo.
+        guard store.undo?.isShared != true else { return }
         guard await sendPending(), !isClosed else { return }
         let asked = revision
         do {
@@ -86,6 +88,7 @@ public final class HouseholdSession {
     /// Sends what is waiting. False when something could not be sent and still waits.
     @discardableResult
     public func sendPending() async -> Bool {
+        if store.undo?.isShared == true { store.undo = nil }
         await collectAndSend()
         return unsent.isEmpty
     }
@@ -114,6 +117,7 @@ public final class HouseholdSession {
     private func observe() {
         withObservationTracking {
             _ = store.snapshot
+            _ = store.undo?.isShared
         } onChange: { [weak self] in
             // Called just before the change: look at the store afterwards.
             Task { @MainActor in self?.scheduleCollection() }
@@ -125,8 +129,8 @@ public final class HouseholdSession {
         pendingCollection?.cancel()
         pendingCollection = Task { [weak self, settleTime] in
             try? await Task.sleep(for: settleTime)
-            guard !Task.isCancelled else { return }
-            await self?.collectAndSend()
+            guard !Task.isCancelled, let self, store.undo?.isShared != true else { return }
+            await collectAndSend()
         }
     }
 

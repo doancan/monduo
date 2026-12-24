@@ -30,6 +30,8 @@ katmanı bu boyut için ağırdır ve ekranların her birine ayrı veri yolu ger
 - **Aynı olay iki telefonda:** ödenen fatura, bitirilen sepet ve stoğa giren ürün, kimliğini olayın
   kendisinden alır (`UUID(sharedBy:)`); iki kişi aynı anda kaydederse tek kayıt olur. Aynı adla
   eklenen ürün ve kategoride ikinci telefonun kayıtları önce gelene bağlanır.
+  Böyle bir kayıt, geri alma süresi bitince ya da uygulamadan çıkınca gönderilir; geri alma başka
+  üyenin kaydını silemez.
 
 ## Alternatifler
 
