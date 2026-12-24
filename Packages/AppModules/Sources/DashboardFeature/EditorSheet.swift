@@ -92,7 +92,6 @@
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .accessibilityLabel(title)
             }
         }
     }

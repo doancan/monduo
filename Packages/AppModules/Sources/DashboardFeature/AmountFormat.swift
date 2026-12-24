@@ -3,7 +3,6 @@ import Foundation
 /// Lira in an amount field: shown like the system's currency style, read forgivingly. The system
 /// takes a pasted "12.50" as 1250 where the comma is the decimal mark.
 nonisolated struct AmountFormat: ParseableFormatStyle {
-    var fractionDigits = 2
     var locale = Locale.autoupdatingCurrent
 
     func format(_ value: Decimal) -> String {
@@ -14,13 +13,13 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
         var copy = value
         NSDecimalRound(&whole, &copy, 0, .plain)
         return value.formatted(
-            style.precision(.fractionLength(whole == value ? 0 : fractionDigits)))
+            style.precision(.fractionLength(whole == value ? 0 : 2)))
     }
 
     var parseStrategy: Strategy { Strategy(locale: locale) }
 
     func locale(_ locale: Locale) -> AmountFormat {
-        AmountFormat(fractionDigits: fractionDigits, locale: locale)
+        AmountFormat(locale: locale)
     }
 
     struct Strategy: ParseStrategy {
@@ -109,7 +108,4 @@ nonisolated struct AmountFormat: ParseableFormatStyle {
 
 nonisolated extension ParseableFormatStyle where Self == AmountFormat {
     static var lira: AmountFormat { AmountFormat() }
-    static func lira(fractionDigits: Int) -> AmountFormat {
-        AmountFormat(fractionDigits: fractionDigits)
-    }
 }
