@@ -14,11 +14,14 @@ Yerel geliştirme ile CI'ın aynı kapıları aynı komutla çalıştırması ge
   (`swift test`, uyarı = hata) → iOS simülatöründe app derleme + app testleri. Ağ gerektirmez.
 - `make verify-db`: yerel Supabase (Docker) üzerinde migration'ları sıfırdan uygular ve pgTAP
   RLS/tenant testlerini çalıştırır (`supabase test db`).
+- `make verify-client-requests`: `verify-db` + uygulamanın kayda alınmış isteklerinin (`requests.json`) yerel
+  Supabase'e gönderilmesi.
 - `make verify-integration`: `verify-db` + Swift adapter'ının yerel Supabase'e karşı uçtan uca testi.
 - `make verify-security`: `gitleaks` ile secret taraması. SPM için standart zafiyet tarayıcısı
   olmadığından bağımlılıklar sürüm sabitli (`exact:`), `Package.resolved` commit'lenir, her yeni
   bağımlılık ADR ister.
-- CI (GitHub Actions): `ios` işi `make setup verify`; `db` işi Ubuntu'da `make verify-db`;
+- CI (GitHub Actions): `ios` işi `make setup verify`; `db` işi Ubuntu'da `make verify-db
+  verify-client-requests`;
   `security` işi `make verify-security`. Her iş zaman sınırlıdır.
 - Lint için ayrı SwiftLint yok; `swift format lint --strict` + derleyici uyarıları hata.
 

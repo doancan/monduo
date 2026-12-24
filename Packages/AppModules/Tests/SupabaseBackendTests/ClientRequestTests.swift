@@ -37,7 +37,7 @@ struct ClientRequestTests {
         }
         try await record("snapshot") { _ = try await repository.snapshot() }
         try await record("allExpenses") { _ = try await repository.allExpenses() }
-        for (detail, changes) in Self.scenario {
+        for (detail, changes) in try Self.scenario() {
             let step = [Self.name(of: changes[0]), detail].filter { !$0.isEmpty }
             try await record(step.joined(separator: " ")) {
                 try await repository.apply(changes, to: Self.household)
@@ -71,7 +71,7 @@ struct ClientRequestTests {
             let offset = query.first { $0.name == "offset" }?.value.flatMap { Int($0) } ?? 0
             let rows = (offset..<max(offset, min(offset + 100, 250))).map {
                 """
-                {"id":"\(Self.id($0))","title":"Gider","amount_kurus":1,
+                {"id":"\(Self.id(UInt8($0)))","title":"Gider","amount_kurus":1,
                  "spent_on":"2026-12-20","visibility":"household"}
                 """
             }
@@ -80,21 +80,21 @@ struct ClientRequestTests {
 
         let expenses = try await repository.allExpenses()
 
-        #expect(expenses.map(\.id) == (0..<250).map(Self.id))
+        #expect(expenses.map(\.id) == (0..<250).map { Self.id(UInt8($0)) })
     }
 
     // MARK: Scenario
 
     /// In an order the server accepts: a record exists before another one refers to it. Changes in
     /// one step travel in one request.
-    private static let scenario: [(detail: String, changes: [HouseholdChange])] = {
+    private static func scenario() throws -> [(detail: String, changes: [HouseholdChange])] {
         let (category, goal, belonging, income) = (id(10), id(11), id(12), id(13))
         let (bank, savings, wallet) = (id(20), id(21), id(22))
         let (transfer, settlement, statement) = (id(23), id(24), id(25))
         let (stock, bill, plan) = (id(30), id(31), id(32))
         let (milk, bread) = (id(40), id(41))
         let (groceries, billPayment, share, gift) = (id(50), id(51), id(52), id(53))
-        let day = CalendarDay(text: "2026-12-20")!
+        let day = try #require(CalendarDay(text: "2026-12-20"))
         let time = Date(timeIntervalSince1970: 1_797_760_800.25)
 
         let settings = BudgetSettings(
@@ -297,7 +297,7 @@ struct ClientRequestTests {
             ("", [.delete(.accounts, bank)]),
             ("", [.delete(.categories, category)]),
         ]
-    }()
+    }
 
     /// A new kind of change does not compile until it is named here; add it to the scenario too.
     private static func name(of change: HouseholdChange) -> String {
@@ -333,8 +333,8 @@ struct ClientRequestTests {
 
     // MARK: Helpers
 
-    private static func id(_ number: Int) -> UUID {
-        UUID(uuidString: "00000000-0000-4000-8000-" + String(format: "%012d", number))!
+    private static func id(_ number: UInt8) -> UUID {
+        UUID(uuid: (0, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, number))
     }
 
     private static func text(_ id: UUID) -> AnyJSON { .string(id.uuidString.lowercased()) }
