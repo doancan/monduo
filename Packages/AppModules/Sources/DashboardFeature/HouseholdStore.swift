@@ -1053,16 +1053,34 @@ final class HouseholdStore {
     }
 
     /// Paying a card statement moves money; it is not a new expense (ADR-0009, AC-3).
-    func markPaid(_ statement: CardStatement, from account: Account.ID? = nil) {
+    /// - Parameter amount: What was really paid. The rest of a statement paid in part waits as one of
+    ///   its own.
+    func markPaid(
+        _ statement: CardStatement, amount: Decimal? = nil, on date: Date = .now,
+        from account: Account.ID? = nil
+    ) {
         guard var record = snapshot.statements.first(where: { $0.id == statement.id }),
             record.paidOn == nil
         else { return }
-        record.paidOn = CalendarDay(.now, calendar: dayCalendar)
+        let amount = amount ?? statement.amount
+        record.amountKurus = amount.kurus
+        record.paidOn = CalendarDay(date, calendar: dayCalendar)
         record.paidAccountId = account
         paidStatements.append(record)
         statements.removeAll { $0.id == statement.id }
-        offerUndo(String(localized: "\(statement.bank) ekstresi ödendi"), isShared: true) { store in
+        var rest = statement
+        rest.id = UUID(sharedBy: "rest \(statement.id)")
+        rest.amount = statement.amount - amount
+        if rest.amount > 0 { save(rest, in: \.statements) }
+        let notice =
+            rest.amount > 0
+            ? String(
+                localized:
+                    "\(statement.bank) ekstresinin bir kısmı ödendi, kalan \(rest.amount.lira)")
+            : String(localized: "\(statement.bank) ekstresi ödendi")
+        offerUndo(notice, isShared: true) { store in
             store.paidStatements.removeAll { $0.id == statement.id }
+            store.statements.removeAll { $0.id == rest.id }
             if !store.statements.contains(where: { $0.id == statement.id }) {
                 store.statements.append(statement)
             }
@@ -1084,15 +1102,6 @@ final class HouseholdStore {
     /// Whether a listed payment can be marked: a statement always, a bill once its day is near.
     func canBePaid(_ payment: UpcomingPayment) -> Bool {
         subscriptions.first { $0.id == payment.id }?.canBePaid(on: .now) ?? true
-    }
-
-    /// Marks a listed payment, whichever kind of record it stands for.
-    func markPaid(_ payment: UpcomingPayment, from account: Account.ID? = nil) {
-        if let statement = statements.first(where: { $0.id == payment.id }) {
-            markPaid(statement, from: account)
-        } else if let bill = subscriptions.first(where: { $0.id == payment.id }) {
-            markPaid(bill, from: account)
-        }
     }
 
     /// Writes this month's payment as spending and moves the bill to its next date.
