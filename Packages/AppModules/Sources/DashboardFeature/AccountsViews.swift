@@ -352,8 +352,7 @@
                 }
             }
             .onAppear {
-                source = from?.id ?? store.accounts.first?.id
-                target = store.accounts.first { $0.id != source }?.id
+                (source, target) = store.usualTransfer(with: from)
             }
         }
 
@@ -378,7 +377,14 @@
     struct PaymentSourcePicker: View {
         @Environment(HouseholdStore.self) private var store
         let payer: Member?
+        /// A card statement is not paid with a card.
+        var offersCard = true
         @Binding var selection: Account.ID?
+
+        private var otherwise: String {
+            offersCard
+                ? String(localized: "Kredi kartı") : String(localized: "Hesap bakiyesi değişmesin")
+        }
 
         var body: some View {
             Picker("Nereden ödendi?", selection: $selection) {
@@ -386,10 +392,11 @@
                     Label(account.name, systemImage: account.kind.symbol)
                         .tag(Optional(account.id))
                 }
-                Label("Kredi kartı", systemImage: "creditcard").tag(Account.ID?.none)
+                Label(otherwise, systemImage: offersCard ? "creditcard" : "minus.circle")
+                    .tag(Account.ID?.none)
             }
             // A picker whose options are labels does not say which one is chosen.
-            .accessibilityValue(store.account(selection)?.name ?? String(localized: "Kredi kartı"))
+            .accessibilityValue(store.account(selection)?.name ?? otherwise)
         }
     }
 
@@ -418,40 +425,12 @@
         }
 
         /// The first shared account until something else was chosen.
-        static func remembered(in store: HouseholdStore) -> Account.ID? {
+        static func remembered(in store: HouseholdStore, offersCard: Bool = true) -> Account.ID? {
             let saved = UserDefaults.standard.string(forKey: key)
-            guard saved != card else { return nil }
+            guard saved != card || !offersCard else { return nil }
             let payable = store.accounts(payableBy: store.me)
             return payable.first { $0.id.uuidString == saved }?.id
                 ?? store.spendableAccounts.first?.id
-        }
-    }
-
-    extension View {
-        /// Asks which account a bill was paid from. Without accounts there is nothing to ask.
-        func askingForAccount<Bill>(
-            for bill: Binding<Bill?>, pay: @escaping (Bill, Account.ID?) -> Void
-        ) -> some View {
-            modifier(PaymentQuestion(bill: bill, pay: pay))
-        }
-    }
-
-    private struct PaymentQuestion<Bill>: ViewModifier {
-        @Environment(HouseholdStore.self) private var store
-        @Binding var bill: Bill?
-        let pay: (Bill, Account.ID?) -> Void
-
-        func body(content: Content) -> some View {
-            content.confirmationDialog(
-                "Nereden ödendi?",
-                isPresented: Binding(get: { bill != nil }, set: { if !$0 { bill = nil } }),
-                titleVisibility: .visible, presenting: bill
-            ) { bill in
-                ForEach(store.accounts(payableBy: store.me)) { account in
-                    Button(account.name) { withAnimation { pay(bill, account.id) } }
-                }
-                Button("Hesap bakiyesi değişmesin") { withAnimation { pay(bill, nil) } }
-            }
         }
     }
 #endif

@@ -97,7 +97,7 @@
             let title = draft.title.fitted(120)
             corrected.title = title.isEmpty ? draft.category : title
             corrected.amount = (amount ?? 0) * (isRefund ? -1 : 1)
-            store.update(corrected)
+            store.updateWithUndo(corrected)
         }
     }
 #endif

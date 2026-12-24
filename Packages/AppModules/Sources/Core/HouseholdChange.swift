@@ -188,12 +188,13 @@ extension HouseholdSnapshot {
             grouping: old.shopping.filter { !stillListed.contains($0.id) }, by: \.stockItemId)
         for item in stock where item.quantity != quantities[item.id] ?? 0 {
             let delta = item.quantity - (quantities[item.id] ?? 0)
-            // Two phones finishing the same cart fill the stock once.
+            // Two phones finishing the same cart fill the stock once, also when one of them
+            // corrected the quantity meanwhile.
             let entries = delta > 0 ? bought[item.id] ?? [] : []
             let id =
                 entries.isEmpty
                 ? UUID()
-                : UUID(sharedBy: "bought \(item.id) \(delta)", of: entries.map(\.id))
+                : UUID(sharedBy: "bought \(item.id)", of: entries.map(\.id))
             changes.append(.moveStock(id: id, item: item.id, delta: delta))
         }
 

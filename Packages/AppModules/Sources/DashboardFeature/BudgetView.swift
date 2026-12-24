@@ -89,6 +89,9 @@
 
                     Section {
                         summary
+                        if let forecast = store.monthEndForecast {
+                            MonthEndForecastRow(forecast: forecast)
+                        }
                     } footer: {
                         Text(changeText)
                     }

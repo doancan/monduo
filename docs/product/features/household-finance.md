@@ -1,6 +1,6 @@
 # Özellik: Ev finansı
 
-> FR: FR-010…FR-019, FR-071, FR-073…FR-079 · Durum: Onaylandı ·
+> FR: FR-010…FR-019, FR-071, FR-073…FR-080 · Durum: Onaylandı ·
 > Sahip: Doğancan · Son güncelleme: 2026-11-20 · Model: [ADR-0009](../../decisions/0009-household-finance-ledger-model.md)
 
 ## Problem
@@ -19,6 +19,9 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
   fatura, taksit ve birikim taahhüdü düşülmüş, hesabı ⓘ ile açık.
 - **Maaşa kadar nakit:** aynı ⓘ kırılımında, kayıtlı ödemelerle paranın gün gün nereye indiği; en
   düşük tutar ve günü. Bilgidir, tavsiye değildir.
+- **Ay sonu tahmini:** Özet'te tek satır; harcanan + bu ay ödenecek faturalar + günlük harcamaların
+  ayın ortalamasıyla devamı, bütçeyle kıyası ve ⓘ kırılımı. 7. günden önce ya da 5'ten az
+  günlük harcama kaydıyla görünmez.
 - **Gelir ve maaş günleri:** üye başına maaş/gelir; dönem maaş döngüsüne göre.
 - **Kim ödedi, bölüşüm, hesaplaşma:** ortak gider %50/50 ya da gelire orantılı; ay sonu özeti.
 - **Görünürlük:** Ortak / Eşimle / Kişisel.
@@ -47,6 +50,7 @@ Ortak evi yöneten yetişkinler (vision.md birincil persona) ve eşleri.
 | AC-12 | **Given** Mart'ta yıllık ₺12.000 kasko **When** listelenir **Then** yılda bir kez vadesi gelir, aylık toplamda ₺1.000 sayılır | YearlyBillTests |
 | AC-13 | **Given** ödendi işaretli fatura **When** harcama kaydı silinir **Then** fatura yeniden ödenecekler arasına döner | MoneyCorrectnessTests |
 | AC-14 | **Given** hesaplarda ₺1.000, tampon ₺200, maaştan önce ₺900 ekstre **When** kırılım açılır **Then** para ekstre gününde ₺100'e iner ve o gün tamponun altına indiği yazar; geciken ödeme bugünden düşülür | CashForecastTests |
+| AC-15 | **Given** 10 Mart, günde ₺100 harcama, ay sonunda ₺400 fatura ve tek seferlik ₺30.000 alışveriş **When** Özet açılır **Then** tahminde fatura ve büyük alışveriş bir kez sayılır, yalnızca günlük harcama kalan günlere yayılır; ekstre eklenmez | MonthEndForecastTests |
 
 ## Sınır durumları
 

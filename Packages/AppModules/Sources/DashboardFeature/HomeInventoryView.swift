@@ -177,6 +177,22 @@
         }
     }
 
+    /// Whether something that runs low is on the shopping list, or can be put there.
+    struct ListStatusIcon: View {
+        let isOnList: Bool
+
+        var body: some View {
+            Label(
+                isOnList ? "Listede" : "Listeye ekle",
+                systemImage: isOnList ? "checkmark.circle.fill" : "cart.badge.plus"
+            )
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .foregroundStyle(isOnList ? Color.monduoSecondaryText : Color.monduoAccentText)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+
     private struct StockRow: View {
         @Environment(HouseholdStore.self) private var store
         @Environment(\.dynamicTypeSize) private var typeSize
@@ -231,6 +247,20 @@
                 .buttonStyle(.plain)
                 .accessibilityHint("Düzenler")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                if item.isLow {
+                    let onList = store.isOnList(item)
+                    Button {
+                        withAnimation { store.addToList(item) }
+                    } label: {
+                        ListStatusIcon(isOnList: onList)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(onList)
+                    .accessibilityLabel(
+                        onList ? "\(item.name), listede" : "\(item.name) listeye ekle"
+                    )
+                    .sensoryFeedback(.success, trigger: onList)
+                }
                 Stepper(value: quantity, in: 0...999) {
                     Text("\(item.name) miktarı")
                 }

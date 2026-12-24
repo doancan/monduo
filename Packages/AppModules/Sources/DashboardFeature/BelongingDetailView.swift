@@ -84,6 +84,10 @@
                                 }
                             }
                         }
+                    } else {
+                        Section {
+                            LabeledContent("Garanti", value: String(localized: "Girilmemiş"))
+                        }
                     }
 
                     if let purchased = item.purchased {
