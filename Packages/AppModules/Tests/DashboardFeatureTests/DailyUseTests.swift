@@ -193,7 +193,7 @@ struct DailyUseTests {
         var new = old
         new.amount = 230_320
         store.updateWithUndo(new)
-        #expect(store.undo?.message.contains("230.320") == true || store.hidesAmounts)
+        #expect(store.undo?.message.contains(new.amount.lira) == true || store.hidesAmounts)
         store.undoLast()
         #expect(store.expenses.first { $0.id == old.id } == old)
     }
