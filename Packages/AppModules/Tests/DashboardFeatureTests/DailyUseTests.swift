@@ -129,4 +129,38 @@ struct DailyUseTests {
         #expect(store.accounts.map(\.balance) == balances)
         #expect(store.transfers.count == 1)
     }
+
+    @Test func theUsualAmountComesBackWithTheProduct() {
+        store.addToList(line: "6 adet muz")
+        store.toggleCart(store.shopping[0])
+        store.finishShopping(addToStock: [], total: 0)
+        store.addToList(usual: "Muz")
+        #expect(store.shopping.map(\.quantity) == ["6 adet"])
+    }
+
+    /// Earlier versions remembered no amount.
+    @Test func aPurchaseWithoutAnAmountIsStillRead() throws {
+        let json = #"{"name":"Muz","count":2,"lastBought":0}"#
+        #expect(try JSONDecoder().decode(Purchase.self, from: Data(json.utf8)).quantity == nil)
+    }
+
+    @Test func theNoticeSaysWhatFinishingDid() throws {
+        let milk = StockItem(
+            name: "Süt", quantity: 0, unit: "litre", minimum: 1, place: "", symbol: "drop")
+        // The setting outlives the store, so it is put back for the other tests.
+        let setting = store.hidesAmounts
+        defer { store.hidesAmounts = setting }
+        store.hidesAmounts = false
+        store.stock = [milk]
+        store.addToList(milk)
+        store.toggleCart(store.shopping[0])
+        store.finishShopping(addToStock: [store.shopping[0].id], total: 250)
+        let message = try #require(store.undo?.message)
+        #expect(message.contains("250"))
+        #expect(message.components(separatedBy: " · ").count == 3)
+        store.undoLast()
+        store.hidesAmounts = true
+        store.finishShopping(addToStock: [], total: 250)
+        #expect(store.undo?.message.contains("250") == false)
+    }
 }

@@ -104,7 +104,11 @@
                         })
             }
             let stock = store.stock.filter { matches($0.name) }
-            let bills = store.subscriptions.filter { matches($0.name) }
+            let bills = store.subscriptions.filter {
+                // Paid bills are filed under "Faturalar", so that word finds the bills as well.
+                matches($0.name) || matches("Faturalar")
+                    || matches("Faturalar".localizedIfBuiltIn)
+            }
             let list = store.shopping.filter { matches($0.name) }
             let expenses = store.expenses.filter {
                 matches($0.title) || matches($0.category)

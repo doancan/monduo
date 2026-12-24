@@ -68,11 +68,16 @@ public struct Purchase: Codable, Equatable, Sendable {
     public var name: String
     public var count: Int
     public var lastBought: Date
+    /// How much was bought the last time, as written on the list.
+    public var quantity: String?
 
-    public init(name: String, count: Int = 1, lastBought: Date = .now) {
+    public init(
+        name: String, count: Int = 1, lastBought: Date = .now, quantity: String? = nil
+    ) {
         self.name = name
         self.count = count
         self.lastBought = lastBought
+        self.quantity = quantity
     }
 }
 
