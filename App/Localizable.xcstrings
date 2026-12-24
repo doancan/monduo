@@ -12746,6 +12746,261 @@
           }
         }
       }
+    },
+    "Ay sonu tahmini gizli.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month-end estimate hidden."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ay sonu tahmini gizli."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu yaklaşık %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, about %@ by month end."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu yaklaşık %@."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu bütçe kadar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, on budget by month end."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu bütçe kadar."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu yaklaşık %@, bütçe kadar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, about %@ by month end, right on budget."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu yaklaşık %@, bütçe kadar."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu bütçenin altında.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, under budget by month end."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu bütçenin altında."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu bütçenin üzerinde.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, over budget by month end."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu bütçenin üzerinde."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu yaklaşık %@, bütçenin %@ altında.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, about %1$@ by month end, %2$@ under budget."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu yaklaşık %@, bütçenin %@ altında."
+          }
+        }
+      }
+    },
+    "Bu gidişle ay sonu yaklaşık %@, bütçenin %@ üzerinde.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, about %1$@ by month end, %2$@ over budget."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gidişle ay sonu yaklaşık %@, bütçenin %@ üzerinde."
+          }
+        }
+      }
+    },
+    "Bu ay harcanan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent this month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ay harcanan"
+          }
+        }
+      }
+    },
+    "Ödenecek %lld fatura ve abonelik": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bills and subscriptions to pay: %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ödenecek %lld fatura ve abonelik"
+          }
+        }
+      }
+    },
+    "Sonraki %lld günün harcaması": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyday spending, days left: %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki %lld günün harcaması"
+          }
+        }
+      }
+    },
+    "Ay sonu tahmini": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month-end estimate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ay sonu tahmini"
+          }
+        }
+      }
+    },
+    "Bu bir tahmindir; ay sonunda tutar farklı olabilir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is an estimate; the final amount may differ."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir tahmindir; ay sonunda tutar farklı olabilir."
+          }
+        }
+      }
+    },
+    "Sonraki günler bu ayın günlük ortalamasıyla hesaplanır. En büyük iki harcama, kategorisinde benzeri yoksa ortalamaya üçüncü en büyük kadar katılır. Fatura, taksit ve iadeler bir kez sayılır, kart ekstreleri eklenmez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The days ahead use this month's daily average. Unless their category has a similar one, the two largest purchases count in it only as much as the third largest. Bills, instalments and refunds count once; card statements are not added."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki günler bu ayın günlük ortalamasıyla hesaplanır. En büyük iki harcama, kategorisinde benzeri yoksa ortalamaya üçüncü en büyük kadar katılır. Fatura, taksit ve iadeler bir kez sayılır, kart ekstreleri eklenmez."
+          }
+        }
+      }
+    },
+    "Nasıl hesaplandığını gösterir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows how this is worked out"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasıl hesaplandığını gösterir"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
