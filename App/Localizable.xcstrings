@@ -12339,6 +12339,23 @@
         }
       }
     },
+    "stoğa eklenen: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "added to stock: %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stoğa eklenen: %lld"
+          }
+        }
+      }
+    },
     "bugün": {
       "extractionState": "manual",
       "localizations": {

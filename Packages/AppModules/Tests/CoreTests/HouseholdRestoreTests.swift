@@ -197,7 +197,13 @@ struct HouseholdRestoreTests {
         let day = CalendarDay(.now)
         var backup = home()
         backup.expenses = [old]
+        backup.installments = [
+            InstallmentRecord(
+                id: UUID(), title: "Telefon", card: "Kart", monthlyKurus: 100, totalCount: 3,
+                startedOn: day, visibility: .household, createdAt: .distantPast)
+        ]
         #expect(home().restoring(backup, on: day).expenses[0].createdAt == day.date())
+        #expect(home().restoring(backup, on: day).installments[0].createdAt == day.date())
         #expect(
             home(backup.household.id).restoring(backup, on: day).expenses[0].createdAt
                 == .distantPast)

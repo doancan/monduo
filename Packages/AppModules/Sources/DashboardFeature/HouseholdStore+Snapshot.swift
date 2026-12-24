@@ -76,7 +76,7 @@ extension HouseholdStore {
                     monthly: Decimal(kurus: $0.monthlyKurus), totalCount: $0.totalCount,
                     startedOn: $0.startedOn.date(calendar: calendar),
                     visibility: Visibility($0.visibility),
-                    paidBy: member($0.paidBy), ownerID: $0.ownerId)
+                    paidBy: member($0.paidBy), ownerID: $0.ownerId, createdAt: $0.createdAt)
             }, \.installments)
         let shared = Set(snapshot.accounts.filter { $0.visibility != .personal }.map(\.id))
         put(
@@ -225,7 +225,8 @@ extension HouseholdStore {
                     categoryId: categoryIDs[$0.category], monthlyKurus: $0.monthly.kurus,
                     totalCount: $0.totalCount,
                     startedOn: CalendarDay($0.startedOn, calendar: dayCalendar),
-                    visibility: $0.visibility.record, paidBy: id($0.paidBy), ownerId: $0.ownerID)
+                    visibility: $0.visibility.record, paidBy: id($0.paidBy), ownerId: $0.ownerID,
+                    createdAt: $0.createdAt)
             },
             subscriptions: subscriptions.map {
                 SubscriptionRecord(

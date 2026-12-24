@@ -89,7 +89,10 @@
                                 value: String(localized: "\(store.lowStock.count) azalan"),
                                 title: String(localized: "Stok"),
                                 detail: stockDetail
-                            ) { selection = .home }
+                            ) {
+                                homeMode = .stock
+                                selection = .home
+                            }
                             StatTile(
                                 isMoney: true,
                                 symbol: "calendar.badge.clock", tint: .monduoAccentText,

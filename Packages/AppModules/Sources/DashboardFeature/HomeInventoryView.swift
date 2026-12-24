@@ -141,13 +141,11 @@
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name)
                                     // The room is the section header; show only where inside it.
-                                    Text(
-                                        item.path.count > 1
-                                            ? item.path.dropFirst().joined(separator: " › ")
-                                            : String(localized: "Odada")
-                                    )
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.monduoSecondaryText)
+                                    if item.path.count > 1 {
+                                        Text(item.path.dropFirst().joined(separator: " › "))
+                                            .font(.subheadline)
+                                            .foregroundStyle(Color.monduoSecondaryText)
+                                    }
                                 }
                             }
                         }
@@ -210,10 +208,14 @@
                             HStack(spacing: 6) {
                                 Text(
                                     item.quantity == 0
-                                        ? "Bitti"
+                                        ? String(localized: "Bitti")
                                         : String.counted(item.quantity, unit: item.unit)
                                 )
                                 .monospacedDigit()
+                                .fontWeight(item.quantity == 0 ? .semibold : nil)
+                                .foregroundStyle(
+                                    item.quantity == 0
+                                        ? Color.monduoWarning : Color.monduoSecondaryText)
                                 if item.isLow && item.quantity > 0 {
                                     Text("· Azaldı")
                                         .fontWeight(.semibold)

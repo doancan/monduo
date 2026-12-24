@@ -141,10 +141,12 @@
                                 String(localized: "Kullanılabilir"), value: safe.available.lira
                             )
                             .fontWeight(.semibold)
-                            LabeledContent(
-                                "Sonraki gelir",
-                                value: safe.nextIncomeDate.formatted(
-                                    .dateTime.day().month(.wide).weekday(.wide)))
+                            if safe.nextIncome != nil {
+                                LabeledContent(
+                                    "Sonraki gelir",
+                                    value: safe.nextIncomeDate.formatted(
+                                        .dateTime.day().month(.wide).weekday(.wide)))
+                            }
                             LabeledContent("Kalan gün", value: "\(safe.days)")
                             AmountRow(
                                 String(localized: "Günde"),
