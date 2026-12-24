@@ -11,7 +11,6 @@ struct RootView: View {
     var body: some View {
         content
             .animation(.smooth, value: root.screen)
-            .selectsAmountsOnEditing()
             .task { await root.start() }
             .task { await root.observeSession() }
     }
