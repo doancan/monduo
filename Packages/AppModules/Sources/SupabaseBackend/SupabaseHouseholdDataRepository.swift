@@ -119,7 +119,7 @@ enum HouseholdWire {
         "budget_categories": ["id", "name", "symbol", "color", "limit_kurus"],
         "installment_plans": [
             "id", "title", "card", "category_id", "monthly_kurus", "total_count", "started_on",
-            "visibility", "paid_by",
+            "visibility", "paid_by", "created_at",
         ],
         "expenses": [
             "id", "title", "category_id", "amount_kurus", "spent_on", "visibility",

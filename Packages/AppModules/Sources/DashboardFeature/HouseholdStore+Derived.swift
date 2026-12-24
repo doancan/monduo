@@ -85,7 +85,8 @@ extension HouseholdStore {
         }
         // The first share is a record of its own; each later month adds one share (FR-074). It
         // belongs to the whole month, so it counts from the 1st
-        // and is shared by whoever joined in that month.
+        // and is shared by whoever joined in that month,
+        // or before the purchase was recorded.
         let start = calendar.dateInterval(of: .month, for: now)?.start ?? now
         for plan in installments where plan.visibility != .personal {
             for monthsAgo in months {
@@ -97,7 +98,8 @@ extension HouseholdStore {
                     Expense(
                         title: plan.title, category: plan.category, amount: plan.monthly,
                         date: first, paidBy: plan.paidBy ?? .former, visibility: plan.visibility,
-                        createdAt: last.addingTimeInterval(-1)),
+                        createdAt: max(
+                            last.addingTimeInterval(-1), plan.createdAt ?? .distantPast)),
                     monthsAgo, 1)
             }
         }

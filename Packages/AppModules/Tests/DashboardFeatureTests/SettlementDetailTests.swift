@@ -96,6 +96,23 @@ struct SettlementDetailTests {
         #expect(store.settlements.map(\.amount) == [50])
     }
 
+    /// A purchase entered or restored after everybody joined is theirs, its earlier shares too.
+    @Test func aPurchaseRecordedAfterJoiningIsSharedFromItsStart() throws {
+        let calendar = Calendar.current
+        let store = store(partnerJoined: 0)
+        let december = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 10)))
+        let april = try #require(calendar.date(from: DateComponents(year: 2027, month: 4, day: 10)))
+        for index in store.members.indices { store.members[index].joinedAt = april }
+        var plan = Installment(
+            title: "Telefon", card: "Kart", category: "Market", monthly: 100, totalCount: 6,
+            startedOn: december, visibility: .household, paidBy: store.me)
+        plan.createdAt = april
+        store.installments = [plan]
+        store.recalculate(now: april)
+        #expect(store.settlements.map(\.amount) == [200], "January to April, by two")
+    }
+
     @Test func theIncomesOfThoseTakingPartDecideTheShares() throws {
         let store = store(partnerJoined: 0)
         store.splitRule = .byIncome
@@ -201,6 +218,8 @@ struct SettlementDetailTests {
             (3, [2026, 3, 15], 2, [2026, 12, 24], [2027, 2, 15]),
             (3, [2026, 3, 15], 4, [2026, 3, 20], [2027, 4, 15]),
             (12, [2026, 12, 15], 6, [2026, 12, 24], [2027, 6, 15]),
+            (3, [2026, 3, 15], 8, [2026, 12, 24], [2027, 8, 15]),
+            (6, [2026, 6, 15], 11, [2026, 12, 24], [2027, 11, 15]),
             (3, [2026, 3, 15], nil, [2026, 4, 1], [2026, 4, 15]),
         ] as [(Int?, [Int], Int?, [Int], [Int])])
     func aNewScheduleSkipsNoPayment(
@@ -213,7 +232,8 @@ struct SettlementDetailTests {
                 lastPaid: try date(paid[0], paid[1], paid[2]), month: old)
         ]
         store.update(
-            store.subscriptions[0], name: "Kasko", amount: 100, day: 15, month: new, symbol: "car")
+            store.subscriptions[0], name: "Kasko", amount: 100, day: 15, month: new, symbol: "car",
+            now: try date(today[0], today[1], today[2]))
         #expect(
             store.subscriptions[0].due(on: try date(today[0], today[1], today[2]))
                 == (try date(due[0], due[1], due[2])))

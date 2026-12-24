@@ -208,7 +208,7 @@
                             HStack(spacing: 6) {
                                 Text(
                                     item.quantity == 0
-                                        ? "Bitti"
+                                        ? String(localized: "Bitti")
                                         : String.counted(item.quantity, unit: item.unit)
                                 )
                                 .monospacedDigit()

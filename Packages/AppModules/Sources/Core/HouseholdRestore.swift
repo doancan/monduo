@@ -72,6 +72,7 @@ extension HouseholdSnapshot {
         }
         result.belongings.addMissing(backup.belongings, newID: newID)
         result.installments.addMissing(backup.installments, newID: newID) {
+            if !isSameHousehold { $0.createdAt = day.date() }
             $0.categoryId = $0.categoryId.flatMap { categoryIDs[$0] }
             $0.paidBy = member($0.paidBy)
             $0.ownerId = member($0.ownerId)
