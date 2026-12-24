@@ -12764,23 +12764,6 @@
         }
       }
     },
-    "%@ ekstresinin bir kısmı ödendi, kalan %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Part of the %@ statement paid, %@ left"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ekstresinin bir kısmı ödendi, kalan %@"
-          }
-        }
-      }
-    },
     "%@ ekstresinin bir kısmı ödendi, kalanı bekliyor": {
       "extractionState": "manual",
       "localizations": {

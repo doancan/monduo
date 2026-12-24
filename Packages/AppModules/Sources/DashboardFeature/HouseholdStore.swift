@@ -1072,11 +1072,10 @@ final class HouseholdStore {
         rest.id = UUID(sharedBy: "rest \(statement.id)")
         rest.amount = statement.amount - amount
         if rest.amount > 0 { save(rest, in: \.statements) }
+        // Without the amount: the notice also shows while amounts are hidden.
         let notice =
             rest.amount > 0
-            ? String(
-                localized:
-                    "\(statement.bank) ekstresinin bir kısmı ödendi, kalan \(rest.amount.lira)")
+            ? String(localized: "\(statement.bank) ekstresinin bir kısmı ödendi, kalanı bekliyor")
             : String(localized: "\(statement.bank) ekstresi ödendi")
         offerUndo(notice, isShared: true) { store in
             store.paidStatements.removeAll { $0.id == statement.id }
